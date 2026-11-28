@@ -219,6 +219,21 @@ body.comp>*:not(#comp):not(script){display:none!important}
 #layWiz{position:fixed;inset:0;z-index:50;background:rgba(3,7,12,.88);display:flex;align-items:center;justify-content:center;padding:14px}#layWiz .panel{max-width:420px;width:100%}
 body.lsleep #sent{opacity:.55;filter:saturate(.6)}.sw[aria-checked=true]{}
 body.bubbelow #comp{justify-content:flex-start;padding-top:4px}body.bubbelow #bub{top:auto;bottom:6px}
+
+/* entry pop-up + look settings */
+.fold.pop{position:fixed;inset:0;z-index:60;margin:0;background:rgba(3,6,10,.8);display:flex;justify-content:center;overflow:auto;padding:14px}
+.fold.pop[hidden]{display:none}
+.popbox{background:var(--pan);border:1px solid var(--cy);width:100%;max-width:440px;padding:16px;margin:auto;position:relative}
+.popbox h2{font:600 13px Orbitron,sans-serif;letter-spacing:.14em;color:var(--am);margin:0 0 12px}
+.types{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.types button{background:var(--pan2);border:1px solid var(--line);color:var(--tx);font:600 12px Orbitron,sans-serif;letter-spacing:.08em;padding:10px 4px;cursor:pointer;min-height:42px}
+.types button[aria-pressed=true]{border-color:var(--am);color:var(--am)}
+.types button:focus-visible,.popbox .inp:focus-visible{outline:2px solid var(--am);outline-offset:2px}
+body.noalien .dc{display:none!important}
+body.calm{--bg:#101214;--pan:#171a1d;--pan2:#1d2125;--line:#2b3036;--cy:#9db4c4;--am:#d9a85a;--tx:#dde3e8;--dim:#8a949c}
+body.calm .panel:before,body.calm .panel:after{display:none}
+body.calm .kick,body.calm .btn,body.calm .tabs button,body.calm .top h1,body.calm .hex,body.calm .types button,body.calm .popbox h2{font-family:Rajdhani,system-ui,sans-serif;letter-spacing:.05em}
+body.calm .kick,body.calm .popbox h2{font-size:13px}
 </style>
 </head>
 <body>
@@ -323,15 +338,17 @@ body.bubbelow #comp{justify-content:flex-start;padding-top:4px}body.bubbelow #bu
       <div class="two fld"><input class="inp" id="nbQ" placeholder="SEARCH NAME, NOTE OR HEX" aria-label="Search catalogue"><select class="inp" id="nbF" aria-label="Filter by type"><option value="">ALL TYPES</option><option>System</option><option>Base</option><option>Discovery</option><option>Pet</option></select></div>
       <div id="nbList"></div>
       <div class="btns"><button class="btn" id="nbMore" hidden>SHOW MORE</button><button class="btn am" id="nbAdd"><img data-i="star" alt="Add entry">ADD ENTRY</button><button class="btn" id="nbFolder">OPEN FOLDER</button></div>
-      <div class="fold" id="nbForm" hidden>
-        <div class="two"><div class="fld"><label for="fType">TYPE</label><select class="inp" id="fType"><option>System</option><option>Base</option><option>Discovery</option><option>Pet</option></select></div>
-        <div class="fld"><label for="fGal">GALAXY</label><select class="inp" id="fGal"></select></div></div>
+      <div class="fold pop" id="nbForm" hidden role="dialog" aria-modal="true" aria-labelledby="popH"><div class="popbox">
+        <h2 id="popH">NEW ENTRY</h2>
+        <div class="types" id="fTypes" role="group" aria-label="Type"><button type="button" data-v="System">SYSTEM</button><button type="button" data-v="Base">BASE</button><button type="button" data-v="Discovery">DISCOVERY</button><button type="button" data-v="Pet">PET</button></div>
+        <select id="fType" hidden><option>System</option><option>Base</option><option>Discovery</option><option>Pet</option></select>
+        <div class="fld"><label for="fGal">GALAXY</label><select class="inp" id="fGal"></select></div>
         <div class="fld"><label for="fName">NAME</label><input class="inp" id="fName" maxlength="60" style="text-transform:none;font-family:Rajdhani,sans-serif;font-size:15px;letter-spacing:0"></div>
         <div class="fld"><label for="fHex">PORTAL ADDRESS (HEX, OPTIONAL)</label><input class="inp" id="fHex" maxlength="12" placeholder="12 DIGITS"><div class="mini" id="fMini"></div><div class="btns" style="margin-top:6px"><button class="btn" id="fUse">USE DIALER ADDRESS</button></div></div>
         <div class="fld"><label for="fNote">NOTE</label><textarea class="inp" id="fNote" maxlength="500"></textarea></div>
         <div class="fld"><label for="fShot">SCREENSHOT (OPTIONAL)</label><input type="file" id="fShot" accept="image/*" class="inp"></div>
         <div class="btns"><button class="btn am" id="fSave">SAVE ENTRY</button><button class="btn" id="fCancel">CANCEL</button></div>
-      </div>
+      </div></div>
       <div class="src" id="fMsg"></div>
       <div class="src" id="nbWhere" style="margin-top:8px"></div>
     </div>
@@ -343,6 +360,11 @@ body.bubbelow #comp{justify-content:flex-start;padding-top:4px}body.bubbelow #bu
       <div id="rules"></div>
       <div class="rule" id="topRow" hidden><div class="t">Keep window on top<small>Stays above other windows. Reloads the window once.</small></div><div class="sw" id="topSw" role="switch" tabindex="0" aria-label="Keep window on top"></div></div>
       <div class="btns"><button class="btn" id="bTest"><img data-i="bell" alt="Test">SEND TEST ALERT</button></div>
+    </div>
+    <div class="panel">
+      <div class="kick al">APPEARANCE</div>
+      <div class="rule"><div class="t">Alien text effect<small>Headings switch between the NMS alphabet and English. Turn off for plain English only.</small></div><div class="sw" id="swAlien" role="switch" tabindex="0" aria-label="Alien text effect"></div></div>
+      <div class="rule"><div class="t">Calm look<small>Flatter colours, no corner brackets, plain headings.</small></div><div class="sw" id="swCalm" role="switch" tabindex="0" aria-label="Calm look"></div></div>
     </div>
     <div class="al2">
     <div class="panel" id="layPanel" data-fold data-sum="">
@@ -659,7 +681,7 @@ function wiz(step){if(!W){W=document.createElement('div');W.id='layWiz';document
   q('#wx').onclick=async()=>{const v=q('#wc').value.trim();if(!v){wiz(4);return;}q('#wm').textContent='Looking up...';const g=await geocode(v).catch(()=>null);if(!g){q('#wm').textContent='Not found. Try a city, a postcode or add the country, or Skip.';return;}S.place=g;save();wxTick();wiz(4);};q('#ws').onclick=()=>wiz(4);}
  if(step===4){card('<div class="src">All set, '+nm()+'. I shall keep watch. You can change anything under Alerts, LAYLAPS SETUP.</div><div class="btns"><button class="btn" id="wx">DONE</button></div>');q('#wx').onclick=wend;}}
 /* what's new after an update */
-const NEWS=["Laylaps now chats while he waits: expedition news, update day, lore and tips.","He has a name for you. Set it under Alerts, Laylaps.","Laylaps falls asleep when you are away and wakes with a dream.","Weather alerts for your place (rain, severe weather, temperature, briefings).","Reminders: ask Laylaps to remind you of anything."];
+const NEWS=["Add entry in the Catalogue now opens a pop-up with type buttons (System, Base, Discovery, Pet), so adding a pet is one tap.","New Appearance switches under Alerts: turn the alien text effect off, or choose the calm look.","Laylaps now chats while he waits: expedition news, update day, lore and tips.","He has a name for you. Set it under Alerts, Laylaps.","Laylaps falls asleep when you are away and wakes with a dream."];
 function whatsNew(ver){if(!ver)return;const seen=LS.get('nmsc_seenver',null);LS.set('nmsc_seenver',ver);if(!seen||seen===ver)return;
  const w=document.createElement('div');w.id='layWiz';const p=document.createElement('div');p.className='panel';p.innerHTML='<div class="kick al">UPDATED TO v'+ver.replace(/[^0-9.]/g,'')+'</div><div class="src">What is new:</div>';
  const ul=document.createElement('ul');ul.style.cssText='margin:8px 0 0 18px;padding:0;font-size:14px;line-height:1.4';NEWS.forEach(t=>{const li=document.createElement('li');li.textContent=t;ul.appendChild(li);});p.appendChild(ul);
@@ -704,9 +726,15 @@ $('#bEnable').onclick=async()=>{
 
 /* ===== alien font words ===== */
 let decLast=null;
-function alienTick(){const dec=Math.floor(Date.now()/1000)%9>=6;if(dec===decLast)return;const first=decLast===null;decLast=dec;
+function alienTick(){const off=document.body.classList.contains('noalien');const dec=off||Math.floor(Date.now()/1000)%9>=6;if(dec===decLast)return;const first=decLast===null||off;decLast=dec;
  $$('.al').forEach(e=>{e.classList.toggle('dec',dec);if(!first&&!matchMedia('(prefers-reduced-motion:reduce)').matches){e.classList.remove('glitch');void e.offsetWidth;e.classList.add('glitch');}});}
 setInterval(alienTick,500);alienTick();
+/* ===== appearance switches ===== */
+function applyLook(){const a=LS.get('nmsc_alien',true),c=LS.get('nmsc_calm',false);document.body.classList.toggle('noalien',!a);document.body.classList.toggle('calm',!!c);
+ $('#swAlien').setAttribute('aria-checked',a?'true':'false');$('#swCalm').setAttribute('aria-checked',c?'true':'false');alienTick();}
+[['#swAlien','nmsc_alien',true],['#swCalm','nmsc_calm',false]].forEach(([id,k,d])=>{const el=$(id);const t=()=>{LS.set(k,!LS.get(k,d));applyLook();};el.onclick=t;el.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();t();}};});
+applyLook();
+
 
 /* ===== files ===== */
 const BASE='~/Documents/NMS Companion';
@@ -800,8 +828,14 @@ function renderNotes(){
 }
 $('#nbMore').onclick=()=>{nbShown=nbShown>3&&$('#nbMore').textContent==='SHOW LESS'?3:nbShown+5;renderNotes();};
 $('#nbQ').oninput=()=>{nbShown=3;renderNotes();};$('#nbF').onchange=()=>{nbShown=3;renderNotes();};
-$('#nbAdd').onclick=()=>{formOpen=!formOpen;$('#nbForm').hidden=!formOpen;if(formOpen)$('#fName').focus();};
-$('#fCancel').onclick=()=>{formOpen=false;$('#nbForm').hidden=true;};
+function setType(v){$('#fType').value=v;$$('#fTypes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v?'true':'false'));}
+function openForm(){formOpen=true;setType($('#nbF').value||LS.get('nmsc_lasttype','System'));$('#nbForm').hidden=false;setTimeout(()=>$('#fName').focus(),30);}
+function closeForm(){formOpen=false;$('#nbForm').hidden=true;$('#nbAdd').focus();}
+$$('#fTypes button').forEach(b=>b.onclick=()=>setType(b.dataset.v));
+$('#nbAdd').onclick=openForm;
+$('#fCancel').onclick=closeForm;
+$('#nbForm').addEventListener('click',e=>{if(e.target.id==='nbForm')closeForm();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&formOpen)closeForm();});
 $('#fHex').oninput=()=>{const v=$('#fHex').value.toUpperCase().replace(/[^0-9A-F]/g,'');$('#fHex').value=v;$('#fMini').innerHTML='';$('#fMini').appendChild(miniGlyphs(v));};
 $('#fUse').onclick=()=>{$('#fHex').value=addr.join('');$('#fHex').oninput();$('#fGal').value=$('#gal').value;};
 async function thumbOf(file){try{const bm=await createImageBitmap(file);const s=Math.min(1,320/bm.width),c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7);}catch(e){return '';}}
@@ -814,7 +848,7 @@ $('#fSave').onclick=async()=>{
  notes.unshift({id,type:$('#fType').value,name,hex,gal:+$('#fGal').value,note:$('#fNote').value.trim(),shot,thumb,date:dateUK()});
  const onDisk=await saveNotes();
  ['fName','fHex','fNote','fShot'].forEach(i=>$('#'+i).value='');$('#fMini').innerHTML='';
- formOpen=false;$('#nbForm').hidden=true;$('#fMsg').textContent=onDisk?'Saved to your laptop.':'Saved in this window only.';nbShown=Math.max(nbShown,3);renderNotes();
+ LS.set('nmsc_lasttype',$('#fType').value);closeForm();$('#fMsg').textContent=onDisk?'Saved to your laptop.':'Saved in this window only.';nbShown=Math.max(nbShown,3);renderNotes();
  setTimeout(()=>{$('#fMsg').textContent='';},2500);
 };
 

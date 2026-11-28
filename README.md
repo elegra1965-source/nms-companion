@@ -5,9 +5,10 @@ Free desktop companion for No Man's Sky. No account, no ads.
 - Expedition countdown with live data from nomansskyhub.app
 - Portal Dialer (glyphs + hex) with Alt+Shift+P hotkey
 - Atlas desk: offline answers, or your own Claude key (optional)
-- Discovery catalogue for systems, bases, creatures and pets
+- Discovery catalogue for systems, bases, creatures and pets. Add entry opens a pop-up with type buttons (System, Base, Discovery, Pet); it remembers the last type you used.
 - Laylaps mode plays a quiet hover hum with an occasional beep, recorded from the game (Hello Games' sound). Switch it off any time: click Laylaps, untick Laylaps sounds.
 - Alerts: new expedition, 24 h and 1 h reminders, Wednesday update day
+- Appearance switches (Alerts tab): turn the alien text effect off for plain English, or choose a calmer, flatter look. Both are off by default and remembered on your computer.
 - Laylaps, a floating sentinel that pops up alerts
 
 Everything is saved on your own computer (Documents/NMS Companion). Use Export/Import backup in the Alerts tab to move to a new computer.
@@ -20,6 +21,12 @@ Everything is saved on your own computer (Documents/NMS Companion). Use Export/I
 | Catalogue | Alerts | Float window |
 |---|---|---|
 | ![Discovery catalogue](screenshots/06-catalogue.jpg) | ![Alert settings](screenshots/07-alerts.jpg) | ![Small always-on-top float window](screenshots/02-float-expedition.jpg) |
+
+Adding an entry, and the Appearance switches:
+
+| Add entry pop-up | Appearance switches |
+|---|---|
+| ![Add entry pop-up with type buttons](screenshots/08-add-entry.jpg) | ![Appearance switches in the Alerts tab](screenshots/09-appearance.jpg) |
 
 Laylaps, the floating sentinel: ![Laylaps floating on the desktop](screenshots/01-float-laylaps.jpg)
 
