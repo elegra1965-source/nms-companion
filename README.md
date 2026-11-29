@@ -3,7 +3,7 @@
 Free desktop companion for No Man's Sky. No account, no ads.
 
 - Expedition countdown with live data from nomansskyhub.app
-- Portal Dialer (glyphs + hex) with Alt+Shift+P hotkey
+- Portal Dialer (glyphs + hex) with Alt+Shift+P hotkey, plus a screenshot reader: choose, drag or paste (Ctrl+V) a picture of a portal address and the 12 glyphs are filled in (read on your computer, nothing uploaded)
 - Atlas desk: offline answers, or your own Claude key (optional)
 - Discovery catalogue for systems, bases, creatures and pets. Add entry opens a pop-up with type buttons (System, Base, Discovery, Pet); it remembers the last type you used.
 - Laylaps mode plays a quiet hover hum with an occasional beep, recorded from the game (Hello Games' sound). Switch it off any time: click Laylaps, untick Laylaps sounds.

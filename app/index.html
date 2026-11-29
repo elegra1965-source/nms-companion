@@ -234,6 +234,11 @@ body.calm{--bg:#101214;--pan:#171a1d;--pan2:#1d2125;--line:#2b3036;--cy:#9db4c4;
 body.calm .panel:before,body.calm .panel:after{display:none}
 body.calm .kick,body.calm .btn,body.calm .tabs button,body.calm .top h1,body.calm .hex,body.calm .types button,body.calm .popbox h2{font-family:Rajdhani,system-ui,sans-serif;letter-spacing:.05em}
 body.calm .kick,body.calm .popbox h2{font-size:13px}
+.dz{border:1px dashed var(--cy);background:#070d15;padding:12px;text-align:center;cursor:pointer;margin-top:10px}
+.dz:hover,.dz:focus-visible,.dz.over{background:#0e1f2e;border-style:solid;outline:0}
+.dz b{display:block;font:600 12px Orbitron,sans-serif;letter-spacing:.12em;color:var(--cy)}
+.dz span{display:block;font:500 14px Rajdhani,sans-serif;color:var(--dim);margin-top:4px}
+.dz img.th{max-height:70px;max-width:100%;display:block;margin:6px auto 0}
 </style>
 </head>
 <body>
@@ -297,6 +302,8 @@ body.calm .kick,body.calm .popbox h2{font-size:13px}
         <div id="core"><canvas id="swirl" width="150" height="150"></canvas><div class="n" id="coreN">0/12</div><div class="l" id="coreL">GLYPHS</div></div>
       </div>
       </div><div class="dr">
+      <div class="dz" id="dzGl" tabindex="0" role="button" aria-label="Read the portal glyphs from a screenshot"><b>READ GLYPHS FROM A SCREENSHOT</b><span>Click to choose a picture, drag one here, or paste with Ctrl+V. It is read on this computer, nothing is uploaded.</span></div><input type="file" id="dzGlFile" accept="image/*" hidden>
+      <div class="src" id="dzGlNote" role="status"></div>
       <div class="slots" id="slots" aria-label="Entered glyphs"></div>
       <div class="hex" id="hexOut">------------</div>
       <div class="btns" style="margin-top:0">
@@ -346,7 +353,7 @@ body.calm .kick,body.calm .popbox h2{font-size:13px}
         <div class="fld"><label for="fName">NAME</label><input class="inp" id="fName" maxlength="60" style="text-transform:none;font-family:Rajdhani,sans-serif;font-size:15px;letter-spacing:0"></div>
         <div class="fld"><label for="fHex">PORTAL ADDRESS (HEX, OPTIONAL)</label><input class="inp" id="fHex" maxlength="12" placeholder="12 DIGITS"><div class="mini" id="fMini"></div><div class="btns" style="margin-top:6px"><button class="btn" id="fUse">USE DIALER ADDRESS</button></div></div>
         <div class="fld"><label for="fNote">NOTE</label><textarea class="inp" id="fNote" maxlength="500"></textarea></div>
-        <div class="fld"><label for="fShot">SCREENSHOT (OPTIONAL)</label><input type="file" id="fShot" accept="image/*" class="inp"></div>
+        <div class="fld"><label for="fShot">SCREENSHOT (OPTIONAL)</label><div class="dz" id="shotZone" tabindex="0" role="button" aria-label="Add a picture"><b id="shotB">ADD A PICTURE</b><span id="shotS">Click to choose, drag one here, or paste with Ctrl+V.</span></div><input type="file" id="fShot" accept="image/*" hidden></div>
         <div class="btns"><button class="btn am" id="fSave">SAVE ENTRY</button><button class="btn" id="fCancel">CANCEL</button></div>
       </div></div>
       <div class="src" id="fMsg"></div>
@@ -475,6 +482,458 @@ $('#refresh').onclick=()=>load(true);
 
 /* dialer */
 const GN=['Euclid','Hilbert Dimension','Calypso','Hesperius Dimension','Hyades','Ickjamatew','Budullangr','Kikolgallr','Eltiensleen','Eissentam'];
+(function () {
+  "use strict";
+  var HEX = "0123456789ABCDEF";
+  var NAMES = ["Sunset", "Bird", "Face", "Diplo", "Eclipse", "Balloon", "Boat", "Bug",
+    "Dragonfly", "Galaxy", "Voxel", "Fish", "Tent", "Rocket", "Tree", "Atlas"];
+  var N = 36; // template grid size
+
+  /* ---------------- image helpers ---------------- */
+  function luminance(d, n) {
+    var L = new Uint8Array(n);
+    for (var i = 0, j = 0; i < n; i++, j += 4) {
+      var a = d[j + 3] / 255;
+      // transparent pixels count as black background
+      L[i] = (0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2]) * a | 0;
+    }
+    return L;
+  }
+  function otsu(L, idxs) {
+    var h = new Float64Array(256), n = 0, i;
+    if (idxs) { for (i = 0; i < idxs.length; i++) h[L[idxs[i]]]++; n = idxs.length; }
+    else { for (i = 0; i < L.length; i++) h[L[i]]++; n = L.length; }
+    var sum = 0; for (i = 0; i < 256; i++) sum += i * h[i];
+    var sB = 0, wB = 0, best = 0, t = 128;
+    for (i = 0; i < 256; i++) {
+      wB += h[i]; if (!wB) continue;
+      var wF = n - wB; if (!wF) break;
+      sB += i * h[i];
+      var mB = sB / wB, mF = (sum - sB) / wF, v = wB * wF * (mB - mF) * (mB - mF);
+      if (v > best) { best = v; t = i; }
+    }
+    return t;
+  }
+  // foreground = pixels clearly brighter (or darker) than the local background
+  function binarize(L, w, h, invert, t) {
+    var m = new Uint8Array(w * h);
+    for (var i = 0; i < m.length; i++) m[i] = invert ? (L[i] < t ? 1 : 0) : (L[i] > t ? 1 : 0);
+    return m;
+  }
+  function components(m, w, h) {
+    var lab = new Int32Array(w * h), out = [], stack = new Int32Array(w * h), id = 0;
+    for (var s = 0; s < m.length; s++) {
+      if (!m[s] || lab[s]) continue;
+      id++; var sp = 0; stack[sp++] = s; lab[s] = id;
+      var c = { id: id, x0: w, y0: h, x1: 0, y1: 0, n: 0 };
+      while (sp) {
+        var p = stack[--sp], x = p % w, y = (p / w) | 0;
+        c.n++; if (x < c.x0) c.x0 = x; if (x > c.x1) c.x1 = x; if (y < c.y0) c.y0 = y; if (y > c.y1) c.y1 = y;
+        for (var dy = -1; dy <= 1; dy++) {
+          var yy = y + dy; if (yy < 0 || yy >= h) continue;
+          for (var dx = -1; dx <= 1; dx++) {
+            var xx = x + dx; if (xx < 0 || xx >= w) continue;
+            var q = yy * w + xx; if (m[q] && !lab[q]) { lab[q] = id; stack[sp++] = q; }
+          }
+        }
+      }
+      c.w = c.x1 - c.x0 + 1; c.h = c.y1 - c.y0 + 1; c.cx = (c.x0 + c.x1) / 2; c.cy = (c.y0 + c.y1) / 2;
+      out.push(c);
+    }
+    return { list: out, lab: lab };
+  }
+
+  /* -------- normalised feature: crop to bbox, fit in N x N keeping aspect, blur -------- */
+  function feature(getPix, x0, y0, x1, y1) {
+    var bw = x1 - x0 + 1, bh = y1 - y0 + 1, s = Math.max(bw, bh);
+    var g = new Float32Array(N * N), cnt = new Float32Array(N * N);
+    var ox = (s - bw) / 2, oy = (s - bh) / 2;
+    for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) {
+      var gx = Math.min(N - 1, ((x - x0 + ox) / s * N) | 0), gy = Math.min(N - 1, ((y - y0 + oy) / s * N) | 0);
+      g[gy * N + gx] += getPix(x, y); cnt[gy * N + gx]++;
+    }
+    for (var i = 0; i < g.length; i++) g[i] = cnt[i] ? g[i] / cnt[i] : 0;
+    // thicken strokes so stroke width / glow differences matter less
+    var b = blur(blur(g));
+    var norm = 0; for (i = 0; i < b.length; i++) norm += b[i] * b[i];
+    norm = Math.sqrt(norm) || 1; for (i = 0; i < b.length; i++) b[i] /= norm;
+    return { v: b, aspect: bw / bh };
+  }
+  function blur(g) {
+    var o = new Float32Array(N * N);
+    for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
+      var s = 0;
+      for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+        var xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < N && yy < N) s += g[yy * N + xx];
+      }
+      o[y * N + x] = s / 9;
+    }
+    return o;
+  }
+
+  /* ---------------- templates ---------------- */
+  var TPL = null;
+  function loadTemplates(base) {
+    if (TPL) return Promise.resolve(TPL);
+    return Promise.all(HEX.split("").map(function (c) {
+      return new Promise(function (res, rej) {
+        var im = new Image(); im.onload = function () { res(im); }; im.onerror = rej;
+        im.src = window.NMSC_GLYPH[c];
+      });
+    })).then(function (ims) {
+      TPL = ims.map(function (im) {
+        var cv = document.createElement("canvas"); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
+        var cx = cv.getContext("2d"); cx.drawImage(im, 0, 0);
+        var d = cx.getImageData(0, 0, cv.width, cv.height).data, w = cv.width, h = cv.height;
+        // two versions of each glyph: the crisp core, and a bolder one (glow included) for
+        // camera photos where bright strokes bloom and thicken
+        return [150, 60].map(function (cut) {
+          var x0 = w, y0 = h, x1 = 0, y1 = 0;
+          for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > cut) {
+            if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+          }
+          return feature(function (x, y) { return d[(y * w + x) * 4 + 3] > cut ? 1 : 0; }, x0, y0, x1, y1);
+        });
+      });
+      return TPL;
+    });
+  }
+  function match(f) {
+    var res = [];
+    for (var k = 0; k < 16; k++) {
+      var bestS = -1;
+      for (var q = 0; q < TPL[k].length; q++) {
+        var t = TPL[k][q], dot = 0;
+        for (var i = 0; i < t.v.length; i++) dot += t.v[i] * f.v[i];
+        var sc = dot - 0.12 * Math.abs(Math.log(f.aspect / t.aspect)) - (q ? 0.05 : 0);
+        if (sc > bestS) bestS = sc;
+      }
+      res.push({ k: k, s: bestS });
+    }
+    res.sort(function (a, b) { return b.s - a.s; });
+    return res;
+  }
+
+  /* ---------------- finding the row of 12 ---------------- */
+  // group the components of a candidate row into glyph clusters by x overlap
+  function clusters(comps, H) {
+    comps = comps.slice().sort(function (a, b) { return a.x0 - b.x0; });
+    var out = [];
+    comps.forEach(function (c) {
+      var last = out[out.length - 1];
+      if (last && c.x0 - last.x1 <= Math.max(1, H * 0.06)) {
+        last.items.push(c); last.x1 = Math.max(last.x1, c.x1); last.y0 = Math.min(last.y0, c.y0); last.y1 = Math.max(last.y1, c.y1);
+      } else out.push({ items: [c], x0: c.x0, x1: c.x1, y0: c.y0, y1: c.y1 });
+    });
+    return out;
+  }
+  function mergeTo(cl, n) {
+    cl = cl.map(function (c) { return { items: c.items.slice(), x0: c.x0, x1: c.x1, y0: c.y0, y1: c.y1 }; });
+    while (cl.length > n) {
+      var bi = 0, bg = Infinity;
+      for (var i = 0; i < cl.length - 1; i++) {
+        // prefer merging a small fragment into its neighbour
+        var g = (cl[i + 1].x0 - cl[i].x1) + 0.5 * Math.min(cl[i].x1 - cl[i].x0, cl[i + 1].x1 - cl[i + 1].x0);
+        if (g < bg) { bg = g; bi = i; }
+      }
+      var a = cl[bi], b = cl[bi + 1];
+      cl.splice(bi, 2, { items: a.items.concat(b.items), x0: a.x0, x1: Math.max(a.x1, b.x1), y0: Math.min(a.y0, b.y0), y1: Math.max(a.y1, b.y1) });
+    }
+    return cl;
+  }
+  function featOf(items, lab, w, clip) {
+    var ids = {}, x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
+    items.forEach(function (c) { ids[c.id] = 1; x0 = Math.min(x0, c.x0); x1 = Math.max(x1, c.x1); y0 = Math.min(y0, c.y0); y1 = Math.max(y1, c.y1); });
+    if (clip) { x0 = Math.max(x0, clip[0]); x1 = Math.min(x1, clip[1]); if (x1 <= x0) x1 = x0 + 1; }
+    return { f: feature(function (x, y) { return ids[lab[y * w + x]] ? 1 : 0; }, x0, y0, x1, y1), box: [x0, y0, x1, y1] };
+  }
+  function scoreSet(set, lab, w) {
+    // each glyph is matched as found, and again without thin lines stuck to its left/right edge
+    // (a UI bracket or box side that touches the glyph); whichever matches a real glyph better wins
+    var ms = [];
+    set = set.map(function (g) {
+      if (!g.items.length) { // an empty box in a 12-box grid: counts as a miss
+        ms.push([{ k: 0, s: 0 }, { k: 0, s: 0 }]);
+        return { items: [], x0: g.x0, y0: g.y0, x1: g.x1, y1: g.y1 };
+      }
+      var full = featOf(g.items, lab, w, g.clip), best = { m: match(full.f), box: full.box, items: g.items };
+      if (g.items.length > 1) {
+        var H = g.y1 - g.y0 + 1, W2 = g.x1 - g.x0 + 1;
+        var keep = g.items.filter(function (c) {
+          var thin = Math.min(c.w, c.h) <= Math.max(2, 0.12 * Math.max(H, W2));
+          var edge = c.x0 <= g.x0 + 1 || c.x1 >= g.x1 - 1 || c.y0 <= g.y0 + 1 || c.y1 >= g.y1 - 1;
+          return !(thin && edge && Math.max(c.w, c.h) > 0.5 * Math.max(H, W2));
+        });
+        var tries = [];
+        if (keep.length && keep.length < g.items.length) tries.push(keep);
+        // also try leaving out any single piece on the left/right edge (a bracket or part of a box)
+        if (g.items.length <= 8) g.items.forEach(function (c) {
+          if (c.x0 <= g.x0 + 1 || c.x1 >= g.x1 - 1) tries.push(g.items.filter(function (o) { return o !== c; }));
+        });
+        tries.forEach(function (its) {
+          if (!its.length) return;
+          var alt = featOf(its, lab, w, g.clip), am = match(alt.f);
+          if (am[0].s > best.m[0].s + 0.03) best = { m: am, box: alt.box, items: its };
+        });
+      }
+      ms.push(best.m);
+      return { items: best.items, x0: best.box[0], y0: best.box[1], x1: best.box[2], y1: best.box[3] };
+    });
+    var mean = 0;
+    ms.forEach(function (m) { mean += m[0].s; }); mean /= ms.length;
+    // even spacing is a strong hint that this is a real glyph strip
+    var cs = set.map(function (g) { return (g.x0 + g.x1) / 2; }), steps = [];
+    for (var i = 1; i < cs.length; i++) steps.push(cs[i] - cs[i - 1]);
+    var avg = steps.reduce(function (a, b) { return a + b; }, 0) / steps.length, dev = 0;
+    steps.forEach(function (s) { dev += Math.abs(s - avg); }); dev /= steps.length * (avg || 1);
+    var hs = set.map(function (g) { return g.y1 - g.y0 + 1; }), hmax = Math.max.apply(null, hs);
+    return { ms: ms, mean: mean, total: mean - 0.25 * dev, set: set };
+  }
+
+  // hollow rectangles (the boxes some UIs draw round each glyph) are not glyphs
+  function isFrame(c, lab, w) {
+    if (c.w < 8 || c.h < 8 || c.n > 0.45 * c.w * c.h) return false;
+    function side(horizontal, pos) { // fraction of the side that has a pixel within 2px of the edge
+      var hit = 0, len = horizontal ? c.w : c.h;
+      for (var k = 0; k < len; k++) {
+        var on = false;
+        for (var e = 0; e < 3 && !on; e++) {
+          var x = horizontal ? c.x0 + k : (pos ? c.x1 - e : c.x0 + e), y = horizontal ? (pos ? c.y1 - e : c.y0 + e) : c.y0 + k;
+          if (lab[y * w + x] === c.id) on = true;
+        }
+        if (on) hit++;
+      }
+      return hit / len;
+    }
+    return side(true, 0) > 0.6 && side(true, 1) > 0.6 && side(false, 0) > 0.6 && side(false, 1) > 0.6;
+  }
+
+  /* -------- 12 equal boxes: portal glyphs sit at an even spacing, so once the spacing is known
+     each glyph is read inside its own box. Glyphs that touch (two glowing Sunsets side by side)
+     are cut apart at the box edge instead of being read as one wide glyph. -------- */
+  function fitGrid(big) {
+    var cs = big.map(function (c) { return (c.x0 + c.x1) / 2; }).sort(function (a, b) { return a - b; });
+    var ws = big.map(function (c) { return c.x1 - c.x0 + 1; }).sort(function (a, b) { return a - b; });
+    var wMed = ws[ws.length >> 1], pitches = [], best = null;
+    for (var i = 0; i + 1 < cs.length; i++) { pitches.push(cs[i + 1] - cs[i]); if (i + 2 < cs.length) pitches.push((cs[i + 2] - cs[i]) / 2); }
+    var seen = {};
+    pitches.forEach(function (p) {
+      if (p < wMed * 1.02 || p > wMed * 4) return;
+      var pk = Math.round(p * 2); if (seen[pk]) return; seen[pk] = 1;
+      cs.forEach(function (s0) {
+        var hits = [], tol = 0.22 * p;
+        for (var k = 0; k < 12; k++) {
+          var want = s0 + k * p, near = null;
+          cs.forEach(function (c) { if (Math.abs(c - want) <= tol && (near == null || Math.abs(c - want) < Math.abs(near - want))) near = c; });
+          if (near != null) hits.push([k, near]);
+        }
+        if (hits.length < 10) return;
+        // least-squares refit of start and spacing from the boxes that matched
+        var n = hits.length, sk = 0, sc = 0, skk = 0, skc = 0;
+        hits.forEach(function (h) { sk += h[0]; sc += h[1]; skk += h[0] * h[0]; skc += h[0] * h[1]; });
+        var pp = (n * skc - sk * sc) / (n * skk - sk * sk || 1), ss = (sc - pp * sk) / n, res = 0;
+        hits.forEach(function (h) { res += Math.abs(ss + h[0] * pp - h[1]); });
+        var cand = { s: ss, p: pp, hits: n, res: res / n / pp };
+        if (!best || cand.hits > best.hits || (cand.hits === best.hits && cand.res < best.res)) best = cand;
+      });
+    });
+    if (!best) return null;
+    // a 13th glyph-sized mark at the same spacing either side means a longer row (a keypad)
+    var hs = big.map(function (c) { return c.y1 - c.y0 + 1; }).sort(function (a, b) { return a - b; }), hMed = hs[hs.length >> 1];
+    best.ext = big.some(function (c) {
+      var x = (c.x0 + c.x1) / 2, cw = c.x1 - c.x0 + 1, ch = c.y1 - c.y0 + 1;
+      return (Math.abs(x - (best.s - best.p)) <= 0.22 * best.p || Math.abs(x - (best.s + 12 * best.p)) <= 0.22 * best.p) &&
+        cw > wMed * 0.6 && cw < wMed * 1.6 && ch > hMed * 0.6 && ch < hMed * 1.6;
+    });
+    return best;
+  }
+  function gridSet(comps, s, p, y0, y1) {
+    var set = [];
+    for (var k = 0; k < 12; k++) {
+      var L = s + (k - 0.5) * p, R = s + (k + 0.5) * p, items = [];
+      comps.forEach(function (c) {
+        if (c.cy < y0 || c.cy > y1) return;
+        var ov = Math.min(c.x1, R) - Math.max(c.x0, L);
+        if (ov > 0 && (ov >= 0.5 * c.w || ov >= 0.35 * p)) items.push(c);
+      });
+      var g = { items: items, x0: Math.round(L), x1: Math.round(R), y0: Math.round(y0), y1: Math.round(y1), clip: [Math.ceil(L), Math.floor(R)] };
+      if (items.length) {
+        g.y0 = 1e9; g.y1 = -1;
+        items.forEach(function (c) { g.y0 = Math.min(g.y0, c.y0); g.y1 = Math.max(g.y1, c.y1); });
+      }
+      set.push(g);
+    }
+    set.grid = true;
+    return set;
+  }
+
+  function readFromImageData(img, opts) {
+    opts = opts || {};
+    var w = img.width, h = img.height, n = w * h, d = img.data;
+    var best = null;
+    // brightness variants: plain luminance (both polarities), plus "whiteness" (bright and
+    // colourless) so coloured UI such as the game's cyan glyph boxes or orange brackets drops out,
+    // and its mirror for dark glyphs on a light page
+    var L = luminance(d, n), MN = new Uint8Array(n), MX = new Uint8Array(n);
+    for (var i = 0, j = 0; i < n; i++, j += 4) {
+      var a = d[j + 3] / 255;
+      var lo = Math.min(d[j], d[j + 1], d[j + 2]), hi = Math.max(d[j], d[j + 1], d[j + 2]);
+      MN[i] = Math.max(0, lo - (hi - lo)) * a | 0;            // bright AND colourless
+      MX[i] = Math.min(255, hi + (hi - lo)) * a | 0;          // dark AND colourless (inverted use)
+    }
+    var variants = [[L, false], [L, true], [MN, false], [MX, true]], pool = [];
+    if (opts.only != null) variants = [variants[opts.only]];
+    variants.forEach(function (vr) {
+      var C = vr[0], inv = vr[1], t = otsu(C);
+      var ths = [t, inv ? Math.max(10, t - 40) : Math.min(245, t + 40)];
+      if (C === MN) ths.push(100, 150); if (C === MX) ths.push(155, 105);
+      ths.forEach(function (th) {
+        var m = binarize(C, w, h, inv, th), cc = components(m, w, h);
+        var minH = Math.max(5, h * 0.012), list = cc.list.filter(function (c) {
+          return c.n >= 3 && c.h <= h * 0.6 && c.w <= w * 0.25 && !(c.x0 === 0 && c.x1 === w - 1) && !isFrame(c, cc.lab, w);
+        });
+        var cut = 0;
+        if (opts.cells) { // camera guide: the traveller lined the glyphs up in 12 boxes
+          var G = opts.cells, gp = (G[1] - G[0]) / 12, gh = G[3] - G[2];
+          // a glyph-sized shape running off the side of the picture: the row isn't fully in view yet
+          if (list.some(function (c) { return (c.x0 <= 1 || c.x1 >= w - 2) && c.h >= gh * 0.4 && c.h <= gh * 1.5 && c.w < gp * 2 && c.cy >= G[2] - gh * 0.3 && c.cy <= G[3] + gh * 0.3; })) cut = 0.5;
+          var gl = list.filter(function (c) { return c.n >= 6 && c.h >= gh * 0.15; });
+          var fs = gridSet(gl, G[0] + gp / 2, gp, G[2] - gh * 0.3, G[3] + gh * 0.3), fsc = scoreSet(fs, cc.lab, w);
+          var fc = {}, fm = 0; fsc.ms.forEach(function (q) { fc[q[0].k] = (fc[q[0].k] || 0) + 1; fm = Math.max(fm, fc[q[0].k]); });
+          // every brightness cut-off gets a say in each box: a glow that blurs one cut-off into a
+          // blob still shows the true shape at another
+          fsc.total = fsc.mean - cut - (fm >= 8 ? 0.1 : 0) - (fsc.set.some(function (g) { return g.items.length && (g.x0 <= 1 || g.x1 >= w - 2); }) ? 0.5 : 0);
+          if (opts.debug) opts.debug.push({ hex: fsc.ms.map(function (q) { return HEX[q[0].k]; }).join(''), total: +fsc.total.toFixed(3), fixed: true, v: (C === L ? 'L' : C === MN ? 'N' : 'X') + (inv ? 'i' : '') + th });
+          if (fsc.mean > 0.75 && !cut) pool.push(fsc);
+          if (!best || fsc.total > best.total) { best = fsc; best.inv = inv; }
+        }
+        var anchors = list.filter(function (c) { return c.h >= minH && c.w >= 3; });
+        if (opts.crop) anchors = anchors.slice().sort(function (a, b) { return b.h - a.h; }).slice(0, 8);
+        else anchors = anchors.slice().sort(function (a, b) { return b.n - a.n; }).slice(0, 160);
+        var tried = {};
+        anchors.forEach(function (a) {
+          var H = a.h, band0 = a.cy - H * 0.95, band1 = a.cy + H * 0.95;
+          var row = list.filter(function (c) { return c.cy >= band0 && c.cy <= band1 && c.h <= H * 1.8; });
+          if (opts.crop) row = list;
+          var cl = clusters(row, H);
+          // split rows where a big gap breaks the strip
+          var runs = [[]];
+          cl.forEach(function (c, i) {
+            if (i && c.x0 - cl[i - 1].x1 > H * 2.6 && !opts.crop) runs.push([]);
+            runs[runs.length - 1].push(c);
+          });
+          runs.forEach(function (r) {
+            var big = r.filter(function (c) { return (c.y1 - c.y0 + 1) >= H * 0.45; });
+            if (big.length < 10) return;
+            var key = (C === L ? 'L' : C === MN ? 'N' : 'X') + inv + ":" + th + ":" + r[0].x0 + ":" + r[r.length - 1].x1 + ":" + Math.round(a.cy / 4);
+            if (tried[key]) return; tried[key] = 1;
+            var cands = [];
+            var gf = opts.crop ? null : fitGrid(big);
+            if (gf) { var gs = gridSet(row, gf.s, gf.p, a.cy - H * 0.95, a.cy + H * 0.95); gs.ext = gf.ext; cands.push(gs); }
+            if (big.length < 12) cands = cands.filter(function (c) { return c.grid; });
+            else if (r.length === 12) cands.push(r);
+            else if (r.length > 12) {
+              cands.push(mergeTo(r, 12));
+              // a stray mark or two beside the address: try each run of 12. A row of 15 or more
+              // evenly spaced glyphs is a 16-glyph keypad (like the Map's), never an address.
+              if (r.length <= 14) for (var i = 0; i + 12 <= r.length; i++) { var win = r.slice(i, i + 12); win.window = true; cands.push(win); }
+            }
+            cands.forEach(function (set) {
+              var sc = scoreSet(set, cc.lab, w);
+              if (set.window) sc.total -= 0.005;
+              // a run counting up glyph by glyph (0,1,2,3...) is a keypad, not an address
+              var up = 0, inc = 0; for (var u = 1; u < sc.ms.length; u++) { if (sc.ms[u][0].k === sc.ms[u - 1][0].k + 1) up++; if (sc.ms[u][0].k > sc.ms[u - 1][0].k) inc++; }
+              if (up >= 7 || inc >= 9) sc.total -= 0.3;
+              // eight or more of the same glyph is almost always a row of identical UI boxes or keys
+              var cnt = {}, most = 0; sc.ms.forEach(function (m) { cnt[m[0].k] = (cnt[m[0].k] || 0) + 1; most = Math.max(most, cnt[m[0].k]); });
+              if (most >= 8) sc.total -= 0.1;
+              // eight or more of the same glyph is almost always a row of identical UI boxes or keys
+              var cnt = {}, most = 0; sc.ms.forEach(function (m) { cnt[m[0].k] = (cnt[m[0].k] || 0) + 1; most = Math.max(most, cnt[m[0].k]); });
+              if (most >= 8) sc.total -= 0.1;
+              if (set.grid ? set.ext : r.length >= 15) sc.total -= 0.15;
+              // camera guide: a glyph cut off at the edge of the picture means the row isn't lined up yet
+              // camera guide: one glyph in each box, none cut off at the edge of the picture
+              if (opts.cells && sc.set.some(function (g, i) {
+                var p = (opts.cells[1] - opts.cells[0]) / 12, c = (g.x0 + g.x1) / 2, want = opts.cells[0] + (i + 0.5) * p;
+                return Math.abs(c - want) > 0.5 * p || (g.items.length && (g.x0 <= 1 || g.x1 >= w - 2));
+              })) sc.total -= 0.5;
+              sc.total -= cut;
+              if (opts.debug) opts.debug.push({ hex: sc.ms.map(function (m) { return HEX[m[0].k]; }).join(''), total: +sc.total.toFixed(3), mean: +sc.mean.toFixed(3), len: r.length, win: !!set.window, grid: !!set.grid, v: (C === L ? 'L' : C === MN ? 'N' : 'X') + (inv ? 'i' : '') + th });
+              if (sc.mean > 0.75) pool.push(sc);
+              if (!best || sc.total > best.total) { best = sc; best.inv = inv; }
+            });
+          });
+        });
+      });
+    });
+    if (!best) return null;
+    // every reading of the same 12 boxes (at other brightness cut-offs) gets a say in each box:
+    // a glow that blurs one cut-off into a blob still shows the true shape at another
+    var bc = best.set.map(function (g) { return (g.x0 + g.x1) / 2; }), bp = (bc[11] - bc[0]) / 11 || 1;
+    var acc = []; for (var ai = 0; ai < 12; ai++) acc.push(new Float64Array(16));
+    pool.forEach(function (c) {
+      if (c.set.length !== 12 || c.set.some(function (g, i) { return !g.items.length || Math.abs((g.x0 + g.x1) / 2 - bc[i]) > 0.35 * bp; })) return;
+      var wgt = c.mean - 0.7;
+      c.ms.forEach(function (lst, i) { lst.forEach(function (q) { acc[i][q.k] += q.s * wgt; }); });
+    });
+    if (opts.cells && acc[0].some(function (v) { return v > 0; })) {
+      best.ms = best.ms.map(function (m, i) {
+        var a = acc[i], ord = []; for (var k = 0; k < 16; k++) ord.push(k); ord.sort(function (x, y) { return a[y] - a[x]; });
+        var own = {}; m.forEach(function (q) { own[q.k] = q.s; });
+        return ord.map(function (k) { return { k: k, s: own[k] }; });
+      });
+    }
+    return {
+      hex: best.ms.map(function (m) { return HEX[m[0].k]; }).join(""),
+      glyphs: best.ms.map(function (m) {
+        var conf = Math.max(0, Math.min(1, (m[0].s - 0.45) / 0.4)) * Math.min(1, (m[0].s - m[1].s) / 0.08 + 0.2);
+        return { k: m[0].k, s: m[0].s, alt: m[1].k, conf: Math.max(0, Math.min(1, conf)) };
+      }),
+      boxes: best.set.map(function (g) { return [g.x0, g.y0, g.x1, g.y1]; }),
+      score: best.mean, inverted: best.inv
+    };
+  }
+
+  function imageToData(src, maxW) {
+    var w = src.naturalWidth || src.width, h = src.naturalHeight || src.height, s = Math.min(1, (maxW || 1400) / w);
+    var cv = document.createElement("canvas"); cv.width = Math.round(w * s); cv.height = Math.round(h * s);
+    var cx = cv.getContext("2d"); cx.drawImage(src, 0, 0, cv.width, cv.height);
+    return { data: cx.getImageData(0, 0, cv.width, cv.height), scale: s, canvas: cv };
+  }
+
+  window.NMSGlyphReader = {
+    HEX: HEX, NAMES: NAMES, loadTemplates: loadTemplates,
+    read: function (imageData, opts) { return readFromImageData(imageData, opts); },
+    imageToData: imageToData
+  };
+
+
+})();
+
+window.NMSC_GLYPH=A.g;
+function dropZone(z,input,onFile){const go=f=>{if(f&&/^image\//.test(f.type))onFile(f);};
+ z.onclick=()=>input.click();z.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();input.click();}};
+ input.onchange=()=>{go(input.files[0]);input.value='';};
+ ['dragenter','dragover'].forEach(t=>z.addEventListener(t,e=>{e.preventDefault();z.classList.add('over');}));
+ ['dragleave','drop'].forEach(t=>z.addEventListener(t,e=>{e.preventDefault();z.classList.remove('over');}));
+ z.addEventListener('drop',e=>go(e.dataTransfer.files[0]));}
+['dragover','drop'].forEach(t=>document.addEventListener(t,e=>{if(!e.target.closest||!e.target.closest('.dz'))e.preventDefault();}));
+async function readShot(f){const n=$('#dzGlNote');n.textContent='Reading glyphs...';
+ try{const bm=await createImageBitmap(f);await window.NMSGlyphReader.loadTemplates('');
+  const r=window.NMSGlyphReader.read(window.NMSGlyphReader.imageToData(bm,1400).data,{});
+  if(!r||r.score<0.68||!r.hex||r.hex.length!==12){n.textContent='Could not find 12 glyphs in a row. Try a clear screenshot of the portal address, or pick them on the ring.';return;}
+  setAddr(r.hex);const u=r.glyphs.filter(g=>g.conf<0.5).length;
+  n.textContent=u?'Read it. '+u+' glyph'+(u>1?'s':'')+' may be wrong: check '+(u>1?'them':'it')+' against your screenshot.':'Read it. Check the glyphs match your screenshot.';
+ }catch(e){n.textContent='Could not read that picture.';}}
+dropZone($('#dzGl'),$('#dzGlFile'),readShot);
+let shotFile=null,shotUrl='';
+function setShot(f){shotFile=f;if(shotUrl){URL.revokeObjectURL(shotUrl);shotUrl='';}
+ const z=$('#shotZone');z.querySelectorAll('img.th').forEach(i=>i.remove());
+ if(f){shotUrl=URL.createObjectURL(f);$('#shotB').textContent='PICTURE ADDED';$('#shotS').textContent=(f.name||'pasted picture')+'. Click to change it.';const im=new Image();im.className='th';im.src=shotUrl;im.alt='Picture for this entry';z.appendChild(im);}
+ else{$('#shotB').textContent='ADD A PICTURE';$('#shotS').textContent='Click to choose, drag one here, or paste with Ctrl+V.';}}
+dropZone($('#shotZone'),$('#fShot'),setShot);
+document.addEventListener('paste',e=>{const it=[...((e.clipboardData&&e.clipboardData.items)||[])].find(i=>i.type&&i.type.startsWith('image/'));if(!it)return;const f=it.getAsFile();if(!f)return;
+ if(formOpen){e.preventDefault();setShot(f);}else if(!$('#t-dial').hidden){e.preventDefault();readShot(f);}});
 const GH='0123456789ABCDEF'.split('');
 $('#gal').innerHTML=GN.map((g,i)=>'<option value="'+i+'">'+g+'</option>').join('');
 $('#gal').value=LS.get('nmsc_gal',0);$('#gal').onchange=()=>{LS.set('nmsc_gal',+$('#gal').value);renderDial();};
@@ -681,7 +1140,7 @@ function wiz(step){if(!W){W=document.createElement('div');W.id='layWiz';document
   q('#wx').onclick=async()=>{const v=q('#wc').value.trim();if(!v){wiz(4);return;}q('#wm').textContent='Looking up...';const g=await geocode(v).catch(()=>null);if(!g){q('#wm').textContent='Not found. Try a city, a postcode or add the country, or Skip.';return;}S.place=g;save();wxTick();wiz(4);};q('#ws').onclick=()=>wiz(4);}
  if(step===4){card('<div class="src">All set, '+nm()+'. I shall keep watch. You can change anything under Alerts, LAYLAPS SETUP.</div><div class="btns"><button class="btn" id="wx">DONE</button></div>');q('#wx').onclick=wend;}}
 /* what's new after an update */
-const NEWS=["Add entry in the Catalogue now opens a pop-up with type buttons (System, Base, Discovery, Pet), so adding a pet is one tap.","New Appearance switches under Alerts: turn the alien text effect off, or choose the calm look.","Laylaps now chats while he waits: expedition news, update day, lore and tips.","He has a name for you. Set it under Alerts, Laylaps.","Laylaps falls asleep when you are away and wakes with a dream."];
+const NEWS=["The Dialer can now read the 12 glyphs from a screenshot: choose, drag or paste (Ctrl+V). Catalogue pictures work the same way.","The alien text now stays in English longer so you can read it.","Add entry in the Catalogue now opens a pop-up with type buttons (System, Base, Discovery, Pet), so adding a pet is one tap.","New Appearance switches under Alerts: turn the alien text effect off, or choose the calm look.","Laylaps now chats while he waits: expedition news, update day, lore and tips.","He has a name for you. Set it under Alerts, Laylaps.","Laylaps falls asleep when you are away and wakes with a dream."];
 function whatsNew(ver){if(!ver)return;const seen=LS.get('nmsc_seenver',null);LS.set('nmsc_seenver',ver);if(!seen||seen===ver)return;
  const w=document.createElement('div');w.id='layWiz';const p=document.createElement('div');p.className='panel';p.innerHTML='<div class="kick al">UPDATED TO v'+ver.replace(/[^0-9.]/g,'')+'</div><div class="src">What is new:</div>';
  const ul=document.createElement('ul');ul.style.cssText='margin:8px 0 0 18px;padding:0;font-size:14px;line-height:1.4';NEWS.forEach(t=>{const li=document.createElement('li');li.textContent=t;ul.appendChild(li);});p.appendChild(ul);
@@ -715,7 +1174,8 @@ function trayMenu(){return[
  {label:'Ask the Atlas  (Alt+Shift+A)',click:()=>openAtlas()},
  {label:'Laylaps setup...',click:()=>{desktop.window.show();LAY.open();}},
  {label:'Refresh expedition',click:()=>load(true)}];}
-async function toggleDialer(){try{if(document.body.classList.contains('comp')&&window.__openView){window.__openView('dial');return;}tab('dial');await desktop.window.show();}catch(e){}}
+async function toggleDialer(){try{if(document.body.classList.contains('comp')&&window.__openView){window.__openView('dial');return;}tab('dial');await desktop.window.show();}catch(e){}
+ try{if(!addr.length&&navigator.clipboard&&navigator.clipboard.read){const its=await navigator.clipboard.read();for(const it of its){const t=it.types.find(x=>x.indexOf('image/')===0);if(t){readShot(await it.getType(t));break;}}}}catch(e){}}
 function updateTray(){if(!desktop?.tray||!data.live)return;const left=data.live.end-nowMs();if(left<=0)return;const d=Math.floor(left/864e5),h=Math.floor(left/36e5)%24;
  desktop.tray.set({icon:drawIcon(36,true),title:(data.live.title.slice(0,10)+' '+d+'d '+L2(h)+'h').slice(0,30),toolTip:data.live.name+' ends '+dt(data.live.end),menu:trayMenu()}).catch(()=>{});}
 $('#bEnable').onclick=async()=>{
@@ -726,7 +1186,7 @@ $('#bEnable').onclick=async()=>{
 
 /* ===== alien font words ===== */
 let decLast=null;
-function alienTick(){const off=document.body.classList.contains('noalien');const dec=off||Math.floor(Date.now()/1000)%9>=6;if(dec===decLast)return;const first=decLast===null||off;decLast=dec;
+function alienTick(){const off=document.body.classList.contains('noalien');const dec=off||Math.floor(Date.now()/1000)%36>=12;if(dec===decLast)return;const first=decLast===null||off;decLast=dec;
  $$('.al').forEach(e=>{e.classList.toggle('dec',dec);if(!first&&!matchMedia('(prefers-reduced-motion:reduce)').matches){e.classList.remove('glitch');void e.offsetWidth;e.classList.add('glitch');}});}
 setInterval(alienTick,500);alienTick();
 /* ===== appearance switches ===== */
@@ -832,7 +1292,7 @@ function setType(v){$('#fType').value=v;$$('#fTypes button').forEach(b=>b.setAtt
 function openForm(){formOpen=true;setType($('#nbF').value||LS.get('nmsc_lasttype','System'));$('#nbForm').hidden=false;setTimeout(()=>$('#fName').focus(),30);}
 function closeForm(){formOpen=false;$('#nbForm').hidden=true;$('#nbAdd').focus();}
 $$('#fTypes button').forEach(b=>b.onclick=()=>setType(b.dataset.v));
-$('#nbAdd').onclick=openForm;
+$('#nbAdd').onclick=()=>{setShot(null);openForm();};
 $('#fCancel').onclick=closeForm;
 $('#nbForm').addEventListener('click',e=>{if(e.target.id==='nbForm')closeForm();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&formOpen)closeForm();});
@@ -843,11 +1303,11 @@ $('#fSave').onclick=async()=>{
  const name=$('#fName').value.trim(),hex=$('#fHex').value.trim();
  if(!name){$('#fMsg').textContent='Give the entry a name.';return;}
  if(hex&&hex.length!==12){$('#fMsg').textContent='A portal address has 12 digits, or leave it empty.';return;}
- const id='n'+Date.now().toString(36),file=$('#fShot').files[0];let shot='',thumb='';
+ const id='n'+Date.now().toString(36),file=shotFile;let shot='',thumb='';
  if(file){thumb=await thumbOf(file);if(await fsOK()){try{await ensureDirs();const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,5)||'jpg';shot=id+'.'+ext;await desktop.fs.writeFile(BASE+'/Notebook/Screenshots/'+shot,new Uint8Array(await file.arrayBuffer()));}catch(e){shot='';}}}
  notes.unshift({id,type:$('#fType').value,name,hex,gal:+$('#fGal').value,note:$('#fNote').value.trim(),shot,thumb,date:dateUK()});
  const onDisk=await saveNotes();
- ['fName','fHex','fNote','fShot'].forEach(i=>$('#'+i).value='');$('#fMini').innerHTML='';
+ ['fName','fHex','fNote'].forEach(i=>$('#'+i).value='');setShot(null);$('#fMini').innerHTML='';
  LS.set('nmsc_lasttype',$('#fType').value);closeForm();$('#fMsg').textContent=onDisk?'Saved to your laptop.':'Saved in this window only.';nbShown=Math.max(nbShown,3);renderNotes();
  setTimeout(()=>{$('#fMsg').textContent='';},2500);
 };
