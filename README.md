@@ -41,9 +41,9 @@ Laylaps asleep (sleep murmurs), waking with a dream line, and his menu (put him 
 
 Tap Laylaps and his eye beam opens a quick menu (right-click still opens the full menu above). Tap him three times to tickle him, or throw him around the screen: three throws and he gets dizzy.
 
-| Tap: beam and quick menu | Dizzy after three throws |
-|---|---|
-| ![Laylaps with his eye beam and the quick menu: Set me up, Laylaps sounds, Put me to sleep, Size, More options](screenshots/laylaps-tap-menu.jpg) | ![Laylaps dizzy, saying Please stop. My sensors are spinning.](screenshots/laylaps-dizzy.jpg) |
+| Tap: beam and quick menu | Three taps: tickled, using the name you gave him | Dizzy after three throws |
+|---|---|---|
+| ![Laylaps with his eye beam and the quick menu: Set me up, Laylaps sounds, Put me to sleep, Size, More options](screenshots/laylaps-tap-menu.jpg) | ![Laylaps tickled, saying Careful, elegra1965. I am calibrated.](screenshots/laylaps-tickle.jpg) | ![Laylaps dizzy, saying Please stop. My sensors are spinning.](screenshots/laylaps-dizzy.jpg) |
 
 Laylaps in action (filmed on a real desktop):
 
