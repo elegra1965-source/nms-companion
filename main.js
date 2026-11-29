@@ -21,7 +21,7 @@ function create(o,bounds){
   w.webContents.on('will-navigate',(e,url)=>{if(!url.startsWith('file:')){e.preventDefault();if(/^https:/.test(url))shell.openExternal(url);}});
   win=w;opts=o;
 }
-app.on('second-instance',()=>{if(win){win.show();win.focus();}});
+app.on('second-instance',()=>{if(win&&!win.isDestroyed()){win.show();win.focus();}else if(app.isReady()){create(opts);}});
 app.on('before-quit',()=>{app.quitting=true;});
 app.whenReady().then(()=>{create(opts);});
 app.on('window-all-closed',()=>{});
