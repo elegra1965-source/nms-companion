@@ -39,6 +39,12 @@ Laylaps asleep (sleep murmurs), waking with a dream line, and his menu (put him 
 |---|---|---|
 | ![Laylaps asleep, murmuring in his sleep](screenshots/laylaps-sleep-murmur.jpg) | ![Laylaps waking up with a dream line](screenshots/laylaps-wake-dream.jpg) | ![Laylaps menu with Wander around the screen, Put Laylaps to sleep and Laylaps setup](screenshots/laylaps-menu.jpg) |
 
+Tap Laylaps and his eye beam opens a quick menu (right-click still opens the full menu above). Tap him three times to tickle him, or throw him around the screen: three throws and he gets dizzy.
+
+| Tap: beam and quick menu | Dizzy after three throws |
+|---|---|
+| ![Laylaps with his eye beam and the quick menu: Set me up, Laylaps sounds, Put me to sleep, Size, More options](screenshots/laylaps-tap-menu.jpg) | ![Laylaps dizzy, saying Please stop. My sensors are spinning.](screenshots/laylaps-dizzy.jpg) |
+
 Laylaps in action (filmed on a real desktop):
 
 | Bobbing on the desktop | Alert decoding from the alien font |
