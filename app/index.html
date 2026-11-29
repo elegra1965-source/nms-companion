@@ -11,7 +11,7 @@ const ALL={'full-access':'granted','shortcuts':'granted','notifications':'grante
 const desktop={
  permissions:{state:async n=>n?'granted':{...ALL},request:async()=>({...ALL})},
  install:{state:async()=>'unavailable',request:async()=>{}},
- window:{setOptions:o=>B.invoke('win-set',o),place:o=>B.invoke('win-place',o),getBounds:()=>B.invoke('win-get'),setBounds:b=>B.invoke('win-setb',b),hide:()=>B.invoke('win-hide'),show:()=>B.invoke('win-show')},
+ window:{setOptions:o=>B.invoke('win-set',o),place:o=>B.invoke('win-place',o),getBounds:()=>B.invoke('win-get'),getAreas:()=>B.invoke('win-areas'),setBounds:b=>B.invoke('win-setb',b),hide:()=>B.invoke('win-hide'),show:()=>B.invoke('win-show')},
  Menu:{popup:items=>B.invoke('menu-popup',ser(items))},
  tray:{set:o=>B.invoke('tray-set',{icon:o.icon,title:o.title,toolTip:o.toolTip,menu:ser(o.menu)})},
  globalShortcut:{register:async(a,f)=>{gs[a]=f;return B.invoke('gs-register',a);}},
@@ -85,6 +85,9 @@ h2{font:700 18px Orbitron,sans-serif;letter-spacing:.06em;margin-bottom:2px}
 .btn img{width:20px;height:20px;filter:saturate(.8) brightness(.88)}
 .btn.am{border-color:var(--am);color:var(--am)}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btns.nbb{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.btns.nbb .btn[hidden]{display:none}
+.btns.nbb .btn{display:flex;align-items:center;justify-content:center;gap:6px;margin:0}
+@media(max-width:480px){.btns.nbb #nbAdd{grid-column:1/-1}.btns.nbb #nbMore[hidden]~#nbFolder{grid-column:1/-1}}
 /* dialer */
 .slots{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:6px 0}
 .slots div{aspect-ratio:1;background:var(--pan2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
@@ -384,7 +387,7 @@ body.calm .kick,body.calm .popbox h2{font-size:13px}
       <div class="row"><span>Entries</span><b id="nbCount">0</b></div>
       <div class="two fld"><input class="inp" id="nbQ" placeholder="SEARCH NAME, NOTE OR HEX" aria-label="Search catalogue"><select class="inp" id="nbF" aria-label="Filter by type"><option value="">ALL TYPES</option><option>System</option><option>Base</option><option>Discovery</option><option>Pet</option></select></div>
       <div id="nbList"></div>
-      <div class="btns"><button class="btn" id="nbMore" hidden>SHOW MORE</button><button class="btn am" id="nbAdd"><img data-i="star" alt="Add entry">ADD ENTRY</button><button class="btn" id="nbFolder">OPEN FOLDER</button></div>
+      <div class="btns nbb"><button class="btn am" id="nbAdd"><img data-i="star" alt="Add entry">ADD ENTRY</button><button class="btn" id="nbMore" hidden>SHOW MORE</button><button class="btn" id="nbFolder">OPEN FOLDER</button></div>
       <div class="fold pop" id="nbForm" hidden role="dialog" aria-modal="true" aria-labelledby="popH"><div class="popbox">
         <h2 id="popH">NEW ENTRY</h2>
         <div class="types" id="fTypes" role="group" aria-label="Type"><button type="button" data-v="System">SYSTEM</button><button type="button" data-v="Base">BASE</button><button type="button" data-v="Discovery">DISCOVERY</button><button type="button" data-v="Pet">PET</button></div>
@@ -1329,7 +1332,7 @@ function wiz(step){if(!W){W=document.createElement('div');W.id='layWiz';document
   q('#wx').onclick=async()=>{const v=q('#wc').value.trim();if(!v){wiz(4);return;}q('#wm').textContent='Looking up...';const g=await geocode(v).catch(()=>null);if(!g){q('#wm').textContent='Not found. Try a city, a postcode or add the country, or Skip.';return;}S.place=g;save();wxTick();wiz(4);};q('#ws').onclick=()=>wiz(4);}
  if(step===4){card('<div class="src">All set, '+nm()+'. I shall keep watch. You can change anything under Alerts, LAYLAPS SETUP.</div><div class="btns"><button class="btn" id="wx">DONE</button></div>');q('#wx').onclick=wend;}}
 /* what's new after an update */
-const NEWS=["The Dialer can now read the 12 glyphs from a screenshot: choose, drag or paste (Ctrl+V). Catalogue pictures work the same way.","The alien text now stays in English longer so you can read it.","Add entry in the Catalogue now opens a pop-up with type buttons (System, Base, Discovery, Pet), so adding a pet is one tap.","New Appearance switches under Alerts: turn the alien text effect off, or choose the calm look.","Laylaps now chats while he waits: expedition news, update day, lore and tips.","He has a name for you. Set it under Alerts, Laylaps.","Laylaps falls asleep when you are away and wakes with a dream."];
+const NEWS=["The Dialer can now read the 12 glyphs from a screenshot: choose, drag or paste (Ctrl+V). Catalogue pictures work the same way.","The alien text now stays in English longer so you can read it.","Add entry in the Catalogue now opens a pop-up with type buttons (System, Base, Discovery, Pet), so adding a pet is one tap.","New Appearance switches under Alerts: turn the alien text effect off, or choose the calm look.","Laylaps now chats while he waits: expedition news, update day, lore and tips.","He has a name for you. Set it under Alerts, Laylaps.","Laylaps falls asleep when you are away and wakes with a dream.","Laylaps now wanders around your whole screen, and across all your monitors. Switch it off in his right-click menu (Wander around the screen).","Catalogue buttons tidied into one even row."];
 function whatsNew(ver){if(!ver)return;const seen=LS.get('nmsc_seenver',null);LS.set('nmsc_seenver',ver);if(!seen||seen===ver)return;
  const w=document.createElement('div');w.id='layWiz';const p=document.createElement('div');p.className='panel';p.innerHTML='<div class="kick al">UPDATED TO v'+ver.replace(/[^0-9.]/g,'')+'</div><div class="src">What is new:</div>';
  const ul=document.createElement('ul');ul.style.cssText='margin:8px 0 0 18px;padding:0;font-size:14px;line-height:1.4';NEWS.forEach(t=>{const li=document.createElement('li');li.textContent=t;ul.appendChild(li);});p.appendChild(ul);
@@ -1596,13 +1599,16 @@ renderRules();renderRecent();renderDial();renderExp();renderLog();LAY.init();
    const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
    const wBusy=()=>!!dg||grown||window.__stick||!$('#bub').hidden||LAY.asleep();
    async function wanderStep(){if(!wanderOn()||wBusy())return;let b;try{b=await refresh();}catch(e){return;}if(!b)return;
-    const al=screen.availLeft||0,at=screen.availTop||0,aw=screen.availWidth,ah=screen.availHeight,m=20;
+    let ar=null;try{ar=await desktop.window.getAreas();}catch(e){}
+    if(!ar||!ar.length)ar=[{x:screen.availLeft||0,y:screen.availTop||0,width:screen.availWidth,height:screen.availHeight}];
+    let pk=Math.random()*ar.reduce((s,r)=>s+r.width*r.height,0),ra=ar[0];for(const r of ar){pk-=r.width*r.height;if(pk<=0){ra=r;break;}}
+    const al=ra.x,at=ra.y,aw=ra.width,ah=ra.height,m=10;
     const tx=Math.round(al+m+Math.random()*Math.max(1,aw-b.width-2*m)),ty=Math.round(at+m+Math.random()*Math.max(1,ah-b.height-2*m));
-    const dur=Math.max(1500,Math.min(5000,Math.hypot(tx-b.x,ty-b.y)*4));face(tx+b.width/2);const t0=performance.now();
+    const dur=Math.max(1500,Math.min(8000,Math.hypot(tx-b.x,ty-b.y)*3));face(tx+b.width/2);const t0=performance.now();
     await new Promise(res=>{const f=async()=>{if(wBusy()||!wanderOn()){res();return;}const k=Math.min(1,(performance.now()-t0)/dur),e=ease(k);
      const nb={x:Math.round(b.x+(tx-b.x)*e),y:Math.round(b.y+(ty-b.y)*e),width:b.width,height:b.height};
      try{await desktop.window.setBounds(nb);cb=nb;}catch(x){res();return;}if(k>=1)res();else setTimeout(f,40);};f();});}
-   (function wl(){clearTimeout(wT);wT=setTimeout(async()=>{try{await wanderStep();}catch(e){}wl();},15000+Math.random()*45000);})();
+   (function wl(){clearTimeout(wT);wT=setTimeout(async()=>{try{await wanderStep();}catch(e){}wl();},10000+Math.random()*30000);})();
    sw.addEventListener('pointerdown',e=>{if(e.button!==0)return;dg={sx:e.screenX,sy:e.screenY,b:cb,moved:false,last:0};try{sw.setPointerCapture(e.pointerId);}catch(x){}
     refresh().then(x=>{if(dg&&!dg.moved)dg.b=x;}).catch(()=>{});});
    sw.addEventListener('lostpointercapture',()=>{if(dg){const d=dg;dg=null;sw.classList.remove('drag');if(!d.moved){LAY.touch();try{window.__chk&&window.__chk(true);}catch(x){}if(LAY.asleep())LAY.wake();else menu();}}});

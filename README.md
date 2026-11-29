@@ -28,13 +28,15 @@ Adding an entry, and the Appearance switches:
 |---|---|
 | ![Add entry pop-up with type buttons](screenshots/08-add-entry.jpg) | ![Appearance switches in the Alerts tab](screenshots/09-appearance.jpg) |
 
+After an update the app shows what is new: ![What is new pop-up after an update](screenshots/10-whats-new.jpg)
+
 Laylaps, the floating sentinel: ![Laylaps floating on the desktop](screenshots/01-float-laylaps.jpg)
 
 Laylaps asleep (sleep murmurs), waking with a dream line, and his menu (put him to sleep, setup, sounds):
 
 | | | |
 |---|---|---|
-| ![Laylaps asleep, murmuring in his sleep](screenshots/laylaps-sleep-murmur.jpg) | ![Laylaps waking up with a dream line](screenshots/laylaps-wake-dream.jpg) | ![Laylaps menu with Put Laylaps to sleep and Laylaps setup](screenshots/laylaps-menu.jpg) |
+| ![Laylaps asleep, murmuring in his sleep](screenshots/laylaps-sleep-murmur.jpg) | ![Laylaps waking up with a dream line](screenshots/laylaps-wake-dream.jpg) | ![Laylaps menu with Wander around the screen, Put Laylaps to sleep and Laylaps setup](screenshots/laylaps-menu.jpg) |
 
 Laylaps in action (filmed on a real desktop):
 

@@ -9,7 +9,7 @@ const ALL={'full-access':'granted','shortcuts':'granted','notifications':'grante
 const desktop={
  permissions:{state:async n=>n?'granted':{...ALL},request:async()=>({...ALL})},
  install:{state:async()=>'unavailable',request:async()=>{}},
- window:{setOptions:o=>B.invoke('win-set',o),place:o=>B.invoke('win-place',o),getBounds:()=>B.invoke('win-get'),setBounds:b=>B.invoke('win-setb',b),hide:()=>B.invoke('win-hide'),show:()=>B.invoke('win-show')},
+ window:{setOptions:o=>B.invoke('win-set',o),place:o=>B.invoke('win-place',o),getBounds:()=>B.invoke('win-get'),getAreas:()=>B.invoke('win-areas'),setBounds:b=>B.invoke('win-setb',b),hide:()=>B.invoke('win-hide'),show:()=>B.invoke('win-show')},
  Menu:{popup:items=>B.invoke('menu-popup',ser(items))},
  tray:{set:o=>B.invoke('tray-set',{icon:o.icon,title:o.title,toolTip:o.toolTip,menu:ser(o.menu)})},
  globalShortcut:{register:async(a,f)=>{gs[a]=f;return B.invoke('gs-register',a);}},

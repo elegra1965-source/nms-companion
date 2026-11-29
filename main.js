@@ -35,6 +35,7 @@ ipcMain.handle('win-set',async(_e,o)=>{const b=win.getBounds();const n={...opts,
   opts=n;win.setMinimumSize(n.minWidth||100,n.minHeight||100);if(n.width&&n.height)win.setSize(n.width,n.height);return true;});
 ipcMain.handle('win-place',async(_e,o)=>{const b=win.getBounds();const w=o.width||b.width,h=o.height||b.height;win.setMinimumSize(Math.min(w,100),Math.min(h,100));win.setBounds({x:b.x,y:b.y,width:w,height:h});return true;});
 ipcMain.handle('win-get',async()=>win.getBounds());
+ipcMain.handle('win-areas',async()=>screen.getAllDisplays().map(d=>d.workArea));
 ipcMain.handle('win-setb',async(_e,b)=>{win.setBounds(b);return true;});
 ipcMain.handle('sys-idle',async()=>require('electron').powerMonitor.getSystemIdleTime());
 ipcMain.handle('win-hide',async()=>{win.hide();return true;});
