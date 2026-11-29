@@ -1582,7 +1582,7 @@ renderRules();renderRecent();renderDial();renderExp();renderLog();LAY.init();
      ...(window.__nmscUpd?[{label:'Update now (v'+window.__nmscUpd.latest+')',click:()=>{try{window.nmscBridge.invoke('app-download');}catch(e){}sentBubble('Updating','Downloading the update. The installer opens when it is ready.');}},{type:'separator'}]:[]),
      {label:'Expedition',click:()=>openView('exp')},{label:'Dialer',click:()=>openView('dial')},{label:'Atlas',click:()=>openView('atlas')},{label:'Catalogue',click:()=>openView('note')},{type:'separator'},
      {label:'Size: Small',type:'radio',checked:csz==='s',click:()=>applySize('s')},{label:'Size: Medium',type:'radio',checked:csz==='m',click:()=>applySize('m')},{label:'Size: Large',type:'radio',checked:csz==='l',click:()=>applySize('l')},{type:'separator'},
-     {label:'Put Laylaps to sleep',click:()=>LAY.sleepNow()},{label:'Laylaps setup...',click:()=>{LS.set('nmsc_openlay',true);setMode('full');}},{label:'Show a test alert',click:()=>sentBubble('Expedition alert','Aquarius ends in under 24 hours.')},{label:'Laylaps sounds',type:'checkbox',checked:SND.on(),click:()=>{LS.set('nmsc_lsound',!SND.on());if(SND.on())startSnd();else stopSnd();}},{label:'Alerts on',type:'checkbox',checked:!LS.get('nmsc_mute',false),click:()=>LS.set('nmsc_mute',!LS.get('nmsc_mute',false))},{type:'separator'},
+     {label:'Wander around the screen',type:'checkbox',checked:wanderOn(),click:()=>{LS.set(WN,!wanderOn());}},{label:'Put Laylaps to sleep',click:()=>LAY.sleepNow()},{label:'Laylaps setup...',click:()=>{LS.set('nmsc_openlay',true);setMode('full');}},{label:'Show a test alert',click:()=>sentBubble('Expedition alert','Aquarius ends in under 24 hours.')},{label:'Laylaps sounds',type:'checkbox',checked:SND.on(),click:()=>{LS.set('nmsc_lsound',!SND.on());if(SND.on())startSnd();else stopSnd();}},{label:'Alerts on',type:'checkbox',checked:!LS.get('nmsc_mute',false),click:()=>LS.set('nmsc_mute',!LS.get('nmsc_mute',false))},{type:'separator'},
      {label:'Full window',click:()=>setMode('full')},{label:'Hide',click:()=>desktop.window.hide()}]);}catch(e){}};
    // the picture is the drag handle: manual drag so a plain click still opens the menu
    const sw=$('#sw');let dg=null;
@@ -1591,6 +1591,18 @@ renderRules();renderRecent();renderDial();renderExp();renderLog();LAY.init();
    (async()=>{try{const b=await desktop.window.getBounds();face(b.x+b.width/2);}catch(e){}})();
    let cb=null;window.compSet=x=>{cb=x;};const refresh=()=>Promise.race([desktop.window.getBounds(),new Promise((_,r)=>setTimeout(r,400))]).then(x=>{cb=x;return x;});
    refresh().catch(()=>{});
+   // Laylaps wanders: every so often he glides to a new spot on this screen (switch off in his menu)
+   const WN='nmsc_wander',wanderOn=()=>LS.get(WN,true)!==false;let wT=null;
+   const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+   const wBusy=()=>!!dg||grown||window.__stick||!$('#bub').hidden||LAY.asleep();
+   async function wanderStep(){if(!wanderOn()||wBusy())return;let b;try{b=await refresh();}catch(e){return;}if(!b)return;
+    const al=screen.availLeft||0,at=screen.availTop||0,aw=screen.availWidth,ah=screen.availHeight,m=20;
+    const tx=Math.round(al+m+Math.random()*Math.max(1,aw-b.width-2*m)),ty=Math.round(at+m+Math.random()*Math.max(1,ah-b.height-2*m));
+    const dur=Math.max(1500,Math.min(5000,Math.hypot(tx-b.x,ty-b.y)*4));face(tx+b.width/2);const t0=performance.now();
+    await new Promise(res=>{const f=async()=>{if(wBusy()||!wanderOn()){res();return;}const k=Math.min(1,(performance.now()-t0)/dur),e=ease(k);
+     const nb={x:Math.round(b.x+(tx-b.x)*e),y:Math.round(b.y+(ty-b.y)*e),width:b.width,height:b.height};
+     try{await desktop.window.setBounds(nb);cb=nb;}catch(x){res();return;}if(k>=1)res();else setTimeout(f,40);};f();});}
+   (function wl(){clearTimeout(wT);wT=setTimeout(async()=>{try{await wanderStep();}catch(e){}wl();},15000+Math.random()*45000);})();
    sw.addEventListener('pointerdown',e=>{if(e.button!==0)return;dg={sx:e.screenX,sy:e.screenY,b:cb,moved:false,last:0};try{sw.setPointerCapture(e.pointerId);}catch(x){}
     refresh().then(x=>{if(dg&&!dg.moved)dg.b=x;}).catch(()=>{});});
    sw.addEventListener('lostpointercapture',()=>{if(dg){const d=dg;dg=null;sw.classList.remove('drag');if(!d.moved){LAY.touch();try{window.__chk&&window.__chk(true);}catch(x){}if(LAY.asleep())LAY.wake();else menu();}}});
