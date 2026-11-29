@@ -10,6 +10,7 @@ Free desktop companion for No Man's Sky. No account, no ads.
 - Alerts: new expedition, 24 h and 1 h reminders, Wednesday update day
 - Appearance switches (Alerts tab): turn the alien text effect off for plain English, or choose a calmer, flatter look. Both are off by default and remembered on your computer.
 - Laylaps, a floating sentinel that pops up alerts
+- Laylaps moves: tap him for an eye beam and a quick menu (right-click opens the full menu), tap him three times to tickle him, throw him and he bounces off the screen edges (three throws make him dizzy). He stretches when he wakes, scans before an alert and bounces when it arrives.
 
 Everything is saved on your own computer (Documents/NMS Companion). Use Export/Import backup in the Alerts tab to move to a new computer.
 
@@ -53,7 +54,7 @@ Built by elegra1965. No Man's Sky, its names, pictures and sounds belong to Hell
 The app sends nothing about you anywhere. It only contacts: map.nomansskyhub.app (expedition schedule, read only), nomanssky.com (official news), api.github.com (checks for a newer version and downloads updates), and, only if you add your own key, api.anthropic.com (your Atlas questions). If you turn on Laylaps weather alerts and type a city, that place (city, postcode or country) is sent to nominatim.openstreetmap.org (to find it) and open-meteo.com (the forecast) and nowhere else. Your name, city and reminders are stored only on your computer. No accounts, no analytics, no tracking. Your catalogue, settings and key stay on your computer.
 
 ## Laylaps
-The floating sentinel chats while you wait (expedition news, update day, NMS lore, tips), uses the name you give him, falls asleep when you are away or when you put him to sleep from his menu (and wakes with a dream), speaks every 30 seconds to 15 minutes or at random, keeps reminders on any weekday, opens the Dialer or Atlas with Alt+Shift+P and Alt+Shift+A even from Laylaps mode, shows the update message until you click it, raises weather alerts for your city and keeps reminders. Set up under Alerts, Laylaps, or click him and choose Laylaps setup. A what's-new card shows once after each update.
+The floating sentinel chats while you wait (expedition news, update day, NMS lore, tips, dry Sentinel humour and time of day greetings, with expedition reminders that get more insistent near the end), remembers what you did last (a portal dialled or a Catalogue entry added) and may mention it later, uses the name you give him, falls asleep when you are away or when you put him to sleep from his menu (and wakes with a dream), speaks every 30 seconds to 15 minutes or at random, keeps reminders on any weekday, opens the Dialer or Atlas with Alt+Shift+P and Alt+Shift+A even from Laylaps mode, shows the update message until you click it, raises weather alerts for your city and keeps reminders. Set up under Alerts, Laylaps (including the Dry Sentinel humour and Time of day lines switches), or click him and choose Set me up. Hello Games usually post updates on Wednesdays at 14:00 UK, so his update day lines say usually, not always. A what's-new card shows once after each update.
 
 ## Code signing policy
 Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org) (application pending; releases are unsigned until approved).
