@@ -275,6 +275,7 @@ body.calm .kick,body.calm .popbox h2{font-size:13px}
 .readout{width:150px}.readout b{font-size:1.9rem;letter-spacing:.1em}.readout small{letter-spacing:3px;font-size:.6rem}.readout em{font-size:.6rem;letter-spacing:2px}
 @media (prefers-reduced-motion:reduce){.keyring.done{animation:none}.portal .rim{animation:none}}
 .galpop{position:relative;border:1px solid var(--am);background:#1a1305;padding:8px 30px 8px 10px;margin-top:6px;font:500 14px Rajdhani,sans-serif}.galpop b{display:block;color:var(--am);font:600 11px Orbitron,sans-serif;letter-spacing:.1em}.galpop small{display:block;color:var(--dim)}.galpop button{position:absolute;right:4px;top:2px;background:none;border:0;color:var(--am);font-size:20px;cursor:pointer}.galpop[hidden]{display:none}#gal.need{border-color:var(--am);box-shadow:0 0 8px var(--am)}
+.rec{margin-top:8px;border:1px solid var(--line)}.recb{width:100%;display:flex;justify-content:space-between;align-items:center;background:none;border:0;color:var(--cy);font:600 11px Orbitron,sans-serif;letter-spacing:.12em;padding:9px 10px;cursor:pointer}.recb b{border:1px solid currentColor;border-radius:9px;padding:1px 7px;font-size:10px}.recl{padding:0 8px 8px}.rrow{display:block;width:100%;text-align:left;background:none;border:1px solid var(--line);color:var(--dim);cursor:pointer;margin-top:5px;padding:6px}.rrow:hover{border-color:var(--cy)}.rg{display:flex;gap:2px}.rg img{width:18px;height:18px}.rt{display:block;margin-top:4px;font:600 11px Orbitron,sans-serif;letter-spacing:.1em;color:var(--tx)}.recl[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -351,8 +352,8 @@ body.calm .kick,body.calm .popbox h2{font-size:13px}
       <div style="margin-top:10px"><input class="inp" id="paste" maxlength="12" placeholder="OR PASTE A 12 DIGIT HEX ADDRESS" aria-label="Paste hex address"></div>
       <div style="margin-top:8px"><select class="inp" id="gal" aria-label="Galaxy"></select></div>
       <div class="btns"><a class="btn am off" id="bMap" target="_blank" rel="noopener" href="#"><img data-i="globe" alt="Map">SHOW ON MAP</a></div>
-      <div class="recent" id="recent"></div>
-      <div class="src" style="margin-top:8px">Recent addresses stay on this device only.</div>
+      <div class="rec" id="recWrap"><button type="button" class="recb" id="recBtn" aria-expanded="false"><span>RECENT ADDRESSES</span><b id="recCnt">0</b></button><div class="recl" id="recent" hidden></div></div>
+      <div class="src" style="margin-top:8px">Your last 10 dialled addresses. They stay on this device only.</div>
       </div></div>
     </div>
   </section>
@@ -1065,10 +1066,16 @@ function renderDial(){
  const portal=$('#portal'),ro=$('#readout');
  if(full&&!active){active=true;[ring,portal,ro].forEach(e=>{e.classList.remove('done','open','hidden');void e.offsetWidth;});ring.classList.add('done');portal.classList.add('open');ro.classList.add('hidden');openAt=performance.now()+(RM?0:2900);}
  else if(!full&&active){active=false;ring.classList.remove('done','halt');portal.classList.remove('open');ro.classList.remove('hidden');}
- if(full){if(hex!==lastRC){lastRC=hex;const rec=LS.get('nmsc_recent',[]).filter(x=>x!==hex);rec.unshift(hex);LS.set('nmsc_recent',rec.slice(0,5));renderRecent();}}else lastRC='';
+ if(full){if(hex!==lastRC){lastRC=hex;const g=+$('#gal').value,rec=recList().filter(x=>!(x.h===hex&&x.g===g));rec.unshift({h:hex,g});LS.set('nmsc_recent',rec.slice(0,10));renderRecent();}}else lastRC='';
 }
 $('#bMap').addEventListener('click',()=>{if(addr.length===12)ring.classList.add('halt');});
-function renderRecent(){const r=LS.get('nmsc_recent',[]);$('#recent').innerHTML='';r.forEach(h=>{const b=document.createElement('button');b.textContent=h;b.onclick=()=>setAddr(h);$('#recent').appendChild(b);});}
+function recList(){return LS.get('nmsc_recent',[]).map(x=>typeof x==='string'?{h:x,g:LS.get('nmsc_gal',0)}:x);}
+function renderRecent(){const r=recList(),w=$('#recent');w.innerHTML='';$('#recCnt').textContent=r.length;
+ if(!r.length){w.innerHTML='<div class="src">Nothing yet. Addresses you dial appear here.</div>';return;}
+ r.forEach(x=>{const b=document.createElement('button');b.type='button';b.className='rrow';const gl=document.createElement('span');gl.className='rg';x.h.split('').forEach(c=>{const im=new Image();im.src=A.g[c];im.alt='Glyph '+c;gl.appendChild(im);});
+  const t=document.createElement('span');t.className='rt';t.textContent=x.h+' · '+(GN[x.g]||'Euclid');b.appendChild(gl);b.appendChild(t);
+  b.onclick=()=>{$('#gal').value=x.g;LS.set('nmsc_gal',x.g);setAddr(x.h);};w.appendChild(b);});}
+$('#recBtn').onclick=()=>{const o=$('#recent').hidden;$('#recent').hidden=!o;$('#recBtn').setAttribute('aria-expanded',o?'true':'false');};
 $('#bBack').onclick=back;$('#bClear').onclick=clearAll;
 $('#bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(addr.join(''));$('#bCopy').textContent='COPIED';setTimeout(()=>$('#bCopy').textContent='COPY HEX',1200);}catch(e){$('#bCopy').textContent='COPY BLOCKED';setTimeout(()=>$('#bCopy').textContent='COPY HEX',1500);}};
 $('#paste').oninput=e=>{setAddr(e.target.value);};
@@ -1368,9 +1375,11 @@ $('#bEnable').onclick=async()=>{
 
 /* ===== alien font words ===== */
 let decLast=null;
-function alienTick(){const off=document.body.classList.contains('noalien');const dec=off||Math.floor(Date.now()/1000)%36>=12;if(dec===decLast)return;const first=decLast===null||off;decLast=dec;
- $$('.al').forEach(e=>{e.classList.toggle('dec',dec);if(!first&&!matchMedia('(prefers-reduced-motion:reduce)').matches){e.classList.remove('glitch');void e.offsetWidth;e.classList.add('glitch');}});}
+function alienTick(){const off=document.body.classList.contains('noalien');const dec=off||Math.floor(Date.now()/1000)%30>=6;if(dec===decLast)return;const first=decLast===null||off;decLast=dec;
+ $$('.al').forEach(e=>{if(e.matches(':hover'))return;e.classList.toggle('dec',dec);if(!first&&!matchMedia('(prefers-reduced-motion:reduce)').matches){e.classList.remove('glitch');void e.offsetWidth;e.classList.add('glitch');}});}
 setInterval(alienTick,500);alienTick();
+document.addEventListener('mouseover',e=>{const a=e.target.closest&&e.target.closest('.al');if(a)a.classList.add('dec');});
+document.addEventListener('mouseout',e=>{const a=e.target.closest&&e.target.closest('.al');if(a&&!a.contains(e.relatedTarget)&&decLast===false)a.classList.remove('dec');});
 /* ===== appearance switches ===== */
 function applyLook(){const a=LS.get('nmsc_alien',true),c=LS.get('nmsc_calm',false);document.body.classList.toggle('noalien',!a);document.body.classList.toggle('calm',!!c);
  $('#swAlien').setAttribute('aria-checked',a?'true':'false');$('#swCalm').setAttribute('aria-checked',c?'true':'false');alienTick();}
