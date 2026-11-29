@@ -1462,7 +1462,7 @@ function renderNotes(){
  const q=$('#nbQ').value.toLowerCase(),f=$('#nbF').value;
  const list=notes.filter(n=>(!f||n.type===f)&&(!q||(n.name+' '+n.note+' '+n.hex).toLowerCase().includes(q)));
  $('#nbCount').textContent=notes.length;$('#nbList').innerHTML='';
- if(!list.length){const d=document.createElement('div');if(notes.length){d.className='sub';d.style.padding='10px 0';d.textContent='No entries match.';}else{d.className='emp';d.innerHTML='<i></i><i></i><i></i><i></i><div class="ei"></div><b>NO DISCOVERIES YET</b><span>Add a system, base, creature or pet. Its picture appears in this window.</span>';d.querySelector('.ei').style.backgroundImage='url('+A.i.camera+')';}$('#nbList').appendChild(d);}
+ if(!list.length){const d=document.createElement('div');if(notes.length){d.className='sub';d.style.padding='10px 0';d.textContent='No entries match.';}else{d.className='emp';d.innerHTML='<i></i><i></i><i></i><i></i><div class="ei"></div><b>NO DISCOVERIES YET</b><span>Add a system, base, creature or pet. Its picture appears in this window. Add one by choosing a file, dragging it in, or pasting with Ctrl+V.</span>';d.querySelector('.ei').style.backgroundImage='url('+A.i.camera+')';}$('#nbList').appendChild(d);}
  list.slice(0,nbShown).forEach(n=>{
   const e=document.createElement('div');e.className='entry';
   if(n.thumb){const im=new Image();im.className='th';im.src=n.thumb;im.alt='Screenshot of '+n.name;e.appendChild(im);}else{const d=document.createElement('div');d.className='th none';d.textContent='NO SHOT';e.appendChild(d);}
