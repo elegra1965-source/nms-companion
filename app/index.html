@@ -1155,6 +1155,356 @@ document.addEventListener('keydown',e=>{if($('#t-dial').hidden||e.target.tagName
       ctx.fillStyle=cg;ctx.fillRect(0,0,w,h);
     }
     if(!RM)raf=requestAnimationFrame(frame);})();
+
+/* alerts */
+const RULES=[
+ {id:'newExp',t:'A new expedition goes live',d:'Checked on every refresh'},
+ {id:'end24',t:'Live expedition ends in 24 hours',d:'One reminder'},
+ {id:'end1',t:'Live expedition ends in 1 hour',d:'One reminder'},
+ {id:'wed',t:'Wednesday 14:00 UK update day',d:'Hello Games post expeditions and updates then'},
+ {id:'research',t:'Community research tier changes',d:'From the Hub research feed'},
+ {id:'rain',t:'Rain or snow starting soon',d:'Needs a weather place under Laylaps'},
+ {id:'severe',t:'Extreme weather',d:'Storms, gales, heat, hard frost'},
+ {id:'temp',t:'Big temperature change',d:'5 degrees or more within 3 hours'},
+ {id:'daily',t:'Morning briefing',d:'Once a day after 07:00'},
+ {id:'tomorrow',t:'Tomorrow evening forecast',d:'Once a day after 18:00'}
+];
+let prefs=Object.assign({rain:false,severe:false,temp:false,daily:false,tomorrow:false},LS.get('nmsc_rules',{newExp:true,end24:true,end1:true,wed:true,research:false}));
+const logArr=[];
+function renderRules(){const w=$('#rules');w.innerHTML='';RULES.forEach(r=>{const d=document.createElement('div');d.className='rule';
+ const t=document.createElement('div');t.className='t';t.textContent=r.t;const s=document.createElement('small');s.textContent=r.d;t.appendChild(s);
+ const sw=document.createElement('div');sw.className='sw';sw.setAttribute('role','switch');sw.tabIndex=0;sw.setAttribute('aria-label',r.t);sw.setAttribute('aria-checked',!!prefs[r.id]&&!r.off);if(r.off)sw.setAttribute('aria-disabled',true);
+ const tog=()=>{if(r.off)return;prefs[r.id]=!prefs[r.id];LS.set('nmsc_rules',prefs);sw.setAttribute('aria-checked',prefs[r.id]);};
+ sw.onclick=tog;sw.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();tog();}};
+ d.append(t,sw);w.appendChild(d);});}
+let bubT=0;
+function gibLike(s){const c='abcdefghklmnpqrstuvwxyzCDKXH&&**^^!!#%@~$?+=<>/';return s.replace(/[^ .,:]/g,()=>c[Math.random()*c.length|0]);}
+function gib(n){const c='abcdefghklmnpqrstuvwxyzCDKXH&&**^^!!#%@~$?+=<>/';let s='';for(let i=0;i<n;i++)s+=c[Math.random()*c.length|0];return s;}
+let typT=0;
+function sentBubble(title,body,stick){window.__stick=!!stick;const bd=window.lsBeep?window.lsBeep():0;const b=$('#bub');clearInterval(typT);b.innerHTML='';const k=document.createElement('b');k.textContent='';k.setAttribute('aria-label','Laylaps');const tx=document.createElement('div');tx.className='al2';b.append(k,tx);try{const ow=b.style.width;b.style.width='384px';b.style.visibility='hidden';b.hidden=false;tx.textContent=title?title.toUpperCase()+'. '+body:body;window.__bubH=b.offsetHeight;tx.textContent='';b.hidden=true;b.style.visibility='';b.style.width=ow;}catch(e){}
+ const msg=title?title.toUpperCase()+'. '+body:body,g=gibLike(msg);
+ const hide=()=>{window.__stick=false;clearInterval(typT);clearTimeout(bubT);b.hidden=true;window.compGrow&&window.compGrow(false);};window.compGrow&&window.compGrow(true);b.hidden=false;
+ const sn=$('#sent');sn.classList.remove('ping');void sn.offsetWidth;sn.classList.add('ping');clearTimeout(bubT);b.onclick=hide;
+ let n=0,r=-8,ph=0;const stp=(bd>1&&bd<8)?Math.max(28,Math.min(90,Math.round(bd*850/(g.length+msg.length+8)))):56;
+ const draw=()=>{tx.innerHTML='';if(r>0){const s=document.createElement('span');s.className='tr3';s.textContent=msg.slice(0,r);tx.append(s);}tx.append(document.createTextNode(ph===0?g.slice(0,n):gibLike(msg.slice(Math.max(r,0)))));};
+ typT=setInterval(()=>{if(ph===0){n++;draw();if(n>=g.length){ph=1;}}else{r+=1;if(r>=msg.length){clearInterval(typT);tx.textContent=msg;tx.className='tr2';if(!window.__stick)bubT=setTimeout(hide,12000);return;}draw();}},stp);}
+async function notify(title,body,key,stick){
+ if(key){const sent=LS.get('nmsc_sent',{});if(sent[key])return;sent[key]=Date.now();LS.set('nmsc_sent',sent);}
+ logArr.unshift({t:Date.now(),m:title+': '+body});renderLog();
+ if(LS.get('nmsc_mute',false))return;
+ if(document.body.classList.contains('comp')){sentBubble(title,body,stick);return;}
+ try{if(desktop?.notification)await desktop.notification.show({body:(title+'. '+body).slice(0,300)});}catch(e){}
+}
+function renderLog(){const w=$('#log');w.innerHTML='';if(!logArr.length){w.innerHTML='<div class="sub">Nothing yet.</div>';return;}logArr.slice(0,12).forEach(x=>{const d=document.createElement('div');const t=document.createElement('time');t.textContent=fmtUK(x.t,{hour:'2-digit',minute:'2-digit'});d.append(t,document.createTextNode(x.m));w.appendChild(d);});}
+function checks(){
+ const l=data.live;if(!l)return;const left=l.end-nowMs();
+ const sig=l.num+'-'+(l.redux?'r':'o'),prev=LS.get('nmsc_last',null);
+ if(prefs.newExp&&prev&&prev!==sig)notify('New expedition',l.name+' is live. Ends '+dt(l.end)+'.','new-'+sig);
+ LS.set('nmsc_last',sig);
+ if(prefs.end24&&left>0&&left<=864e5)notify('Expedition ending',l.title+' ends in under 24 hours.','e24-'+l.end);
+ if(prefs.end1&&left>0&&left<=36e5)notify('Expedition ending',l.title+' ends in under 1 hour.','e1-'+l.end);
+ const u=ukParts();if(prefs.wed&&u.wd==='Wed'&&u.h===14&&u.m<30)notify('Update day','It is Wednesday 14:00. Checking for new expedition and update posts.','wed-'+u.key);
+ const r=data.research;if(prefs.research&&r){const rs=r.mission+'-'+r.tier,pr=LS.get('nmsc_res',null);if(pr&&pr!==rs)notify('Community research','Mission '+r.mission+' moved to tier '+r.tier+'.','res-'+rs);LS.set('nmsc_res',rs);}
+}
+if(window.NMSC_STANDALONE){$('#keyBox').hidden=false;$('#bkPanel').hidden=false;$('#appPanel').hidden=false;
+ const compare=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)?1:-1;}return 0;};
+ let upd=null,chkTry=0;const retryChk=()=>{if(chkTry<6)setTimeout(()=>chk(true),[20,60,120,300,600,900][chkTry++]*1000);};
+ const chk=async quiet=>{try{const r=await window.nmscBridge.invoke('app-update');$('#appVer').textContent=r.version;try{LAY.whatsNew(r.version);}catch(e){}$('#appPanelSum').textContent=compare(r.latest||r.version,r.version)>0?'UPDATE AVAILABLE':'v'+r.version;if(r.error){if(!quiet)$('#appMsg').textContent='Could not reach GitHub. Try again later.';else retryChk();return;}
+  if(compare(r.latest,r.version)>0){upd=r;window.__nmscUpd=r;$('#appMsg').textContent=r.blocked?'The update to '+r.blocked+' did not finish. Windows may have blocked the installer (Smart App Control does this to apps that are not signed yet). Press DOWNLOAD UPDATE, then in the download choose More info, Run anyway. If Windows gives no such option, the app has to be installed with Smart App Control turned off. See the README.':'Version '+r.latest+' is available.';$('#appChk').textContent='DOWNLOAD UPDATE';if(quiet)notify('Update available','NMS Companion '+r.latest+(document.body.classList.contains('comp')?' is ready. Click me, then choose Update now.':' is ready. Open Alerts, THIS APP to update.'),'upd-'+r.latest+(document.body.classList.contains('comp')?'-laylaps':''),true);}
+  else{$('#appMsg').textContent='You have the latest version.';$('#appChk').textContent='CHECK FOR UPDATES';}}catch(e){if(!quiet)$('#appMsg').textContent='Could not check for updates.';else retryChk();}};window.__chk=chk;
+ window.nmscBridge.on('app-upd',t=>{$('#appMsg').textContent=t;if(document.body.classList.contains('comp')){const b=$('#bub');if(b.hidden){sentBubble('Updating',t);return;}const tx=b.querySelector('.al2');if(!tx)return;clearInterval(typT);clearTimeout(bubT);tx.className='tr2';tx.textContent='UPDATING. '+t.toUpperCase();bubT=setTimeout(()=>b.click(),40000);}});
+ $('#appChk').onclick=()=>{if(upd){$('#appMsg').textContent='Starting update...';window.nmscBridge.invoke('app-download');}else chk(false);};
+ $('#appUn').onclick=async()=>{const m=await window.nmscBridge.invoke('app-uninstall');$('#appMsg').textContent=m;};
+ setTimeout(()=>chk(true),8000);setInterval(()=>chk(true),10*60*1000);window.addEventListener('online',()=>chk(true));window.nmscBridge.on('win-vis',v=>{if(v)chk(true);});
+ $('#keyIn').value=localStorage.getItem('nmsc_key')?'saved':'';
+ $('#keySave').onclick=()=>{const v=$('#keyIn').value.trim();if(v==='saved')return;if(v)localStorage.setItem('nmsc_key',v);else localStorage.removeItem('nmsc_key');$('#keyIn').value=v?'saved':'';$('#aNote').textContent=v?'Key saved on this computer.':'Key removed. The Atlas answers offline.';};
+ $('#bkOut').onclick=()=>{const o={app:'nms-companion',v:1,data:{}};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('nmsc_')&&k!=='nmsc_key'&&k!=='nmsc_ap')o.data[k]=localStorage.getItem(k);}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='nms-companion-backup.json';document.body.appendChild(a);a.click();a.remove();};
+ $('#bkIn').onclick=()=>$('#bkFile').click();
+ $('#bkFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(o.app!=='nms-companion'||!o.data)throw 0;for(const k in o.data)if(k.startsWith('nmsc_')&&k!=='nmsc_key')localStorage.setItem(k,o.data[k]);location.reload();}catch(x){alert('That is not a NMS Companion backup file.');}};}
+/* LAYLAPS: idle lines, sleep and wake, name, weather alerts, reminders, setup */
+const LAY=(()=>{
+const DEF={on:true,freq:5,kinds:{live:1,note:1,lore:1,tip:1},sleep:30,name:'',done:false,asked:0,place:null,rem:[]};
+let S=Object.assign({},DEF,LS.get('nmsc_lay',{}));S.kinds=Object.assign({},DEF.kinds,S.kinds||{});if(!Array.isArray(S.rem))S.rem=[];
+const save=()=>LS.set('nmsc_lay',S);
+const nm=()=>(S.name||'').trim()||'Traveller';
+const fill=t=>t.replace(/\{n\}/g,nm());
+const comp=()=>document.body.classList.contains('comp');
+const rnd=a=>a[Math.random()*a.length|0];
+const POOL={
+lore:["The Gek were once conquerors. Now they trade.","The Korvax seek knowledge above all else.","The Vy'keen honour strength and the hunt.","Euclid is the first galaxy every Traveller sees. There are 255.","More than eighteen quintillion planets. Most have never been seen.","The Space Anomaly follows the Traveller through the stars.","Sentinels guard the worlds. Not every visitor is welcome.","Every Traveller begins with a damaged ship and a broken Exosuit.","I wonder if the Atlas ever sleeps.","All is quiet, {n}. I am keeping watch.","Scanning... nothing. Good.","I do hope no Sentinels are nearby.","Somewhere, a Traveller is naming a planet badly.","Somewhere, a Gek is overcharging someone.","Systems nominal, {n}.","What lies past the next star, {n}? I never tire of asking.","I have counted the stars twice. The number kept changing.","Not a single Sentinel in sight. Suspicious.","Remember to refill your life support, {n}.","A good Traveller always keeps a spare Warp Cell.","Do not forget to check your hazard protection, {n}.","I find the stars calming. Do not tell the Atlas."],
+tip:["Save your portal addresses in the Catalogue, {n}. Glyphs are easy to lose.","Scan new creatures and plants for Units and discoveries.","Upload your discoveries so other Travellers can find them.","Check your Exosuit hazard bars before leaving the ship.","Take cover from storms. Exosuit protection drops fast outdoors.","Click me for another line, {n}. Or for settings.","The Portal Dialer takes twelve glyphs. Mind the order.","The Galactic Map can show where a portal address leads.","Expeditions reward patience. Read the milestones, not just the countdown.","Technology modules can gain bonuses from their neighbours. Mind your layout.","The Theme Pack has NMS wallpapers and icons for your phone.","Photo mode makes fine wallpapers. Try a different angle, {n}.","The Weather app shows how today's weather would treat your Exosuit."]};
+const WK=["Oh. {n}. I was only resting my sensors.","Mm. I was dreaming of a perfect Pulse Engine jump, {n}.","{n}! I dreamt a Sentinel asked me for directions.","I was dreaming of a planet with no hazards. Dull. Wonderful.","Sorry, {n}. I was counting Nanites. I lost count.","I dreamt the Atlas asked whether you had saved your game.","A dream of a thousand portal glyphs. I only remember twelve.","I was dreaming of a fully stocked freighter, {n}.","I dreamt a Gek offered me a fair price. Ridiculous.","Rest complete. Systems nominal, {n}.","Was that a Sandworm? No. Only you. Welcome back.","I dreamt a Korvax trusted me with a secret. I have forgotten it.","I was dreaming of a Starship with infinite slots. Then I woke up.","I dreamt every planet was Paradise. Suspicious.","I dreamt of a Vy'keen hunter. He wanted my snacks.","I dreamt I was a Gravitino Ball. Very relaxing.","I dreamt I picked up a Gravitino Ball. The Sentinels were very rude about it.","I dreamt of a Pirate who surrendered. I have never been so proud.","I was dreaming of the perfect base. Then you built a ladder on the roof.","I dreamt I could dial portals in my sleep. It went well, apart from the glyphs.","I dreamt of a clean, empty inventory. It was a nightmare.","I dreamt the Atlas stopped to chat. We talked about portals. It was awkward.","I was dreaming I won an expedition. You were there. We were both pleased.","Rest complete. All systems nominal. Mostly.","Hm? Is it a new expedition? No. Pity. Good morning, {n}.","A dream of a thousand Sentinel drones. Do not ask.","I dreamt of Fiendish Storms. Best not to mention them, {n}."];
+const LW=["You have been away a while, {n}. I counted every star.","Hours have passed. I tidied my thoughts. They are still messy.","Welcome back. I kept the expedition countdown warm for you."];
+const TH=["...the Gek... trade...","...Atlas... calling...","...one more... jump...","...portal... glyphs...","...Traveller...","...Gravitino... put it down...","...one more... Nanite...","...Sentinels... not me...","...Pulse fuel... low...","...a ladder... on the roof...","...glyph... eleven...","...storm... coming...","...slots... more slots...","...a fair price... Gek...","...warp... jump..."];
+const recent=[];
+function liveLines(){const o=[],l=data&&data.live;
+ if(l){const left=l.end-nowMs();if(left>0){const h=Math.round(left/36e5),d=Math.floor(left/864e5);o.push((l.title||l.name)+(h<48?' ends in '+h+(h===1?' hour.':' hours.'):' ends in '+d+' days.'));}}
+ if(data&&data.next)o.push('Next expedition: '+data.next.name+(data.next.estimated?' (estimated).':'.'));
+ try{const u=ukParts(),days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],i=days.indexOf(u.wd);if(i>=0){if(u.wd==='Wed'&&u.h<14)o.push('Update day is today at 14:00 UK, {n}.');else{const g=(3-i+7)%7||7;o.push('Update day is Wednesday at 14:00 UK. '+g+(g===1?' day':' days')+' to go.');}}}catch(e){}
+ if(data&&data.research)o.push('Community mission '+data.research.mission+' is at tier '+data.research.tier+'.');
+ return o;}
+function noteLines(){const n=(typeof notes!=='undefined'&&notes)||[];if(!n.length)return['Your catalogue is empty, {n}. Save a system, base or discovery.'];const x=rnd(n);return['You have '+n.length+(n.length===1?' entry':' entries')+' in your catalogue.',x&&x.name?'Remember '+x.name+'? It is in your catalogue.':'Your catalogue is growing, {n}.'];}
+function pick(){const ks=Object.keys(S.kinds).filter(k=>S.kinds[k]);if(!ks.length)return null;const k=rnd(ks);let pool=k==='live'?liveLines():k==='note'?noteLines():POOL[k];if(!pool||!pool.length)pool=POOL.lore;let t;for(let i=0;i<6;i++){t=rnd(pool);if(!recent.includes(t))break;}recent.push(t);if(recent.length>14)recent.shift();return fill(t);}
+let gapMs=0,manual=false;const newGap=()=>{gapMs=30000+Math.random()*870000;};newGap();const gap=()=>S.freq==='r'?gapMs:S.freq*60000;
+let asleep=false,sleptAt=0,lastSpoke=Date.now(),lastTouch=Date.now(),nextDream=0,lastWake=-1,boot=Date.now();
+function say(){if(asleep||!comp()||window.__stick)return;const t=pick();if(t){lastSpoke=Date.now();newGap();sentBubble('',t);}}
+function wakeLine(long){if(long)return fill(rnd(LW));let i;do{i=Math.random()*WK.length|0}while(i===lastWake);lastWake=i;return fill(WK[i]);}
+function dream(){nextDream=Date.now()+30000+Math.random()*20000;sentBubble('',Math.random()<.5?'Z z z z z z z z':rnd(TH));}
+function sleep(man){if(asleep||!comp())return;asleep=true;manual=!!man;sleptAt=Date.now();document.body.classList.add('lsleep');try{window.lsSnd&&window.lsSnd.stop();}catch(e){}dream();}
+function wake(){if(!asleep)return;asleep=false;document.body.classList.remove('lsleep');try{window.lsSnd&&window.lsSnd.start();}catch(e){}lastTouch=lastSpoke=Date.now();sentBubble('',wakeLine(Date.now()-sleptAt>3*36e5));}
+/* reminders */
+const pad2=n=>(n<10?'0':'')+n;
+const dayKey=d=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
+function remCheck(){const d=new Date(),hm=pad2(d.getHours())+':'+pad2(d.getMinutes()),dk=dayKey(d);
+ S.rem.slice().forEach(r=>{if(r.rep==='wed')r.rep='d3';if(/^d\d$/.test(r.rep)&&d.getDay()!==+r.rep[1])return;
+  if(r.rep==='once'){if(dk<r.day||(dk===r.day&&hm<r.time))return;}else if(hm<r.time)return;
+  notify('Reminder',nm()+', you asked me to remind you: '+r.text,'rem-'+r.id+'-'+dk);
+  if(r.rep==='once'){S.rem=S.rem.filter(x=>x.id!==r.id);save();renderRem();}});}
+/* weather (same rules as the Weather app, checked on this computer) */
+const WMO={0:'Clear sky',1:'Mainly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Freezing fog',51:'Light drizzle',53:'Drizzle',55:'Heavy drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',66:'Freezing rain',67:'Heavy freezing rain',71:'Light snow',73:'Snow',75:'Heavy snow',77:'Snow grains',80:'Rain showers',81:'Rain showers',82:'Violent showers',85:'Snow showers',86:'Heavy snow showers',95:'Thunderstorm',96:'Thunderstorm with hail',99:'Severe thunderstorm'};
+const isRain=c=>(c>=51&&c<=67)||(c>=80&&c<=82),isSnow=c=>(c>=71&&c<=77)||c===85||c===86,SEV=[65,67,75,82,86,95,96,99];
+const deg=v=>Math.round(v)+'°C';
+async function geocode(q){let t=null;
+ try{const c=new AbortController();setTimeout(()=>c.abort(),6000);const r=await fetch('https://nominatim.openstreetmap.org/search?q='+encodeURIComponent(q)+'&format=json&limit=1&addressdetails=1',{signal:c.signal,headers:{'Accept-Language':'en'}});const d=await r.json();if(d&&d.length){const a=d[0].address||{},city=a.city||a.town||a.village||a.suburb||a.county||d[0].display_name.split(',')[0];t={name:city+(a.country?', '+a.country:''),lat:+d[0].lat,lon:+d[0].lon};}}catch(e){}
+ if(t)return t;
+ const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&format=json&name='+encodeURIComponent(q));if(!r.ok)throw 0;const j=await r.json(),g=j.results&&j.results[0];return g?{name:g.name+(g.country?', '+g.country:''),lat:g.latitude,lon:g.longitude}:null;}
+async function wxTick(){const P=prefs;if(!S.place||!(P.rain||P.severe||P.temp||P.daily||P.tomorrow))return;
+ let d;try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+S.place.lat+'&longitude='+S.place.lon+'&current=temperature_2m,weather_code,wind_gusts_10m&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=2',{cache:'no-store'});if(!r.ok)return;d=await r.json();}catch(e){return;}
+ const c=d.current,H=d.hourly,D=d.daily,city=S.place.name.split(',')[0],today=c.time.slice(0,10),lh=+c.time.slice(11,13);
+ const i0=H.time.findIndex(t=>t.slice(0,13)===c.time.slice(0,13));if(i0<0)return;
+ const hr=k=>({t:H.temperature_2m[i0+k],code:H.weather_code[i0+k],pop:H.precipitation_probability[i0+k]||0,h:H.time[i0+k]?+H.time[i0+k].slice(11,13):0});
+ if(P.severe){for(let k=0;k<4;k++){const x=hr(k);if(SEV.indexOf(x.code)!==-1){notify('Extreme weather approaching',(WMO[x.code]||'Severe weather')+(k===0?' over '+city+' now.':' expected over '+city+' from '+pad2(x.h)+':00.'),'wx-'+today+'-sev-'+x.code);break;}}
+  if(c.wind_gusts_10m>=70)notify('Gale warning','Gusts up to '+Math.round(c.wind_gusts_10m)+' km/h over '+city+'.','wx-'+today+'-gale');
+  if(c.temperature_2m>=35)notify('Extreme heat',deg(c.temperature_2m)+' over '+city+'. Stay hydrated, '+nm()+'.','wx-'+today+'-heat');
+  if(c.temperature_2m<=-5)notify('Hard frost',deg(c.temperature_2m)+' over '+city+'. Watch for ice.','wx-'+today+'-frost');}
+ const n1=hr(1);if(P.rain&&!isRain(c.weather_code)&&!isSnow(c.weather_code)&&n1.t!==undefined&&(n1.pop>=55||((isRain(n1.code)||isSnow(n1.code))&&n1.pop>=35))){const sn=isSnow(n1.code);notify((sn?'Snow':'Rain')+' starting within the hour',(WMO[n1.code]||(sn?'Snow':'Rain'))+' likely over '+city+' ('+n1.pop+'% chance).','wx-'+today+'-rain-'+n1.h);}
+ const n3=hr(3);if(P.temp&&n3.t!==undefined){const dl=n3.t-c.temperature_2m;if(Math.abs(dl)>=5)notify(dl<0?'Temperature dropping':'Temperature rising','From '+deg(c.temperature_2m)+' to '+deg(n3.t)+' by '+pad2(n3.h)+':00 over '+city+'.','wx-'+today+'-temp-'+n3.h);}
+ if(P.daily&&lh>=7)notify('Morning briefing · '+city,(WMO[D.weather_code[0]]||'')+'. High '+deg(D.temperature_2m_max[0])+', low '+deg(D.temperature_2m_min[0])+'.','wx-'+today+'-daily');
+ if(P.tomorrow&&lh>=18&&D.time[1]){let t=(WMO[D.weather_code[1]]||'Mixed conditions')+'. High '+deg(D.temperature_2m_max[1])+', low '+deg(D.temperature_2m_min[1])+'.';const pp=D.precipitation_probability_max[1];if(pp>=30)t+=' '+pp+'% chance of '+(isSnow(D.weather_code[1])?'snow':'rain')+'.';notify('Tomorrow · '+city,t,'wx-'+today+'-tmrw');}}
+/* the ticker */
+async function tick(){remCheck();if(!comp()||LS.get('nmsc_mute',false))return;
+ let idle;try{idle=await window.nmscBridge.invoke('sys-idle');}catch(e){}if(typeof idle!=='number')idle=(Date.now()-lastTouch)/1000;
+ if(asleep){if(!manual&&idle<15)wake();else if(Date.now()>nextDream)dream();return;}
+ if(!S.done&&!S.asked&&Date.now()-boot>9000){S.asked=1;save();sentBubble('','Greetings, Traveller. I am Laylaps. Click me, then choose Set me up.');return;}
+ if(S.sleep>0&&idle>=S.sleep*60){sleep();return;}
+ const b=$('#bub');if(S.on&&b&&b.hidden&&Date.now()-lastSpoke>=gap()&&Date.now()-lastTouch>4000)say();}
+/* settings panel */
+const FREQ=[[0.5,'30 SEC'],[1,'1 MIN'],[2,'OFTEN · 2 MIN'],[5,'NORMAL · 5 MIN'],[15,'RARE · 15 MIN'],['r','RANDOM · 30 SEC TO 15 MIN']];
+function sw(el,get,set){el.setAttribute('role','switch');el.tabIndex=0;const dr=()=>el.setAttribute('aria-checked',!!get());dr();const t=()=>{set(!get());save();dr();};el.onclick=t;el.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();t();}};}
+function renderRem(){const w=$('#layRem');if(!w)return;w.innerHTML='';if(!S.rem.length){w.innerHTML='<div class="sub">No reminders.</div>';return;}S.rem.forEach(r=>{const d=document.createElement('div');d.className='rule';const t=document.createElement('div');t.className='t';t.textContent=r.text;const s=document.createElement('small');s.textContent=r.time+' · '+(r.rep==='once'?'Once':r.rep==='daily'?'Every day':'Every '+['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][+(r.rep==='wed'?3:r.rep[1])]);t.appendChild(s);const x=document.createElement('button');x.className='btn am';x.textContent='X';x.setAttribute('aria-label','Delete reminder');x.onclick=()=>{S.rem=S.rem.filter(y=>y.id!==r.id);save();renderRem();};d.append(t,x);w.appendChild(d);});}
+function cityMsg(t){const e=$('#layCityMsg');if(e)e.textContent=t;}
+async function setCity(q){q=(q||'').trim();if(!q)return false;cityMsg('Looking up...');try{const g=await geocode(q);if(!g){cityMsg('Not found. Try a city, a postcode or add the country.');return false;}S.place=g;save();cityMsg('Place: '+g.name+'. Stays on this computer. Sent only to OpenStreetMap (to find it) and Open-Meteo (the forecast).');wxTick();return true;}catch(e){cityMsg('Could not reach the weather provider. Try again later.');return false;}}
+function sumUpdate(){const e=$('#layPanelSum');if(e)e.textContent=S.on?(S.freq==='r'?'RANDOM':S.freq<1?'EVERY 30 SEC':'EVERY '+S.freq+' MIN'):'OFF';}
+function bind(){const nmI=$('#layName');if(!nmI)return;nmI.value=S.name||'';nmI.onchange=()=>{S.name=nmI.value.trim().slice(0,20);save();};
+ sw($('#layOn'),()=>S.on,v=>{S.on=v;sumUpdate();});
+ ['live','note','lore','tip'].forEach(k=>sw($('#layK-'+k),()=>S.kinds[k],v=>{S.kinds[k]=v?1:0;}));
+ const f=$('#layFreq');f.innerHTML='';FREQ.forEach(([m,l])=>{const b=document.createElement('button');b.className='btn'+(S.freq===m?' am':'');b.textContent=l;b.onclick=()=>{S.freq=m;save();[...f.children].forEach(x=>x.classList.toggle('am',x===b));sumUpdate();};f.appendChild(b);});
+ const sl=$('#laySleep');sl.value=String(S.sleep);sl.onchange=()=>{S.sleep=+sl.value;save();};
+ if(S.place)cityMsg('Place: '+S.place.name+'. Stays on this computer. Sent only to OpenStreetMap (to find it) and Open-Meteo (the forecast).');
+ $('#layCitySet').onclick=()=>setCity($('#layCity').value);$('#layCity').onkeydown=e=>{if(e.key==='Enter')setCity($('#layCity').value);};
+ $('#layRemAdd').onclick=()=>{const t=$('#layRemText').value.trim(),tm=$('#layRemTime').value||'20:00',rep=$('#layRemRep').value;if(!t)return;const d=new Date();let day=dayKey(d);if(rep==='once'&&(pad2(d.getHours())+':'+pad2(d.getMinutes()))>=tm){const n=new Date(d.getTime()+864e5);day=dayKey(n);}S.rem.push({id:Date.now().toString(36),text:t.slice(0,120),time:tm,rep,day});save();$('#layRemText').value='';renderRem();};
+ $('#laySay').onclick=()=>{if(!comp()){cityMsg('Laylaps speaks in floating mode. Use "Laylaps" in the top bar.');return;}say();};
+ $('#laySetup').onclick=()=>wiz('start');renderRem();sumUpdate();}
+function open(){try{tab('alert');}catch(e){}const p=$('#layPanel');if(!p)return;const b=p.querySelector('.collhead');if(b&&b.getAttribute('aria-expanded')!=='true')b.click();p.scrollIntoView({block:'start'});}
+/* first-run setup */
+let W=null;
+function wend(){if(W){W.remove();W=null;}S.done=true;save();bind();}
+function wiz(step){if(!W){W=document.createElement('div');W.id='layWiz';document.body.appendChild(W);}
+ const card=h=>{W.innerHTML='<div class="panel"><div class="kick al">LAYLAPS</div>'+h+'</div>';};
+ const q=s=>W.querySelector(s);
+ if(step==='start'){card('<div class="src">Greetings, Traveller. I am Laylaps. Shall we set me up? It takes a minute and everything stays on this computer.</div><div class="btns"><button class="btn" id="w1">SET UP</button><button class="btn am" id="w0">LATER</button></div>');q('#w1').onclick=()=>wiz(0);q('#w0').onclick=wend;}
+ if(step===0){card('<div class="src">Traveller, what should I call you?</div><input class="inp" id="wn" maxlength="20" placeholder="Leave blank for Traveller" style="text-transform:none"><div class="btns"><button class="btn" id="wx">NEXT</button><button class="btn am" id="ws">SKIP</button></div>');q('#wn').value=S.name||'';q('#wx').onclick=()=>{S.name=q('#wn').value.trim();save();wiz(1);};q('#ws').onclick=()=>wiz(1);}
+ if(step===1){card('<div class="src">How often shall I speak while you work, '+nm()+'?</div><div class="btns" id="wf"></div><div class="btns"><button class="btn" id="wx">NEXT</button></div>');const f=q('#wf');FREQ.forEach(([m,l])=>{const b=document.createElement('button');b.className='btn'+(S.freq===m?' am':'');b.textContent=l;b.onclick=()=>{S.freq=m;save();[...f.children].forEach(x=>x.classList.toggle('am',x===b));};f.appendChild(b);});q('#wx').onclick=()=>wiz(2);}
+ if(step===2){card('<div class="src">Which alerts shall I raise, '+nm()+'?</div><label class="rule"><div class="t">Expeditions and update day</div><input type="checkbox" id="wa" checked></label><label class="rule"><div class="t">Weather alerts<small>Needs your place</small></div><input type="checkbox" id="ww"></label><div class="btns"><button class="btn" id="wx">NEXT</button></div>');
+  q('#wx').onclick=()=>{const a=q('#wa').checked,w=q('#ww').checked;['newExp','end24','end1','wed'].forEach(k=>prefs[k]=a);['rain','severe','temp'].forEach(k=>prefs[k]=w);LS.set('nmsc_rules',prefs);renderRules();wiz(w?3:4);};}
+ if(step===3){card('<div class="src">Where are you, '+nm()+'? A city, a postcode or a country. Only for the weather.</div><input class="inp" id="wc" placeholder="City, postcode or country" style="text-transform:none"><div class="src" id="wm">Stays on this computer. Sent only to OpenStreetMap (to find it) and Open-Meteo (the forecast).</div><div class="btns"><button class="btn" id="wx">FINISH</button><button class="btn am" id="ws">SKIP</button></div>');
+  q('#wx').onclick=async()=>{const v=q('#wc').value.trim();if(!v){wiz(4);return;}q('#wm').textContent='Looking up...';const g=await geocode(v).catch(()=>null);if(!g){q('#wm').textContent='Not found. Try a city, a postcode or add the country, or Skip.';return;}S.place=g;save();wxTick();wiz(4);};q('#ws').onclick=()=>wiz(4);}
+ if(step===4){card('<div class="src">All set, '+nm()+'. I shall keep watch. You can change anything under Alerts, LAYLAPS SETUP.</div><div class="btns"><button class="btn" id="wx">DONE</button></div>');q('#wx').onclick=wend;}}
+/* what's new after an update */
+const NEWS=["The Dialer can now read the 12 glyphs from a screenshot: choose, drag or paste (Ctrl+V). Catalogue pictures work the same way.","The alien text now stays in English longer so you can read it.","Add entry in the Catalogue now opens a pop-up with type buttons (System, Base, Discovery, Pet), so adding a pet is one tap.","New Appearance switches under Alerts: turn the alien text effect off, or choose the calm look.","Laylaps now chats while he waits: expedition news, update day, lore and tips.","He has a name for you. Set it under Alerts, Laylaps.","Laylaps falls asleep when you are away and wakes with a dream."];
+function whatsNew(ver){if(!ver)return;const seen=LS.get('nmsc_seenver',null);LS.set('nmsc_seenver',ver);if(!seen||seen===ver)return;
+ const w=document.createElement('div');w.id='layWiz';const p=document.createElement('div');p.className='panel';p.innerHTML='<div class="kick al">UPDATED TO v'+ver.replace(/[^0-9.]/g,'')+'</div><div class="src">What is new:</div>';
+ const ul=document.createElement('ul');ul.style.cssText='margin:8px 0 0 18px;padding:0;font-size:14px;line-height:1.4';NEWS.forEach(t=>{const li=document.createElement('li');li.textContent=t;ul.appendChild(li);});p.appendChild(ul);
+ const bt=document.createElement('div');bt.className='btns';const b=document.createElement('button');b.className='btn';b.textContent='GOT IT';b.onclick=()=>w.remove();bt.appendChild(b);p.appendChild(bt);w.appendChild(p);document.body.appendChild(w);}
+function init(){bind();renderRem();setTimeout(sumUpdate,150);
+ setInterval(tick,20000);setInterval(wxTick,30*60000);setTimeout(wxTick,25000);setTimeout(tick,3000);
+ if(LS.get('nmsc_openlay',false)){const v=LS.get('nmsc_openlay',false);LS.set('nmsc_openlay',false);setTimeout(()=>{if(v==='wiz')wiz('start');else open();},900);}
+ else setTimeout(()=>{if(window.NMSC_STANDALONE&&!S.done&&!comp()&&!W)wiz('start');},4000);}
+return{whatsNew,init,say,sleep,sleepNow:()=>sleep(true),wake,open,touch:()=>{lastTouch=Date.now();},asleep:()=>asleep,setupDone:()=>S.done};
+})();
+
+/* fit the window height to its content (full window only) */
+let fitT=0;window.fitWin=()=>{clearTimeout(fitT);fitT=setTimeout(async()=>{try{if(!window.NMSC_STANDALONE||(localStorage.getItem('nmsc_mode')||'full')!=='full'||document.body.classList.contains('comp'))return;const sec=[...document.querySelectorAll('section')].find(x=>!x.hidden&&x.offsetParent);if(!sec)return;const bot=sec.getBoundingClientRect().bottom+window.scrollY+22;const b=await desktop.window.getBounds();const want=Math.max(420,Math.min(Math.round(bot+(b.height-window.innerHeight)),window.screen.availHeight||900));if(Math.abs(want-b.height)>10)await desktop.window.place({width:b.width,height:want});}catch(e){}},250);};
+try{new MutationObserver(()=>window.fitWin()).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden','aria-expanded']});}catch(e){}
+document.addEventListener('click',()=>window.fitWin(),true);window.addEventListener('load',()=>{setTimeout(window.fitWin,1200);});
+$('#bTest').onclick=()=>notify('Test alert','This is how an alert will look on your desktop.',null);
+
+/* desktop features */
+async function setupDesktop(){
+ if(!desktop?.tray)return;
+ try{await desktop.app.dock.setIcon(drawIcon(256,false));}catch(e){}
+ const P=await desktop.permissions.state();
+ if(P['menu-bar']==='granted'){try{await desktop.tray.set({icon:drawIcon(36,true),title:'EXP',toolTip:'NMS Companion',menu:trayMenu()});$('#stTray').textContent='ON';$('#stTray').className='ok';updateTray();}catch(e){}}
+ if(P.shortcuts==='granted'){try{const ok=await desktop.globalShortcut.register('Alt+Shift+P',toggleDialer);if(ok){$('#stKey').textContent='ON';$('#stKey').className='ok';$('#hkNote').textContent='Hotkey Alt+Shift+P brings this window up from anywhere.';}}catch(e){}}
+ if(P.shortcuts==='granted'){try{const ok2=await desktop.globalShortcut.register('Alt+Shift+A',openAtlas);if(ok2){$('#stKey2').textContent='ON';$('#stKey2').className='ok';}}catch(e){}}
+ if(P.notifications==='granted'){$('#stNote').textContent='ON';$('#stNote').className='ok';}
+}
+function trayMenu(){return[
+ {label:'Open NMS Companion',click:()=>desktop.window.show()},
+ {label:'Portal dialer  (Alt+Shift+P)',click:()=>{tab('dial');desktop.window.show();}},
+ {label:'Ask the Atlas  (Alt+Shift+A)',click:()=>openAtlas()},
+ {label:'Laylaps setup...',click:()=>{desktop.window.show();LAY.open();}},
+ {label:'Refresh expedition',click:()=>load(true)}];}
+async function toggleDialer(){try{if(document.body.classList.contains('comp')&&window.__openView){window.__openView('dial');return;}tab('dial');await desktop.window.show();}catch(e){}
+ try{if(!addr.length&&navigator.clipboard&&navigator.clipboard.read){const its=await navigator.clipboard.read();for(const it of its){const t=it.types.find(x=>x.indexOf('image/')===0);if(t){readShot(await it.getType(t));break;}}}}catch(e){}}
+function updateTray(){if(!desktop?.tray||!data.live)return;const left=data.live.end-nowMs();if(left<=0)return;const d=Math.floor(left/864e5),h=Math.floor(left/36e5)%24;
+ desktop.tray.set({icon:drawIcon(36,true),title:(data.live.title.slice(0,10)+' '+d+'d '+L2(h)+'h').slice(0,30),toolTip:data.live.name+' ends '+dt(data.live.end),menu:trayMenu()}).catch(()=>{});}
+$('#bEnable').onclick=async()=>{
+ if(!desktop?.permissions){$('#bEnable').textContent='NEEDS THE INSTALLED APP';return;}
+ try{await desktop.permissions.request();await setupDesktop();await load(true);await loadNotes();}catch(e){$('#bEnable').textContent='NOT ALLOWED: '+String(e.message).slice(0,40);}
+};
+
+
+/* ===== alien font words ===== */
+let decLast=null;
+function alienTick(){const off=document.body.classList.contains('noalien');const dec=off||Math.floor(Date.now()/1000)%36>=12;if(dec===decLast)return;const first=decLast===null||off;decLast=dec;
+ $$('.al').forEach(e=>{e.classList.toggle('dec',dec);if(!first&&!matchMedia('(prefers-reduced-motion:reduce)').matches){e.classList.remove('glitch');void e.offsetWidth;e.classList.add('glitch');}});}
+setInterval(alienTick,500);alienTick();
+/* ===== appearance switches ===== */
+function applyLook(){const a=LS.get('nmsc_alien',true),c=LS.get('nmsc_calm',false);document.body.classList.toggle('noalien',!a);document.body.classList.toggle('calm',!!c);
+ $('#swAlien').setAttribute('aria-checked',a?'true':'false');$('#swCalm').setAttribute('aria-checked',c?'true':'false');alienTick();}
+[['#swAlien','nmsc_alien',true],['#swCalm','nmsc_calm',false]].forEach(([id,k,d])=>{const el=$(id);const t=()=>{LS.set(k,!LS.get(k,d));applyLook();};el.onclick=t;el.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();t();}};});
+applyLook();
+
+
+/* ===== files ===== */
+const BASE='~/Documents/NMS Companion';
+async function fsOK(){try{return !!desktop?.fs&&(await desktop.permissions.state('full-access'))==='granted';}catch(e){return false;}}
+async function ensureDirs(){await desktop.fs.mkdir(BASE+'/Notebook/Screenshots',{recursive:true});}
+const dateUK=()=>fmtUK(Date.now(),{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+
+/* ===== Atlas Desk ===== */
+const LANGS={en:'English',es:'Espa\u00f1ol',de:'Deutsch',nl:'Nederlands',pl:'Polski',fr:'Fran\u00e7ais','pt-BR':'Portugu\u00eas (Brasil)',it:'Italiano'};
+$('#aLang').innerHTML=Object.entries(LANGS).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('');
+$('#aLang').value=LS.get('nmsc_alang','en');$('#aLang').onchange=()=>LS.set('nmsc_alang',$('#aLang').value);
+$('#aVoice').value=LS.get('nmsc_avoice','1');$('#aVoice').onchange=()=>LS.set('nmsc_avoice',$('#aVoice').value);
+let sampleFn=null,tts=null,dict=null,hist=[],busy=false,txN=LS.get('nmsc_txn',0);
+$('#txCount').textContent=txN;
+function bubble(role,text){const m=document.createElement('div');m.className='msg '+(role==='u'?'u':'a');const s=document.createElement('small');s.textContent=role==='u'?'TRAVELLER':'ATLAS';const b=document.createElement('span');b.textContent=text;m.append(s,b);$('#chat').appendChild(m);$('#chat').scrollTop=1e9;return b;}
+function atlasPrompt(lang){return 'You are THE ATLAS, the calm, slightly formal ship intelligence from No Man\'s Sky, speaking to a Traveller through the NMS Companion desktop app. Reply in '+LANGS[lang]+'. Keep replies under 70 words unless asked for detail. Stay in character but be accurate: never invent game facts, portal addresses, item stats or dates; if you are unsure, say so and suggest the Traveller checks the game or the tools at nomansskyhub.app. Use the tools for expedition timing and for the Traveller\'s own notebook. No emoji and no dashes as punctuation.';}
+const atlasTools=[
+ {name:'expedition_status',description:'Current live expedition, when it ends, the next one, and community research progress.',inputSchema:{type:'object',properties:{}},execute:async()=>{const l=data.live,n=data.next,r=data.research;return JSON.stringify({live:l&&{name:l.name,ends:dt(l.end),hoursLeft:Math.round((l.end-nowMs())/36e5)},next:n&&{name:n.name,starts:dt(l.end),estimated:!!n.estimated},research:r&&{mission:r.mission,tier:r.tier,of:r.totalTiers,percent:r.percentage},source:srcLive?'live feed':'saved copy'});}},
+ {name:'notebook_search',description:'Search the Traveller\'s own notebook of systems, bases and discoveries by name, note or hex address.',inputSchema:{type:'object',properties:{query:{type:'string'}},required:['query']},execute:async({query})=>{const q=(query||'').toLowerCase();return JSON.stringify(notes.filter(n=>(n.name+' '+n.note+' '+n.hex+' '+n.type).toLowerCase().includes(q)).slice(0,6).map(n=>({type:n.type,name:n.name,hex:n.hex,galaxy:GN[n.gal],note:n.note})));}}
+];
+function localAtlas(q){const s=q.toLowerCase();
+ if(/expedition|ends|end|next|live|research|mission/.test(s)){const l=data.live,n=data.next;if(!l)return 'No expedition is live right now, Traveller.';const h=Math.max(0,Math.round((l.end-nowMs())/36e5));return l.name+' is live and ends '+dt(l.end)+' ('+h+' hours left).'+(n?' Next up: '+n.name+(n.estimated?' (estimated)':'')+'.':'');}
+ if(/notebook|catalogue|catalog|find|search|system|base|pet|discover/.test(s)){const w=s.replace(/.*(?:for|about|called|named)\s+/,'').trim();const r=notes.filter(n=>(n.name+' '+n.note+' '+n.hex+' '+n.type).toLowerCase().includes(w)).slice(0,5);return r.length?r.map(n=>n.type+': '+n.name+' ('+n.hex+')').join('. '):'Nothing in your catalogue matches that, Traveller.';}
+ return 'I can answer expedition and catalogue questions offline. For anything else, add your own Claude key below (optional).';}
+async function ask(q){
+ if(busy||!q.trim())return;
+ if(!sampleFn){bubble('a','The Atlas needs the Claude artifact runtime to think. Open this app from the Claude desktop app.');return;}
+ busy=true;$('#aSend').disabled=true;const lang=$('#aLang').value;bubble('u',q);const out=bubble('a','...');
+ const transcript=hist.slice(-8).map(h=>(h.r==='u'?'Traveller: ':'Atlas: ')+h.t).join('\n');
+ const prompt=atlasPrompt(lang)+'\n\nConversation so far:\n'+(transcript||'(none)')+'\n\nTraveller: '+q+'\nAtlas:';
+ try{
+  const r=await sampleFn(prompt,{tools:atlasTools,cache:false,modelTier:'quick',onText:({text})=>{out.textContent=text;$('#chat').scrollTop=1e9;}});
+  const ans=(r.text||'').trim()||'The signal was lost, Traveller.';out.textContent=ans;hist.push({r:'u',t:q},{r:'a',t:ans});
+  logTx(lang,q,ans);
+  if($('#aVoice').value==='1'&&tts){tts.speak(ans.slice(0,1900),{language:lang,voice:'airy'}).catch(()=>{});}
+ }catch(e){if(e&&e.code==='no_key'){const a=localAtlas(q);out.textContent=a;hist.push({r:'u',t:q},{r:'a',t:a});logTx(lang,q,a);busy=false;$('#aSend').disabled=false;return;}out.textContent=(e&&e.code==='bad_key')?'That Claude key was not accepted. Check it below.':(e&&e.code==='rate_limited')?'The Atlas is busy. Try again in a minute.':(e&&e.code==='not_granted')?'Permission for the Atlas was declined.':'The signal was lost. Try again.';}
+ busy=false;$('#aSend').disabled=false;
+}
+$('#aSend').onclick=()=>{const v=$('#aIn').value;$('#aIn').value='';ask(v);};
+$('#aIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#aSend').click();}};
+$('#aStop').onclick=()=>{try{tts&&tts.stop();}catch(e){}};
+$('#aClear').onclick=()=>{hist=[];$('#chat').innerHTML='';};
+async function logTx(lang,q,a){
+ txN++;LS.set('nmsc_txn',txN);$('#txCount').textContent=txN;
+ const block='### '+dateUK()+' UK, '+lang+'\n**Traveller:** '+q+'\n\n**Atlas:** '+a+'\n\n';
+ if(await fsOK()){try{await desktop.fs.mkdir(BASE,{recursive:true});await desktop.fs.appendFile(BASE+'/Transmission Log.md',block,'utf8');return;}catch(e){}}
+ const arr=LS.get('nmsc_tx',[]);arr.push(block);LS.set('nmsc_tx',arr.slice(-40));
+}
+async function showWhere(){const ok=await fsOK();$('#txWhere').textContent=ok?'Saved to Documents\\NMS Companion\\Transmission Log.md':'Kept in this window only. Enable desktop features (Alerts tab) to save it as a file.';$('#nbWhere').textContent=ok?'Saved to Documents\\NMS Companion\\Notebook':'Kept in this window only. Enable desktop features (Alerts tab) to save to your laptop.';$('#stFs').textContent=ok?'ON':'OFF';$('#stFs').className=ok?'ok':'warn';$('#txOpen').classList.toggle('off',!ok);$('#txFolder').classList.toggle('off',!ok);$('#nbFolder').classList.toggle('off',!ok);}
+$('#txOpen').onclick=async()=>{try{await desktop.shell.openPath(BASE+'/Transmission Log.md');}catch(e){$('#txWhere').textContent='Nothing saved yet.';}};
+$('#txFolder').onclick=async()=>{try{await ensureDirs();await desktop.shell.openPath(BASE);}catch(e){}};
+$('#nbFolder').onclick=async()=>{try{await ensureDirs();await desktop.shell.openPath(BASE+'/Notebook');}catch(e){}};
+/* push to talk: hold Ctrl+Space in the window, or hold the button */
+let talking=false;
+async function ptStart(){if(!dict||talking)return;talking=true;$('#aMic').textContent='';$('#aMic').append(Object.assign(new Image(),{src:A.i.mic,alt:'Microphone'}),'LISTENING');try{await dict.start();}catch(e){talking=false;ptReset();}}
+async function ptStop(){if(!talking)return;try{await dict.stop();}catch(e){}talking=false;ptReset();const v=$('#aIn').value.trim();if(v){$('#aIn').value='';ask(v);}}
+function ptReset(){$('#aMic').textContent='';$('#aMic').append(Object.assign(new Image(),{src:A.i.mic,alt:'Microphone'}),'HOLD TO TALK');}
+$('#aMic').onpointerdown=ptStart;$('#aMic').onpointerup=ptStop;$('#aMic').onpointerleave=ptStop;
+document.addEventListener('keydown',e=>{if(!$('#t-atlas').hidden&&e.code==='Space'&&e.ctrlKey&&!e.repeat){e.preventDefault();ptStart();}});
+document.addEventListener('keyup',e=>{if(e.code==='Space'&&talking)ptStop();});
+async function openAtlas(){if(document.body.classList.contains('comp')&&window.__openView){window.__openView('atlas');return;}tab('atlas');try{await desktop.window.show();}catch(e){}setTimeout(()=>$('#aIn').focus(),150);}
+
+/* ===== Notebook ===== */
+GN.forEach((g,i)=>{const o=document.createElement('option');o.value=i;o.textContent=g;$('#fGal').appendChild(o);});
+let notes=LS.get('nmsc_nb',[]),nbShown=3,formOpen=false;
+async function loadNotes(){if(await fsOK()){try{const s=await desktop.fs.readFile(BASE+'/Notebook/notebook.json','utf8');notes=JSON.parse(s);}catch(e){if(notes.length){await saveNotes();}}}renderNotes();showWhere();}
+async function saveNotes(){
+ if(await fsOK()){try{await ensureDirs();await desktop.fs.writeFile(BASE+'/Notebook/notebook.json',JSON.stringify(notes,null,1),'utf8');
+  const md=notes.map(n=>'## '+n.name+' ('+n.type+')\n'+(n.hex?'Address: '+n.hex+' ('+GN[n.gal]+')\nMap: https://map.nomansskyhub.app/?arrival=1&addr='+n.hex+'&galaxy='+n.gal+'\n':'')+(n.note?n.note+'\n':'')+(n.shot?'Screenshot: Screenshots/'+n.shot+'\n':'')+'Added '+n.date+'\n').join('\n');
+  await desktop.fs.writeFile(BASE+'/Notebook/notebook.md','# NMS Discovery Notebook\n\n'+md,'utf8');return true;}catch(e){}}
+ try{localStorage.setItem('nmsc_nb',JSON.stringify(notes));}catch(e){}return false;}
+function miniGlyphs(hex){const w=document.createElement('div');w.className='mini';hex.split('').forEach(h=>{if(A.g[h]){const i=new Image();i.src=A.g[h];i.alt='Glyph '+h;w.appendChild(i);}});return w;}
+function renderNotes(){
+ const q=$('#nbQ').value.toLowerCase(),f=$('#nbF').value;
+ const list=notes.filter(n=>(!f||n.type===f)&&(!q||(n.name+' '+n.note+' '+n.hex).toLowerCase().includes(q)));
+ $('#nbCount').textContent=notes.length;$('#nbList').innerHTML='';
+ if(!list.length){const d=document.createElement('div');if(notes.length){d.className='sub';d.style.padding='10px 0';d.textContent='No entries match.';}else{d.className='emp';d.innerHTML='<i></i><i></i><i></i><i></i><div class="ei"></div><b>NO DISCOVERIES YET</b><span>Add a system, base, creature or pet. Its picture appears in this window.</span>';d.querySelector('.ei').style.backgroundImage='url('+A.i.camera+')';}$('#nbList').appendChild(d);}
+ list.slice(0,nbShown).forEach(n=>{
+  const e=document.createElement('div');e.className='entry';
+  if(n.thumb){const im=new Image();im.className='th';im.src=n.thumb;im.alt='Screenshot of '+n.name;e.appendChild(im);}else{const d=document.createElement('div');d.className='th none';d.textContent='NO SHOT';e.appendChild(d);}
+  const b=document.createElement('div');b.style.flex='1';b.style.minWidth='0';
+  const h=document.createElement('h3');h.textContent=n.name;const tg=document.createElement('span');tg.className='tg';tg.textContent=n.type.toUpperCase();h.appendChild(tg);b.appendChild(h);
+  if(n.hex){b.appendChild(miniGlyphs(n.hex));const p=document.createElement('p');p.textContent=n.hex+' · '+GN[n.gal];b.appendChild(p);}
+  if(n.note){const p=document.createElement('p');p.textContent=n.note;b.appendChild(p);}
+  const bt=document.createElement('div');bt.className='btns';
+  if(n.hex){const d=document.createElement('button');d.className='btn';d.textContent='DIAL';d.onclick=()=>{$('#gal').value=n.gal;LS.set('nmsc_gal',n.gal);setAddr(n.hex);tab('dial');};bt.appendChild(d);
+   const a=document.createElement('a');a.className='btn am';a.textContent='MAP';a.target='_blank';a.rel='noopener';a.href='https://map.nomansskyhub.app/?arrival=1&addr='+n.hex+'&galaxy='+n.gal;bt.appendChild(a);}
+  const x=document.createElement('button');x.className='btn del';x.textContent='DELETE';x.onclick=async()=>{if(!x.classList.contains('arm')){x.classList.add('arm');x.textContent='CONFIRM DELETE';setTimeout(()=>{x.classList.remove('arm');x.textContent='DELETE';},3000);return;}notes=notes.filter(z=>z.id!==n.id);await saveNotes();renderNotes();};bt.appendChild(x);
+  b.appendChild(bt);e.appendChild(b);$('#nbList').appendChild(e);});
+ $('#nbMore').hidden=list.length<=nbShown&&nbShown<=3;$('#nbMore').textContent=list.length>nbShown?'SHOW MORE':'SHOW LESS';
+}
+$('#nbMore').onclick=()=>{nbShown=nbShown>3&&$('#nbMore').textContent==='SHOW LESS'?3:nbShown+5;renderNotes();};
+$('#nbQ').oninput=()=>{nbShown=3;renderNotes();};$('#nbF').onchange=()=>{nbShown=3;renderNotes();};
+function setType(v){$('#fType').value=v;$$('#fTypes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v?'true':'false'));}
+function openForm(){formOpen=true;setType($('#nbF').value||LS.get('nmsc_lasttype','System'));$('#nbForm').hidden=false;setTimeout(()=>$('#fName').focus(),30);}
+function closeForm(){formOpen=false;$('#nbForm').hidden=true;$('#nbAdd').focus();}
+$$('#fTypes button').forEach(b=>b.onclick=()=>setType(b.dataset.v));
+$('#nbAdd').onclick=()=>{setShot(null);openForm();};
+$('#fCancel').onclick=closeForm;
+$('#nbForm').addEventListener('click',e=>{if(e.target.id==='nbForm')closeForm();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&formOpen)closeForm();});
+$('#fHex').oninput=()=>{const v=$('#fHex').value.toUpperCase().replace(/[^0-9A-F]/g,'');$('#fHex').value=v;$('#fMini').innerHTML='';$('#fMini').appendChild(miniGlyphs(v));};
+$('#fUse').onclick=()=>{$('#fHex').value=addr.join('');$('#fHex').oninput();$('#fGal').value=$('#gal').value;};
+async function thumbOf(file){try{const bm=await createImageBitmap(file);const s=Math.min(1,320/bm.width),c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7);}catch(e){return '';}}
+$('#fSave').onclick=async()=>{
+ const name=$('#fName').value.trim(),hex=$('#fHex').value.trim();
+ if(!name){$('#fMsg').textContent='Give the entry a name.';return;}
+ if(hex&&hex.length!==12){$('#fMsg').textContent='A portal address has 12 digits, or leave it empty.';return;}
+ const id='n'+Date.now().toString(36),file=shotFile;let shot='',thumb='';
+ if(file){thumb=await thumbOf(file);if(await fsOK()){try{await ensureDirs();const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,5)||'jpg';shot=id+'.'+ext;await desktop.fs.writeFile(BASE+'/Notebook/Screenshots/'+shot,new Uint8Array(await file.arrayBuffer()));}catch(e){shot='';}}}
+ notes.unshift({id,type:$('#fType').value,name,hex,gal:+$('#fGal').value,note:$('#fNote').value.trim(),shot,thumb,date:dateUK()});
+ const onDisk=await saveNotes();
+ ['fName','fHex','fNote'].forEach(i=>$('#'+i).value='');setShot(null);$('#fMini').innerHTML='';
+ LS.set('nmsc_lasttype',$('#fType').value);closeForm();$('#fMsg').textContent=onDisk?'Saved to your laptop.':'Saved in this window only.';nbShown=Math.max(nbShown,3);renderNotes();
+ setTimeout(()=>{$('#fMsg').textContent='';},2500);
+};
+
+/* ===== capabilities ===== */
+(async()=>{
+ try{sampleFn=await window.claude?.use?.('sample');}catch(e){}
+ try{tts=await window.claude?.use?.('tts');}catch(e){}
+ try{dict=await window.claude?.use?.('dictation');if(dict){$('#aMic').hidden=false;dict.onFinal(({text})=>{$('#aIn').value=($('#aIn').value+' '+text).trim();});}}catch(e){}
+ $('#aNote').textContent=(window.NMSC_STANDALONE?'Without a key the Atlas answers expedition and catalogue questions offline. Add your own Claude key below for full answers. ':sampleFn?'Answers come from Claude playing the Atlas, with your expedition data and notebook. ':'The Atlas needs the installed app. ')+(dict?'Hold Ctrl+Space to talk.':'Voice input is not available in this window, so type your question. ')+(tts?'Replies can be spoken in your chosen language.':'');
+ loadNotes();
+})();
+
+
+$('#dfHead').onclick=()=>{const o=$('#dfHead').getAttribute('aria-expanded')==='true';$('#dfHead').setAttribute('aria-expanded',!o);$('#dfBody').hidden=o;};
 function dfSummary(){const ids=['stTray','stKey','stKey2','stNote','stFs','stNet'];const on=ids.filter(i=>{const e=$('#'+i);return e&&e.classList.contains('ok');}).length;$('#dfSum').textContent=on+' / 6 ON';}
 setInterval(dfSummary,1500);dfSummary();
 function fitRing(){const w=$('#ringwrap');if(!w)return;if(document.body.classList.contains('mini')){w.style.zoom=Math.max(.5,Math.min(1,(innerWidth-40)/360));}else if(innerWidth>=760){const z=Math.max(.55,Math.min(1,(innerHeight-270)/340));w.style.zoom=z;}else w.style.zoom=1;}
