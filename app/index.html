@@ -79,11 +79,18 @@ h2{font:700 18px Orbitron,sans-serif;letter-spacing:.06em;margin-bottom:2px}
 .src{font-size:12px;color:var(--dim);display:flex;align-items:center;gap:8px;margin-top:6px}
 .src .tag{font:600 10px Orbitron,sans-serif;letter-spacing:.12em;padding:2px 6px;border:1px solid var(--am);color:var(--am)}
 .src .tag.live{border-color:var(--ok);color:var(--ok)}
-.btn{background:var(--pan2);border:1px solid var(--cy);color:var(--cy);font:600 12px Orbitron,sans-serif;letter-spacing:.1em;padding:9px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;min-height:38px}
-.btn:hover{background:#12263a}
+.btn{background:var(--pan2);border:1px solid #1d6874;color:#8fd0da;font:600 12px Orbitron,sans-serif;letter-spacing:.1em;padding:9px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;min-height:38px}
+.btn:hover{background:#12263a;border-color:var(--cy);color:var(--cy)}
 .btn[disabled],.btn.off{opacity:.4;pointer-events:none}
 .btn img{width:20px;height:20px;filter:saturate(.8) brightness(.88)}
 .btn.am{border-color:var(--am);color:var(--am)}
+.btn.pri,.btn.pri:hover{background:var(--cy);border-color:var(--cy);color:#04121a}.btn.pri:hover{background:#6fe3ee}
+.btn.am.pri,.btn.am.pri:hover{background:var(--am);border-color:var(--am);color:#1a0e00}.btn.am.pri:hover{background:#ffbc55}
+body:not(.mini) #t-atlas .panel,body:not(.mini) #t-alert .panel:not([data-fold]){padding:16px}
+body:not(.mini) #t-atlas .panel>.kick,body:not(.mini) #t-alert .panel>.kick{margin-bottom:8px}
+body:not(.mini) #t-alert .rule{padding:11px 0}
+body:not(.mini) #t-atlas .btns,body:not(.mini) #t-alert .btns{margin-top:14px}
+body:not(.mini) #t-atlas .fld,body:not(.mini) #t-alert .fld{margin-top:12px}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .btns.nbb{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.btns.nbb .btn[hidden]{display:none}
 .btns.nbb .btn{display:flex;align-items:center;justify-content:center;gap:6px;margin:0}
@@ -343,7 +350,7 @@ body.calm .kick,body.calm .popbox h2{font-size:13px}
       <div class="bar"><i id="xBar" style="width:0"></i></div>
       <div class="row"><span>Progress</span><b id="xPct">--</b></div>
       <div class="src"><span class="tag" id="srcTag">SNAPSHOT</span><span id="srcTxt"></span></div>
-      <div class="btns"><button class="btn" id="refresh"><img data-i="refresh" alt="Refresh">REFRESH</button><a class="btn" id="xLink" target="_blank" rel="noopener" href="https://www.nomanssky.com/">POST ON NOMANSSKY.COM</a></div>
+      <div class="btns"><button class="btn pri" id="refresh"><img data-i="refresh" alt="Refresh">REFRESH</button><a class="btn" id="xLink" target="_blank" rel="noopener" href="https://www.nomanssky.com/">POST ON NOMANSSKY.COM</a></div>
     </div>
     <div class="xr">
     <div class="panel">
@@ -394,10 +401,10 @@ body.calm .kick,body.calm .popbox h2{font-size:13px}
       <div class="two"><div class="fld" style="margin-top:0"><label for="aLang">REPLY LANGUAGE</label><select class="inp" id="aLang"></select></div>
       <div class="fld" style="margin-top:0"><label for="aVoice">SPOKEN REPLIES</label><select class="inp" id="aVoice"><option value="1">On</option><option value="0">Off</option></select></div></div>
       <div class="chat" id="chat" aria-live="polite"></div>
-      <div class="ask"><input class="inp" id="aIn" placeholder="Ask the Atlas" aria-label="Ask the Atlas"><button class="btn" id="aSend">SEND</button></div>
+      <div class="ask"><input class="inp" id="aIn" placeholder="Ask the Atlas" aria-label="Ask the Atlas"><button class="btn pri" id="aSend">SEND</button></div>
       <div class="btns"><button class="btn" id="aMic" hidden><img data-i="mic" alt="Microphone">HOLD TO TALK</button><button class="btn" id="aStop">STOP VOICE</button><button class="btn" id="aClear">NEW CHAT</button></div>
       <div class="src" id="aNote"></div>
-      <div class="fold" id="keyBox" hidden><div class="two fld"><input class="inp" id="keyIn" type="password" placeholder="YOUR CLAUDE API KEY (OPTIONAL)" autocomplete="off"><button class="btn" id="keySave">SAVE KEY</button></div><div class="src">Stored only on this computer. Answers use your own Claude account and are billed by Anthropic to you, not to us. Leave empty for free offline answers.</div></div>
+      <div class="fold" id="keyBox" hidden><div class="two fld"><input class="inp" id="keyIn" type="password" placeholder="YOUR CLAUDE API KEY (OPTIONAL)" autocomplete="off"><button class="btn pri" id="keySave">SAVE KEY</button></div><div class="src">Stored only on this computer. Answers use your own Claude account and are billed by Anthropic to you, not to us. Leave empty for free offline answers.</div></div>
     </div>
     <div class="panel">
       <div class="kick al">TRANSMISSION LOG</div>
@@ -413,7 +420,7 @@ body.calm .kick,body.calm .popbox h2{font-size:13px}
       <div class="row"><span>Entries</span><b id="nbCount">0</b></div>
       <div class="two fld"><input class="inp" id="nbQ" placeholder="SEARCH NAME, NOTE OR HEX" aria-label="Search catalogue"><select class="inp" id="nbF" aria-label="Filter by type"><option value="">ALL TYPES</option><option>System</option><option>Base</option><option>Discovery</option><option>Pet</option></select></div>
       <div id="nbList"></div>
-      <div class="btns nbb"><button class="btn am" id="nbAdd"><img data-i="star" alt="Add entry">ADD ENTRY</button><button class="btn" id="nbMore" hidden>SHOW MORE</button><button class="btn" id="nbFolder">OPEN FOLDER</button></div>
+      <div class="btns nbb"><button class="btn am pri" id="nbAdd"><img data-i="star" alt="Add entry">ADD ENTRY</button><button class="btn" id="nbMore" hidden>SHOW MORE</button><button class="btn" id="nbFolder">OPEN FOLDER</button></div>
       <div class="fold pop" id="nbForm" hidden role="dialog" aria-modal="true" aria-labelledby="popH"><div class="popbox">
         <h2 id="popH">NEW ENTRY</h2>
         <div class="types" id="fTypes" role="group" aria-label="Type"><button type="button" data-v="System">SYSTEM</button><button type="button" data-v="Base">BASE</button><button type="button" data-v="Discovery">DISCOVERY</button><button type="button" data-v="Pet">PET</button></div>
@@ -423,7 +430,7 @@ body.calm .kick,body.calm .popbox h2{font-size:13px}
         <div class="fld"><label for="fHex">PORTAL ADDRESS (HEX, OPTIONAL)</label><input class="inp" id="fHex" maxlength="12" placeholder="12 DIGITS"><div class="mini" id="fMini"></div><div class="btns" style="margin-top:6px"><button class="btn" id="fUse">USE DIALER ADDRESS</button></div></div>
         <div class="fld"><label for="fNote">NOTE</label><textarea class="inp" id="fNote" maxlength="500"></textarea></div>
         <div class="fld"><label for="fShot">SCREENSHOT (OPTIONAL)</label><div class="dz" id="shotZone" tabindex="0" role="button" aria-label="Add a picture"><b id="shotB">ADD A PICTURE</b><span id="shotS">Click to choose, drag one here, or paste with Ctrl+V.</span></div><input type="file" id="fShot" accept="image/*" hidden></div>
-        <div class="btns"><button class="btn am" id="fSave">SAVE ENTRY</button><button class="btn" id="fCancel">CANCEL</button></div>
+        <div class="btns"><button class="btn am pri" id="fSave">SAVE ENTRY</button><button class="btn" id="fCancel">CANCEL</button></div>
       </div></div>
       <div class="src" id="fMsg"></div>
       <div class="src" id="nbWhere" style="margin-top:8px"></div>
@@ -455,13 +462,13 @@ body.calm .kick,body.calm .popbox h2{font-size:13px}
       <div class="rule"><div class="t">Dry Sentinel humour</div><div class="sw" id="layK-dry" aria-label="Sentinel humour lines"></div></div>
       <div class="rule"><div class="t">Time of day lines</div><div class="sw" id="layK-time" aria-label="Time of day lines"></div></div>
       <div class="fld"><label for="laySleep">FALL ASLEEP WHEN I AM AWAY</label><select class="inp" id="laySleep"><option value="15">After 15 min</option><option value="30">After 30 min</option><option value="60">After 1 hour</option><option value="0">Never</option></select></div>
-      <div class="fld"><label for="layCity">WEATHER PLACE</label><div class="btns" style="margin-top:0"><input class="inp" id="layCity" placeholder="City, postcode or country" style="text-transform:none;flex:1"><button class="btn" id="layCitySet">SET</button></div><div class="src" id="layCityMsg">Used only for weather alerts. Stays on this computer.</div></div>
-      <div class="fld"><label>REMINDERS</label><div id="layRem"></div><input class="inp" id="layRemText" maxlength="120" placeholder="Remind me to..." style="text-transform:none;margin-top:6px"><div class="btns"><input type="time" class="inp" id="layRemTime" value="20:00" style="width:auto"><select class="inp" id="layRemRep" style="width:auto"><option value="once">Once</option><option value="daily">Every day</option><option value="d1">Every Monday</option><option value="d2">Every Tuesday</option><option value="d3">Every Wednesday</option><option value="d4">Every Thursday</option><option value="d5">Every Friday</option><option value="d6">Every Saturday</option><option value="d0">Every Sunday</option></select><button class="btn" id="layRemAdd">ADD</button></div></div>
+      <div class="fld"><label for="layCity">WEATHER PLACE</label><div class="btns" style="margin-top:0"><input class="inp" id="layCity" placeholder="City, postcode or country" style="text-transform:none;flex:1"><button class="btn pri" id="layCitySet">SET</button></div><div class="src" id="layCityMsg">Used only for weather alerts. Stays on this computer.</div></div>
+      <div class="fld"><label>REMINDERS</label><div id="layRem"></div><input class="inp" id="layRemText" maxlength="120" placeholder="Remind me to..." style="text-transform:none;margin-top:6px"><div class="btns"><input type="time" class="inp" id="layRemTime" value="20:00" style="width:auto"><select class="inp" id="layRemRep" style="width:auto"><option value="once">Once</option><option value="daily">Every day</option><option value="d1">Every Monday</option><option value="d2">Every Tuesday</option><option value="d3">Every Wednesday</option><option value="d4">Every Thursday</option><option value="d5">Every Friday</option><option value="d6">Every Saturday</option><option value="d0">Every Sunday</option></select><button class="btn pri" id="layRemAdd">ADD</button></div></div>
       <div class="btns"><button class="btn" id="laySay">SAY SOMETHING</button><button class="btn am" id="laySetup">SETUP AGAIN</button></div>
     </div>
     <div class="panel" data-fold data-sum="">
       <div class="kick al">RECENT ALERTS</div>
-      <div class="log" id="log"><div class="sub">Nothing yet.</div></div>
+      <div class="log" id="log"><div class="sub">All quiet. I would tell you if it were not.</div></div>
     </div>
     <div class="panel">
       <button class="collhead" id="dfHead" aria-expanded="false" aria-controls="dfBody"><span class="kick al">DESKTOP FEATURES</span><span class="sum" id="dfSum">0 / 6 ON</span><span class="chev"></span></button>
@@ -1102,7 +1109,7 @@ function renderDial(){
 $('#bMap').addEventListener('click',()=>{if(addr.length===12)ring.classList.add('halt');});
 function recList(){return LS.get('nmsc_recent',[]).map(x=>typeof x==='string'?{h:x,g:LS.get('nmsc_gal',0)}:x);}
 function renderRecent(){const r=recList(),w=$('#recent');w.innerHTML='';$('#recCnt').textContent=r.length;
- if(!r.length){w.innerHTML='<div class="src">Nothing yet. Addresses you dial appear here.</div>';return;}
+ if(!r.length){w.innerHTML='<div class="src">No addresses yet, '+eN()+'. Dial one and I will keep it here.</div>';return;}
  r.forEach(x=>{const b=document.createElement('button');b.type='button';b.className='rrow';const gl=document.createElement('span');gl.className='rg';x.h.split('').forEach(c=>{const im=new Image();im.src=A.g[c];im.alt='Glyph '+c;gl.appendChild(im);});
   const t=document.createElement('span');t.className='rt';t.textContent=x.h+' · '+(GN[x.g]||'Euclid');b.appendChild(gl);b.appendChild(t);
   b.onclick=()=>{$('#gal').value=x.g;LS.set('nmsc_gal',x.g);setAddr(x.h);};w.appendChild(b);});}
@@ -1226,6 +1233,7 @@ function sentBubble(title,body,stick){try{window.__qClose&&window.__qClose(true)
  let n=0,r=-8,ph=0;const stp=(bd>1&&bd<8)?Math.max(28,Math.min(90,Math.round(bd*850/(g.length+msg.length+8)))):56;
  const draw=()=>{tx.innerHTML='';if(r>0){const s=document.createElement('span');s.className='tr3';s.textContent=msg.slice(0,r);tx.append(s);}tx.append(document.createTextNode(ph===0?g.slice(0,n):gibLike(msg.slice(Math.max(r,0)))));};
  typT=setInterval(()=>{if(ph===0){n++;draw();if(n>=g.length){ph=1;}}else{r+=1;if(r>=msg.length){clearInterval(typT);tx.textContent=msg;tx.className='tr2';if(!window.__stick)bubT=setTimeout(hide,12000);return;}draw();}},stp);}
+const eN=()=>{try{return String(LAY.nm()).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}catch(e){return 'Traveller';}};
 async function notify(title,body,key,stick){
  if(key){const sent=LS.get('nmsc_sent',{});if(sent[key])return;sent[key]=Date.now();LS.set('nmsc_sent',sent);}
  logArr.unshift({t:Date.now(),m:title+': '+body});renderLog();
@@ -1233,7 +1241,7 @@ async function notify(title,body,key,stick){
  if(document.body.classList.contains('comp')){if(window.fxAlert)window.fxAlert(()=>sentBubble(title,body,stick));else sentBubble(title,body,stick);return;}
  try{if(desktop?.notification)await desktop.notification.show({body:(title+'. '+body).slice(0,300)});}catch(e){}
 }
-function renderLog(){const w=$('#log');w.innerHTML='';if(!logArr.length){w.innerHTML='<div class="sub">Nothing yet.</div>';return;}logArr.slice(0,12).forEach(x=>{const d=document.createElement('div');const t=document.createElement('time');t.textContent=fmtUK(x.t,{hour:'2-digit',minute:'2-digit'});d.append(t,document.createTextNode(x.m));w.appendChild(d);});}
+function renderLog(){const w=$('#log');w.innerHTML='';if(!logArr.length){w.innerHTML='<div class="sub">All quiet, '+eN()+'. I would tell you if it were not.</div>';return;}logArr.slice(0,12).forEach(x=>{const d=document.createElement('div');const t=document.createElement('time');t.textContent=fmtUK(x.t,{hour:'2-digit',minute:'2-digit'});d.append(t,document.createTextNode(x.m));w.appendChild(d);});}
 function checks(){
  const l=data.live;if(!l)return;const left=l.end-nowMs();
  const sig=l.num+'-'+(l.redux?'r':'o'),prev=LS.get('nmsc_last',null);
@@ -1338,7 +1346,7 @@ async function tick(){remCheck();if(!comp()||LS.get('nmsc_mute',false))return;
 /* settings panel */
 const FREQ=[[0.5,'30 SEC'],[1,'1 MIN'],[2,'OFTEN · 2 MIN'],[5,'NORMAL · 5 MIN'],[15,'RARE · 15 MIN'],['r','RANDOM · 30 SEC TO 15 MIN']];
 function sw(el,get,set){el.setAttribute('role','switch');el.tabIndex=0;const dr=()=>el.setAttribute('aria-checked',!!get());dr();const t=()=>{set(!get());save();dr();};el.onclick=t;el.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();t();}};}
-function renderRem(){const w=$('#layRem');if(!w)return;w.innerHTML='';if(!S.rem.length){w.innerHTML='<div class="sub">No reminders.</div>';return;}S.rem.forEach(r=>{const d=document.createElement('div');d.className='rule';const t=document.createElement('div');t.className='t';t.textContent=r.text;const s=document.createElement('small');s.textContent=r.time+' · '+(r.rep==='once'?'Once':r.rep==='daily'?'Every day':'Every '+['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][+(r.rep==='wed'?3:r.rep[1])]);t.appendChild(s);const x=document.createElement('button');x.className='btn am';x.textContent='X';x.setAttribute('aria-label','Delete reminder');x.onclick=()=>{S.rem=S.rem.filter(y=>y.id!==r.id);save();renderRem();};d.append(t,x);w.appendChild(d);});}
+function renderRem(){const w=$('#layRem');if(!w)return;w.innerHTML='';if(!S.rem.length){w.innerHTML='<div class="sub">No reminders set. I will not nag you. Yet.</div>';return;}S.rem.forEach(r=>{const d=document.createElement('div');d.className='rule';const t=document.createElement('div');t.className='t';t.textContent=r.text;const s=document.createElement('small');s.textContent=r.time+' · '+(r.rep==='once'?'Once':r.rep==='daily'?'Every day':'Every '+['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][+(r.rep==='wed'?3:r.rep[1])]);t.appendChild(s);const x=document.createElement('button');x.className='btn am';x.textContent='X';x.setAttribute('aria-label','Delete reminder');x.onclick=()=>{S.rem=S.rem.filter(y=>y.id!==r.id);save();renderRem();};d.append(t,x);w.appendChild(d);});}
 function cityMsg(t){const e=$('#layCityMsg');if(e)e.textContent=t;}
 async function setCity(q){q=(q||'').trim();if(!q)return false;cityMsg('Looking up...');try{const g=await geocode(q);if(!g){cityMsg('Not found. Try a city, a postcode or add the country.');return false;}S.place=g;save();cityMsg('Place: '+g.name+'. Stays on this computer. Sent only to OpenStreetMap (to find it) and Open-Meteo (the forecast).');wxTick();return true;}catch(e){cityMsg('Could not reach the weather provider. Try again later.');return false;}}
 function sumUpdate(){const e=$('#layPanelSum');if(e)e.textContent=S.on?(S.freq==='r'?'RANDOM':S.freq<1?'EVERY 30 SEC':'EVERY '+S.freq+' MIN'):'OFF';}
@@ -1360,15 +1368,15 @@ function wiz(step){if(!W){W=document.createElement('div');W.id='layWiz';document
  const card=h=>{W.innerHTML='<div class="panel"><div class="kick al">LAYLAPS</div>'+h+'</div>';};
  const q=s=>W.querySelector(s);
  if(step==='start'){card('<div class="src">Greetings, Traveller. I am Laylaps. Shall we set me up? It takes a minute and everything stays on this computer.</div><div class="btns"><button class="btn" id="w1">SET UP</button><button class="btn am" id="w0">LATER</button></div>');q('#w1').onclick=()=>wiz(0);q('#w0').onclick=wend;}
- if(step===0){card('<div class="src">Traveller, what should I call you?</div><input class="inp" id="wn" maxlength="20" placeholder="Leave blank for Traveller" style="text-transform:none"><div class="btns"><button class="btn" id="wx">NEXT</button><button class="btn am" id="ws">SKIP</button></div>');q('#wn').value=S.name||'';q('#wx').onclick=()=>{S.name=q('#wn').value.trim();save();wiz(1);};q('#ws').onclick=()=>wiz(1);}
- if(step===1){card('<div class="src">How often shall I speak while you work, '+nm()+'?</div><div class="btns" id="wf"></div><div class="btns"><button class="btn" id="wx">NEXT</button></div>');const f=q('#wf');FREQ.forEach(([m,l])=>{const b=document.createElement('button');b.className='btn'+(S.freq===m?' am':'');b.textContent=l;b.onclick=()=>{S.freq=m;save();[...f.children].forEach(x=>x.classList.toggle('am',x===b));};f.appendChild(b);});q('#wx').onclick=()=>wiz(2);}
- if(step===2){card('<div class="src">Which alerts shall I raise, '+nm()+'?</div><label class="rule"><div class="t">Expeditions and update day</div><input type="checkbox" id="wa" checked></label><label class="rule"><div class="t">Weather alerts<small>Needs your place</small></div><input type="checkbox" id="ww"></label><div class="btns"><button class="btn" id="wx">NEXT</button></div>');
+ if(step===0){card('<div class="src">Traveller, what should I call you?</div><input class="inp" id="wn" maxlength="20" placeholder="Leave blank for Traveller" style="text-transform:none"><div class="btns"><button class="btn pri" id="wx">NEXT</button><button class="btn am" id="ws">SKIP</button></div>');q('#wn').value=S.name||'';q('#wx').onclick=()=>{S.name=q('#wn').value.trim();save();wiz(1);};q('#ws').onclick=()=>wiz(1);}
+ if(step===1){card('<div class="src">How often shall I speak while you work, '+nm()+'?</div><div class="btns" id="wf"></div><div class="btns"><button class="btn pri" id="wx">NEXT</button></div>');const f=q('#wf');FREQ.forEach(([m,l])=>{const b=document.createElement('button');b.className='btn'+(S.freq===m?' am':'');b.textContent=l;b.onclick=()=>{S.freq=m;save();[...f.children].forEach(x=>x.classList.toggle('am',x===b));};f.appendChild(b);});q('#wx').onclick=()=>wiz(2);}
+ if(step===2){card('<div class="src">Which alerts shall I raise, '+nm()+'?</div><label class="rule"><div class="t">Expeditions and update day</div><input type="checkbox" id="wa" checked></label><label class="rule"><div class="t">Weather alerts<small>Needs your place</small></div><input type="checkbox" id="ww"></label><div class="btns"><button class="btn pri" id="wx">NEXT</button></div>');
   q('#wx').onclick=()=>{const a=q('#wa').checked,w=q('#ww').checked;['newExp','end24','end1','wed'].forEach(k=>prefs[k]=a);['rain','severe','temp'].forEach(k=>prefs[k]=w);LS.set('nmsc_rules',prefs);renderRules();wiz(w?3:4);};}
- if(step===3){card('<div class="src">Where are you, '+nm()+'? A city, a postcode or a country. Only for the weather.</div><input class="inp" id="wc" placeholder="City, postcode or country" style="text-transform:none"><div class="src" id="wm">Stays on this computer. Sent only to OpenStreetMap (to find it) and Open-Meteo (the forecast).</div><div class="btns"><button class="btn" id="wx">FINISH</button><button class="btn am" id="ws">SKIP</button></div>');
+ if(step===3){card('<div class="src">Where are you, '+nm()+'? A city, a postcode or a country. Only for the weather.</div><input class="inp" id="wc" placeholder="City, postcode or country" style="text-transform:none"><div class="src" id="wm">Stays on this computer. Sent only to OpenStreetMap (to find it) and Open-Meteo (the forecast).</div><div class="btns"><button class="btn pri" id="wx">FINISH</button><button class="btn am" id="ws">SKIP</button></div>');
   q('#wx').onclick=async()=>{const v=q('#wc').value.trim();if(!v){wiz(4);return;}q('#wm').textContent='Looking up...';const g=await geocode(v).catch(()=>null);if(!g){q('#wm').textContent='Not found. Try a city, a postcode or add the country, or Skip.';return;}S.place=g;save();wxTick();wiz(4);};q('#ws').onclick=()=>wiz(4);}
- if(step===4){card('<div class="src">All set, '+nm()+'. I shall keep watch. You can change anything under Alerts, LAYLAPS SETUP.</div><div class="btns"><button class="btn" id="wx">DONE</button></div>');q('#wx').onclick=wend;}}
+ if(step===4){card('<div class="src">All set, '+nm()+'. I shall keep watch. You can change anything under Alerts, LAYLAPS SETUP.</div><div class="src" style="margin-top:8px">Tip: click LAYLAPS at the top to shrink me into a floating sentinel. Tap me, then choose Full window, to bring the app back.</div><div class="btns"><button class="btn pri" id="wx">DONE</button></div>');q('#wx').onclick=wend;}}
 /* what's new after an update */
-const NEWS=["Laylaps has new moves. Tap him for a beam and a quick menu (right-click still opens the full menu). Tap him three times quickly to tickle him, or throw him and watch him bounce off the screen edges.","He stretches when he wakes, scans before an alert, and bounces when one arrives. His glow changes with his mood.","New Laylaps lines: dry Sentinel humour and time of day greetings (both can be switched off under Alerts), and expedition reminders that get more insistent as the end gets close.","He now remembers what you did last: dial a portal or add a Catalogue entry and he may mention it later.","The Dialer can now read the 12 glyphs from a screenshot: choose, drag or paste (Ctrl+V). Catalogue pictures work the same way.","The alien text now stays in English longer so you can read it.","Add entry in the Catalogue now opens a pop-up with type buttons (System, Base, Discovery, Pet), so adding a pet is one tap.","New Appearance switches under Alerts: turn the alien text effect off, or choose the calm look.","Laylaps now chats while he waits: expedition news, update day, lore and tips.","He has a name for you. Set it under Alerts, Laylaps.","Laylaps falls asleep when you are away and wakes with a dream.","Laylaps now wanders around your whole screen, and across all your monitors. Switch it off in his right-click menu (Wander around the screen).","Catalogue buttons tidied into one even row."];
+const NEWS=["Tidier look: clearer main buttons, more breathing room in Atlas and Alerts, Sentinel lines where lists are empty, and a Full window item in his quick menu.","Laylaps has new moves. Tap him for a beam and a quick menu (right-click still opens the full menu). Tap him three times quickly to tickle him, or throw him and watch him bounce off the screen edges.","He stretches when he wakes, scans before an alert, and bounces when one arrives. His glow changes with his mood.","New Laylaps lines: dry Sentinel humour and time of day greetings (both can be switched off under Alerts), and expedition reminders that get more insistent as the end gets close.","He now remembers what you did last: dial a portal or add a Catalogue entry and he may mention it later.","The Dialer can now read the 12 glyphs from a screenshot: choose, drag or paste (Ctrl+V). Catalogue pictures work the same way.","The alien text now stays in English longer so you can read it.","Add entry in the Catalogue now opens a pop-up with type buttons (System, Base, Discovery, Pet), so adding a pet is one tap.","New Appearance switches under Alerts: turn the alien text effect off, or choose the calm look.","Laylaps now chats while he waits: expedition news, update day, lore and tips.","He has a name for you. Set it under Alerts, Laylaps.","Laylaps falls asleep when you are away and wakes with a dream.","Laylaps now wanders around your whole screen, and across all your monitors. Switch it off in his right-click menu (Wander around the screen).","Catalogue buttons tidied into one even row."];
 function whatsNew(ver){if(!ver)return;const seen=LS.get('nmsc_seenver',null);LS.set('nmsc_seenver',ver);if(!seen||seen===ver)return;
  const w=document.createElement('div');w.id='layWiz';const p=document.createElement('div');p.className='panel';p.innerHTML='<div class="kick al">UPDATED TO v'+ver.replace(/[^0-9.]/g,'')+'</div><div class="src">What is new:</div>';
  const ul=document.createElement('ul');ul.style.cssText='margin:8px 0 0 18px;padding:0;font-size:14px;line-height:1.4';NEWS.forEach(t=>{const li=document.createElement('li');li.textContent=t;ul.appendChild(li);});p.appendChild(ul);
@@ -1502,7 +1510,7 @@ function renderNotes(){
  const q=$('#nbQ').value.toLowerCase(),f=$('#nbF').value;
  const list=notes.filter(n=>(!f||n.type===f)&&(!q||(n.name+' '+n.note+' '+n.hex).toLowerCase().includes(q)));
  $('#nbCount').textContent=notes.length;$('#nbList').innerHTML='';
- if(!list.length){const d=document.createElement('div');if(notes.length){d.className='sub';d.style.padding='10px 0';d.textContent='No entries match.';}else{d.className='emp';d.innerHTML='<i></i><i></i><i></i><i></i><div class="ei"></div><b>NO DISCOVERIES YET</b><span>Add a system, base, creature or pet. Its picture appears in this window. Add one by choosing a file, dragging it in, or pasting with Ctrl+V.</span>';d.querySelector('.ei').style.backgroundImage='url('+A.i.camera+')';}$('#nbList').appendChild(d);}
+ if(!list.length){const d=document.createElement('div');if(notes.length){d.className='sub';d.style.padding='10px 0';d.textContent='No entries match.';}else{d.className='emp';d.innerHTML='<i></i><i></i><i></i><i></i><div class="ei"></div><b>NO DISCOVERIES YET</b><span>The galaxy will not log itself, '+eN()+'. Add a system, base, creature or pet: choose a file, drag one in or paste with Ctrl+V.</span>';d.querySelector('.ei').style.backgroundImage='url('+A.i.camera+')';}$('#nbList').appendChild(d);}
  list.slice(0,nbShown).forEach(n=>{
   const e=document.createElement('div');e.className='entry';
   if(n.thumb){const im=new Image();im.className='th';im.src=n.thumb;im.alt='Screenshot of '+n.name;e.appendChild(im);}else{const d=document.createElement('div');d.className='th none';d.textContent='NO SHOT';e.appendChild(d);}
@@ -1615,7 +1623,7 @@ renderRules();renderRecent();renderDial();renderExp();renderLog();LAY.init();
    const applySize=async z=>{csz=z;localStorage.setItem('nmsc_csize',z);document.documentElement.style.setProperty('--cs',CS[z].i+'px');grown=false;try{await desktop.window.place({width:CS[z].w,height:CS[z].h});}catch(e){}if(window.compSet)window.compSet(null);};
    document.documentElement.style.setProperty('--cs',CS[csz].i+'px');
    let grown=false,belowM=false,grownBH=0;
-   window.compGrow=async on=>{const bh=on?Math.min(190,(window.__bubH||150))+10:0;if(on===grown&&(!on||Math.abs(bh-grownBH)<6))return;let b;try{b=await desktop.window.getBounds();}catch(e){return;}
+   window.compGrow=async on=>{const bh=on?Math.min(Math.max(190,window.__bubMax||0),(window.__bubH||150))+10:0;if(on===grown&&(!on||Math.abs(bh-grownBH)<6))return;let b;try{b=await desktop.window.getBounds();}catch(e){return;}
     const z=CS[csz],nw=on?Math.max(z.w,BW):z.w,nh=on?z.h+bh:z.h;
     if(on&&!grown)belowM=(b.y-(nh-b.height))<(window.screen.availTop||0);const al=window.screen.availLeft||0;let nx=Math.round(b.x+(b.width-nw)/2);nx=Math.max(al,Math.min(nx,al+window.screen.availWidth-nw));const nb={x:nx,y:belowM?b.y:b.y-(nh-b.height),width:nw,height:nh};document.body.classList.toggle('bubbelow',on&&belowM);try{await desktop.window.setBounds(nb);grown=on;grownBH=bh;if(window.compSet)window.compSet(nb);}catch(e){}};
    window.__openView=openView;
@@ -1675,13 +1683,14 @@ renderRules();renderRecent();renderDial();renderExp();renderLog();LAY.init();
     ['Laylaps sounds · '+(SND.on()?'on':'off'),()=>{LS.set('nmsc_lsound',!SND.on());if(SND.on())startSnd();else stopSnd();}],
     ['Put me to sleep',()=>LAY.sleepNow()],
     ['Size · '+({s:'small',m:'medium',l:'large'}[csz]),()=>applySize(csz==='s'?'m':csz==='m'?'l':'s')],
+    ['Full window',()=>setMode('full')],
     ['More options',()=>menu()]];
-   function qClose(quiet){clearTimeout(qT);if(!qOpen)return;qOpen=false;qm.classList.remove('lxopen');fxEl.classList.remove('lxcharged');qm.hidden=true;if(!quiet&&window.compGrow&&$('#bub').hidden)window.compGrow(false);}
+   function qClose(quiet){clearTimeout(qT);if(!qOpen)return;qOpen=false;window.__bubMax=0;qm.classList.remove('lxopen');fxEl.classList.remove('lxcharged');qm.hidden=true;if(!quiet&&window.compGrow&&$('#bub').hidden)window.compGrow(false);}
    window.__qClose=qClose;
    async function qOpenFn(){const box=qm.querySelector('.qbox');[...qm.querySelectorAll('button')].forEach(b=>b.remove());
     qItems().forEach(([t,f])=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.textContent=t;b.onclick=ev=>{ev.stopPropagation();qClose();setTimeout(f,350);};box.appendChild(b);});
     const bb=$('#bub');if(!bb.hidden){clearInterval(typT);clearTimeout(bubT);bb.hidden=true;window.__stick=false;}
-    window.__bubH=qItems().length*34+4;qOpen=true;if(window.compGrow)await window.compGrow(true);if(!qOpen)return;
+    qm.hidden=false;qm.style.visibility='hidden';const mh=box.offsetHeight||qItems().length*38;qm.hidden=true;qm.style.visibility='';window.__bubH=mh+4;window.__bubMax=mh+4;qOpen=true;if(window.compGrow)await window.compGrow(true);if(!qOpen)return;
     qm.hidden=false;qm.classList.remove('lxopen');void qm.offsetWidth;qm.classList.add('lxopen');cls(sw,'lxcharge',1500);fxEl.classList.add('lxcharged');setTimeout(()=>fxEl.classList.remove('lxcharged'),1300);
     clearTimeout(qT);qT=setTimeout(()=>qClose(),15000);}
    function quick(){const n=Date.now();clicks=clicks.filter(t=>n-t<1600);clicks.push(n);
@@ -1710,6 +1719,7 @@ renderRules();renderRecent();renderDial();renderExp();renderLog();LAY.init();
      if(Math.abs(vx)>.25)sw.classList.toggle('r',vx>0);if(hit&&Math.hypot(vx,vy)>.25)cls(fxEl,'lxsquash',340);}
     flying=false;face(b.x+b.width/2);
     if(flings.length>=3){flings=[];setTimeout(dizzy,300);}}
+   if(!LS.get('nmsc_modehint',false)){LS.set('nmsc_modehint',true);setTimeout(()=>{try{if(LAY.setupDone()&&!LAY.asleep())sentBubble('','This is Laylaps mode, '+LAY.nm()+'. Tap me for the menu. Choose Full window to bring the whole app back.');}catch(e){}},6000);}
    window.__fx={fling:flingFrom,quick,tickle,dizzy,qOpen:()=>qOpen};
 }
   else{
