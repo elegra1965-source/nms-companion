@@ -31,19 +31,20 @@ app.on('will-quit',()=>globalShortcut.unregisterAll());
 const mkMenu=items=>Menu.buildFromTemplate((items||[]).map(i=>{const o={...i};if(i.id){o.click=()=>send('menu-click',i.id);}if(i.type==='radio'||i.type==='checkbox'){o.checked=!!i.checked;}delete o.id;return o;}));
 ipcMain.handle('win-set',async(_e,o)=>{const b=win.getBounds();const n={...opts,...o};
   const flagsChanged=['frame','transparent','alwaysOnTop','resizable','hasShadow'].some(k=>!!n[k]!==!!opts[k]&&!(k==='resizable'&&n[k]===undefined)&&!(k==='hasShadow'&&n[k]===undefined));
-  if(flagsChanged){create(n,{x:b.x,y:b.y});return true;}
+  if(flagsChanged){const dw=screen.getDisplayMatching(b).workArea,nw=n.width||b.width,nh=n.height||b.height;const ctr=!n.alwaysOnTop&&!n.transparent;create(n,ctr?{x:Math.round(dw.x+(dw.width-nw)/2),y:Math.round(dw.y+(dw.height-nh)/2)}:{x:b.x,y:b.y});return true;}
   opts=n;win.setMinimumSize(n.minWidth||100,n.minHeight||100);if(n.width&&n.height)win.setSize(n.width,n.height);return true;});
 ipcMain.handle('win-place',async(_e,o)=>{const b=win.getBounds();const w=o.width||b.width,h=o.height||b.height;win.setMinimumSize(Math.min(w,100),Math.min(h,100));win.setBounds({x:b.x,y:b.y,width:w,height:h});return true;});
 ipcMain.handle('win-get',async()=>win.getBounds());
 ipcMain.handle('win-areas',async()=>screen.getAllDisplays().map(d=>d.workArea));
 ipcMain.handle('win-setb',async(_e,b)=>{win.setBounds(b);return true;});
 ipcMain.handle('sys-idle',async()=>require('electron').powerMonitor.getSystemIdleTime());
+const centerWin=()=>{try{if(!win||win.isDestroyed()||win.isVisible())return;const b=win.getBounds();const d=screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;win.setBounds({x:Math.round(d.x+(d.width-b.width)/2),y:Math.round(d.y+(d.height-b.height)/2),width:b.width,height:b.height});}catch(_){}};
 ipcMain.handle('win-hide',async()=>{win.hide();return true;});
-ipcMain.handle('win-show',async()=>{win.show();win.focus();return true;});
+ipcMain.handle('win-show',async()=>{if(!win.isVisible())centerWin();win.show();win.focus();return true;});
 ipcMain.handle('menu-popup',async(_e,items)=>{mkMenu(items).popup({window:win});return true;});
 ipcMain.handle('tray-set',async(_e,o)=>{
   const img=nativeImage.createFromPath(path.join(__dirname,'build','tray.png'));
-  if(!tray){tray=new Tray(img);tray.on('click',()=>{if(win){win.show();win.focus();}});}else tray.setImage(img);
+  if(!tray){tray=new Tray(img);tray.on('click',()=>{if(win){centerWin();win.show();win.focus();}});}else tray.setImage(img);
   tray.setToolTip((o.toolTip||'NMS Companion')+(o.title?'  ·  '+o.title:''));tray.setContextMenu(mkMenu(o.menu));return true;});
 ipcMain.handle('gs-register',async(_e,acc)=>{try{globalShortcut.unregister(acc);return globalShortcut.register(acc,()=>send('gs',acc));}catch(e){return false;}});
 ipcMain.handle('notify',async(_e,o)=>{try{new Notification({title:o.title||'NMS Companion',body:o.body||'',silent:false}).show();}catch(e){}return true;});
