@@ -4,12 +4,17 @@ app.setAppUserModelId('app.nomansskyhub.companion');
 if(!app.requestSingleInstanceLock()){app.quit();}
 let win=null,tray=null,opts={width:460,height:760,minWidth:380,minHeight:560,frame:true,alwaysOnTop:false,transparent:false,resizable:true,hasShadow:true};
 const send=(c,d)=>{if(win&&!win.isDestroyed())win.webContents.send(c,d);};
+const fitB=(b,o)=>{try{const d=screen.getDisplayMatching(b).workArea;let{x,y,width,height}=b;const ov=o&&o.transparent&&o.frame===false;
+  if(ov){x=Math.max(Math.round(d.x-width/2),Math.min(x,Math.round(d.x+d.width-width/2)));y=Math.max(Math.round(d.y-height/2),Math.min(y,Math.round(d.y+d.height-height/2)));}
+  else{width=Math.min(width,d.width);height=Math.min(height,d.height);x=Math.max(d.x,Math.min(x,d.x+d.width-width));y=Math.max(d.y,Math.min(y,d.y+d.height-height));}
+  return{x,y,width,height};}catch(_){return b;}};
+const refit=()=>{try{if(win&&!win.isDestroyed()&&win.isVisible())win.setBounds(fitB(win.getBounds(),opts));}catch(_){}};
 const home=p=>{if(typeof p!=='string')return p;if(p.startsWith('~/Documents'))return path.join(app.getPath('documents'),p.slice(11));if(p.startsWith('~'))return path.join(os.homedir(),p.slice(1));return p;};
 function create(o,bounds){
   const old=win;
   const w=new BrowserWindow({width:o.width,height:o.height,minWidth:o.minWidth,minHeight:o.minHeight,frame:o.frame,alwaysOnTop:!!o.alwaysOnTop,transparent:!!o.transparent,resizable:o.resizable!==false,hasShadow:o.hasShadow!==false,
     backgroundColor:o.transparent?'#00000000':'#05090f',autoHideMenuBar:true,icon:path.join(__dirname,'build','icon.png'),show:false,
-    ...(bounds?{x:bounds.x,y:bounds.y}:{}),
+    ...(bounds?(()=>{const f=fitB({x:bounds.x,y:bounds.y,width:o.width,height:o.height},o);return{x:f.x,y:f.y};})():{}),
     webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,autoplayPolicy:'no-user-gesture-required'}});
   if(o.alwaysOnTop)w.setAlwaysOnTop(true,'screen-saver');
   w.setMenuBarVisibility(false);
@@ -21,9 +26,9 @@ function create(o,bounds){
   w.webContents.on('will-navigate',(e,url)=>{if(!url.startsWith('file:')){e.preventDefault();if(/^https:/.test(url))shell.openExternal(url);}});
   win=w;opts=o;
 }
-app.on('second-instance',()=>{if(win&&!win.isDestroyed()){win.show();win.focus();}else if(app.isReady()){create(opts);}});
+app.on('second-instance',()=>{if(win&&!win.isDestroyed()){centerWin();win.show();win.focus();}else if(app.isReady()){create(opts);}});
 app.on('before-quit',()=>{app.quitting=true;});
-app.whenReady().then(()=>{create(opts);});
+app.whenReady().then(()=>{create(opts);['display-removed','display-metrics-changed','display-added'].forEach(e=>screen.on(e,()=>setTimeout(refit,400)));});
 app.on('window-all-closed',()=>{});
 app.on('will-quit',()=>globalShortcut.unregisterAll());
 
@@ -31,12 +36,12 @@ app.on('will-quit',()=>globalShortcut.unregisterAll());
 const mkMenu=items=>Menu.buildFromTemplate((items||[]).map(i=>{const o={...i};if(i.id){o.click=()=>send('menu-click',i.id);}if(i.type==='radio'||i.type==='checkbox'){o.checked=!!i.checked;}delete o.id;return o;}));
 ipcMain.handle('win-set',async(_e,o)=>{const b=win.getBounds();const n={...opts,...o};
   const flagsChanged=['frame','transparent','alwaysOnTop','resizable','hasShadow'].some(k=>!!n[k]!==!!opts[k]&&!(k==='resizable'&&n[k]===undefined)&&!(k==='hasShadow'&&n[k]===undefined));
-  if(flagsChanged){const dw=screen.getDisplayMatching(b).workArea,nw=n.width||b.width,nh=n.height||b.height;const ctr=!n.alwaysOnTop&&!n.transparent;create(n,ctr?{x:Math.round(dw.x+(dw.width-nw)/2),y:Math.round(dw.y+(dw.height-nh)/2)}:{x:b.x,y:b.y});return true;}
-  opts=n;win.setMinimumSize(n.minWidth||100,n.minHeight||100);if(n.width&&n.height)win.setSize(n.width,n.height);return true;});
-ipcMain.handle('win-place',async(_e,o)=>{const b=win.getBounds();const w=o.width||b.width,h=o.height||b.height;win.setMinimumSize(Math.min(w,100),Math.min(h,100));win.setBounds({x:b.x,y:b.y,width:w,height:h});return true;});
+  if(flagsChanged){const dw=screen.getDisplayMatching(b).workArea,nw=n.width||b.width,nh=n.height||b.height;const ctr=n.frame!==false&&!n.transparent;create(n,ctr?{x:Math.round(dw.x+(dw.width-nw)/2),y:Math.round(dw.y+(dw.height-nh)/2)}:{x:b.x,y:b.y});return true;}
+  opts=n;win.setMinimumSize(n.minWidth||100,n.minHeight||100);if(n.width&&n.height){win.setSize(n.width,n.height);refit();}return true;});
+ipcMain.handle('win-place',async(_e,o)=>{const b=win.getBounds();const w=o.width||b.width,h=o.height||b.height;win.setMinimumSize(Math.min(w,100),Math.min(h,100));win.setBounds(fitB({x:b.x,y:b.y,width:w,height:h},opts));return true;});
 ipcMain.handle('win-get',async()=>win.getBounds());
 ipcMain.handle('win-areas',async()=>screen.getAllDisplays().map(d=>d.workArea));
-ipcMain.handle('win-setb',async(_e,b)=>{win.setBounds(b);return true;});
+ipcMain.handle('win-setb',async(_e,b)=>{win.setBounds(fitB(b,opts));return true;});
 ipcMain.handle('sys-idle',async()=>require('electron').powerMonitor.getSystemIdleTime());
 const centerWin=()=>{try{if(!win||win.isDestroyed()||win.isVisible())return;const b=win.getBounds();const d=screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;win.setBounds({x:Math.round(d.x+(d.width-b.width)/2),y:Math.round(d.y+(d.height-b.height)/2),width:b.width,height:b.height});}catch(_){}};
 ipcMain.handle('win-hide',async()=>{win.hide();return true;});
