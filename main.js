@@ -59,6 +59,7 @@ ipcMain.handle('fs',async(_e,{op,p,data,enc,rec})=>{p=home(p);
   if(op==='append'){fs.mkdirSync(path.dirname(p),{recursive:true});fs.appendFileSync(p,data,'utf8');return true;}
   if(op==='read'){return fs.readFileSync(p,'utf8');}
   throw new Error('bad op');});
+ipcMain.handle('pets-data',async()=>{try{const r=await fetch('https://atlas.nomansskyhub.app/assets/nms-pets.json',{headers:{'user-agent':'nms-companion'}});if(!r.ok)return null;const j=await r.json();return(j&&Array.isArray(j.p)&&Array.isArray(j.t)&&j.g)?j:null;}catch(_){return null;}});
 ipcMain.handle('open-path',async(_e,p)=>{p=home(p);if(!fs.existsSync(p))throw new Error('missing');const r=await shell.openPath(p);if(r)throw new Error(r);return true;});
 const REL='https://github.com/elegra1965-source/nms-companion/releases/latest/download/';
 const dlName=()=>process.platform==='win32'?'NMS-Companion-Setup.exe':process.platform==='darwin'?('NMS-Companion-Mac-'+(process.arch==='arm64'?'arm64':'x64')+'.dmg'):'NMS-Companion-Linux.AppImage';
