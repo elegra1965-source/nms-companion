@@ -14,6 +14,12 @@ Free desktop companion for No Man's Sky. No account, no ads.
 
 Everything is saved on your own computer (Documents/NMS Companion). Use Export/Import backup in the Alerts tab to move to a new computer.
 
+## On your phone?
+
+The app runs on a computer. Open [companion.nomansskyhub.app](https://companion.nomansskyhub.app) on your phone and tap **Send this link to my computer** to get the download link onto your PC, Mac or Linux machine.
+
+<img src="screenshots/site-phone.jpg" width="260" alt="The NMS Companion page on a phone, with the Send this link to my computer button above the Windows, Mac and Linux downloads">
+
 ## Screenshots
 | Expedition | Portal Dialer | Atlas desk |
 |---|---|---|
