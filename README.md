@@ -45,12 +45,6 @@ Tap Laylaps and his eye beam opens a quick menu (right-click still opens the ful
 |---|---|---|
 | ![Laylaps with his eye beam and the quick menu: Set me up, Laylaps sounds, Put me to sleep, Size, More options](screenshots/laylaps-tap-menu.jpg) | ![Laylaps tickled, saying Careful, elegra1965. I am calibrated.](screenshots/laylaps-tickle.jpg) | ![Laylaps dizzy, saying Please stop. My sensors are spinning.](screenshots/laylaps-dizzy.jpg) |
 
-Laylaps in action (filmed on a real desktop):
-
-| Bobbing on the desktop | Alert decoding from the alien font |
-|---|---|
-| ![Laylaps bobbing gently above the desktop](screenshots/laylaps-bobbing.gif) | ![Laylaps speech bubble decoding an expedition alert from the alien font to English](screenshots/laylaps-alert-decode.gif) |
-
 Screen recording of a real session (smaller copies here, full videos on [companion.nomansskyhub.app](https://companion.nomansskyhub.app)):
 
 | Wanders around the screen | Thrown, gets dizzy |
