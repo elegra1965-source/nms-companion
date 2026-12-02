@@ -51,6 +51,16 @@ Laylaps in action (filmed on a real desktop):
 |---|---|
 | ![Laylaps bobbing gently above the desktop](screenshots/laylaps-bobbing.gif) | ![Laylaps speech bubble decoding an expedition alert from the alien font to English](screenshots/laylaps-alert-decode.gif) |
 
+Screen recording of a real session (smaller copies here, full videos on [companion.nomansskyhub.app](https://companion.nomansskyhub.app)):
+
+| Wanders around the screen | Thrown, gets dizzy |
+|---|---|
+| ![Laylaps wandering around the desktop](screenshots/laylaps-wander.webp) | ![Laylaps thrown across the screen, then dizzy](screenshots/laylaps-thrown.webp) |
+
+| Put to sleep, then woken up | An expedition alert decoding |
+|---|---|
+| ![Laylaps going to sleep, then waking up with a greeting](screenshots/laylaps-sleep.webp) | ![An expedition alert popping up and decoding from the alien font](screenshots/laylaps-alert.webp) |
+
 ## Download
 See the Releases page. The app is not code-signed, so Windows may show "unknown publisher" (More info, Run anyway) and macOS may need right-click, Open.
 
@@ -60,7 +70,7 @@ Built by elegra1965. No Man's Sky, its names, pictures and sounds belong to Hell
 The app sends nothing about you anywhere. It only contacts: map.nomansskyhub.app (expedition schedule, read only), nomanssky.com (official news), api.github.com (checks for a newer version and downloads updates), and, only if you add your own key, api.anthropic.com (your Atlas questions). If you turn on Laylaps weather alerts and type a city, that place (city, postcode or country) is sent to nominatim.openstreetmap.org (to find it) and open-meteo.com (the forecast) and nowhere else. Your name, city and reminders are stored only on your computer. No accounts, no analytics, no tracking. Your catalogue, settings and key stay on your computer.
 
 ## Laylaps
-The floating sentinel chats while you wait (expedition news, update day, NMS lore, tips, dry Sentinel humour and time of day greetings, with expedition reminders that get more insistent near the end), remembers what you did last (a portal dialled or a Catalogue entry added) and may mention it later, uses the name you give him, falls asleep when you are away or when you put him to sleep from his menu (and wakes with a dream), speaks every 30 seconds to 15 minutes or at random, keeps reminders on any weekday, opens the Dialer or Atlas with Alt+Shift+P and Alt+Shift+A even from Laylaps mode, shows the update message until you click it, raises weather alerts for your city and keeps reminders. Set up under Alerts, Laylaps (including the Dry Sentinel humour and Time of day lines switches), or click him and choose Set me up. Hello Games usually post updates on Wednesdays at 14:00 UK, so his update day lines say usually, not always. A what's-new card shows once after each update.
+The floating sentinel chats while you wait (expedition news, update day, NMS lore, tips, dry Sentinel humour and time of day greetings, with expedition reminders that get more insistent near the end), remembers what you did last (a portal dialled or a Catalogue entry added) and may mention it later, uses the name you give him, falls asleep when you are away or when you put him to sleep from his menu (and wakes with a dream), speaks every 30 seconds to 15 minutes or at random, keeps reminders on any weekday, opens the Dialer or Atlas with Alt+Shift+P and Alt+Shift+A even from Laylaps mode, shows the update message until you click it, raises weather alerts for your city and keeps reminders. Set up under Alerts, Laylaps (including the Dry Sentinel humour and Time of day lines switches), or click him and choose Set me up. Hello Games usually post updates on Wednesdays at 14:00 UK, so his update day lines say usually, not always. A what's-new card shows once after each update. If a new version is waiting and you have not updated, Laylaps wobbles and pops up a reminder every 30 minutes until you do (not while he is asleep or Alerts are off).
 
 ## Code signing policy
 Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org) (application pending; releases are unsigned until approved).
