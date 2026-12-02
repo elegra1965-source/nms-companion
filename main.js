@@ -68,7 +68,7 @@ const pendRead=()=>{try{const o=JSON.parse(fs.readFileSync(pendF(),'utf8'));retu
 ipcMain.handle('app-update',async()=>{const version=app.getVersion();let blocked=null;const pd=pendRead();
   if(pd&&pd.to){const cmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)?1:-1;}return 0;};
     if(cmp(version,pd.to)>=0){try{fs.unlinkSync(pendF());}catch(_){}}else if(Date.now()-pd.at<14*864e5)blocked=pd.to;}
-  try{const r=await fetch('https://api.github.com/repos/elegra1965-source/nms-companion/releases/latest',{headers:{'user-agent':'nms-companion'}});if(!r.ok)return {version,blocked,error:r.status};const j=await r.json();return {version,blocked,latest:String(j.tag_name||'').replace(/^v/,'')};}catch(e){return {version,blocked,error:1};}});
+  try{const r=await fetch('https://api.github.com/repos/elegra1965-source/nms-companion/releases/latest',{headers:{'user-agent':'nms-companion'}});if(!r.ok)return {version,blocked,error:r.status};const j=await r.json();return {version,blocked,latest:String(j.tag_name||'').replace(/^v/,''),major:((String(j.body||'').match(/^MAJOR:\s*(.+)$/m)||[])[1]||'').trim()};}catch(e){return {version,blocked,error:1};}});
 ipcMain.handle('app-download',async(e)=>{
   const send=t=>{try{e.sender.send('app-upd',t);}catch(_){}};
   if(process.platform==='win32'&&app.isPackaged&&!process.env.PORTABLE_EXECUTABLE_DIR){

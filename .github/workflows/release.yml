@@ -31,11 +31,18 @@ jobs:
       - name: Build Linux
         if: matrix.os == 'ubuntu-latest'
         run: npx electron-builder --linux AppImage --publish never
+      - name: Release notes
+        shell: bash
+        env: { MSG: "${{ github.event.head_commit.message }}" }
+        run: |
+          echo "Free desktop companion for No Man's Sky. Unsigned build: Windows may say unknown publisher (More info, Run anyway); macOS needs right-click, Open." > notes.txt
+          L=$(printf '%s\n' "$MSG" | grep -i -m1 '^major:' || true)
+          if [ -n "$L" ]; then echo "" >> notes.txt; echo "MAJOR:${L#*:}" >> notes.txt; fi
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.VER }}
           name: NMS Companion v${{ env.VER }}
-          body: "Free desktop companion for No Man's Sky. Unsigned build: Windows may say unknown publisher (More info, Run anyway); macOS needs right-click, Open."
+          body_path: notes.txt
           files: |
             dist/*.exe
             dist/*.dmg
