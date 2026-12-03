@@ -44,6 +44,7 @@ ipcMain.handle('win-areas',async()=>screen.getAllDisplays().map(d=>d.workArea));
 ipcMain.handle('win-setb',async(_e,b)=>{win.setBounds(fitB(b,opts));return true;});
 ipcMain.handle('sys-idle',async()=>require('electron').powerMonitor.getSystemIdleTime());
 const centerWin=()=>{try{if(!win||win.isDestroyed()||win.isVisible())return;const b=win.getBounds();const d=screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;win.setBounds({x:Math.round(d.x+(d.width-b.width)/2),y:Math.round(d.y+(d.height-b.height)/2),width:b.width,height:b.height});}catch(_){}};
+ipcMain.handle('app-quit',async()=>{app.quitting=true;try{if(tray)tray.destroy();}catch(_){}app.quit();return true;});
 ipcMain.handle('win-hide',async()=>{win.hide();return true;});
 ipcMain.handle('win-show',async()=>{if(!win.isVisible())centerWin();win.show();win.focus();return true;});
 ipcMain.handle('menu-popup',async(_e,items)=>{mkMenu(items).popup({window:win});return true;});

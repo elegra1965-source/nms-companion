@@ -1415,7 +1415,9 @@ function trayMenu(){return[
  {label:'Portal dialer  (Alt+Shift+P)',click:()=>{tab('dial');desktop.window.show();}},
  {label:'Ask the Atlas  (Alt+Shift+A)',click:()=>openAtlas()},
  {label:'Laylaps setup...',click:()=>{desktop.window.show();LAY.open();}},
- {label:'Refresh expedition',click:()=>load(true)}];}
+ {label:'Refresh expedition',click:()=>load(true)},
+ {type:'separator'},
+ {label:'Quit NMS Companion',click:()=>{try{window.nmscBridge.invoke('app-quit');}catch(e){}}}];}
 async function toggleDialer(){try{if(document.body.classList.contains('comp')&&window.__openView){window.__openView('dial');return;}tab('dial');await desktop.window.show();}catch(e){}
  try{if(!addr.length&&navigator.clipboard&&navigator.clipboard.read){const its=await navigator.clipboard.read();for(const it of its){const t=it.types.find(x=>x.indexOf('image/')===0);if(t){readShot(await it.getType(t));break;}}}}catch(e){}}
 function updateTray(){if(!desktop?.tray||!data.live)return;const left=data.live.end-nowMs();if(left<=0)return;const d=Math.floor(left/864e5),h=Math.floor(left/36e5)%24;
@@ -1669,7 +1671,7 @@ renderRules();renderRecent();renderDial();renderExp();renderLog();LAY.init();
      {label:'Expedition',click:()=>openView('exp')},{label:'Dialer',click:()=>openView('dial')},{label:'Atlas',click:()=>openView('atlas')},{label:'Catalogue',click:()=>openView('note')},{type:'separator'},
      {label:'Size: Small',type:'radio',checked:csz==='s',click:()=>applySize('s')},{label:'Size: Medium',type:'radio',checked:csz==='m',click:()=>applySize('m')},{label:'Size: Large',type:'radio',checked:csz==='l',click:()=>applySize('l')},{type:'separator'},
      {label:'Wander around the screen',type:'checkbox',checked:wanderOn(),click:()=>{LS.set(WN,!wanderOn());}},{label:'Put Laylaps to sleep',click:()=>LAY.sleepNow()},{label:'Laylaps setup...',click:()=>{LS.set('nmsc_openlay',true);setMode('full');}},{label:'Show a test alert',click:()=>{const go=()=>sentBubble('Expedition alert','Aquarius ends in under 24 hours.');if(window.fxAlert)window.fxAlert(go);else go();}},{label:'Laylaps sounds',type:'checkbox',checked:SND.on(),click:()=>{LS.set('nmsc_lsound',!SND.on());if(SND.on())startSnd();else stopSnd();}},{label:'Alerts on',type:'checkbox',checked:!LS.get('nmsc_mute',false),click:()=>LS.set('nmsc_mute',!LS.get('nmsc_mute',false))},{type:'separator'},
-     {label:'Full window',click:()=>setMode('full')},{label:'Hide',click:()=>desktop.window.hide()}]);}catch(e){}};
+     {label:'Full window',click:()=>setMode('full')},{label:'Hide',click:()=>desktop.window.hide()},{label:'Quit NMS Companion',click:()=>{try{window.nmscBridge.invoke('app-quit');}catch(e){}}}]);}catch(e){}};
    // the picture is the drag handle: manual drag so a plain click still opens the menu
    const sw=$('#sw');let dg=null;
    // face the middle of the screen: on the left half look right, on the right half look left
