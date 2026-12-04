@@ -475,11 +475,12 @@ body.calm .kick,body.calm .popbox h2{font-size:13px}
       <div class="log" id="log"><div class="sub">All quiet. I would tell you if it were not.</div></div>
     </div>
     <div class="panel">
-      <button class="collhead" id="dfHead" aria-expanded="false" aria-controls="dfBody"><span class="kick al">DESKTOP FEATURES</span><span class="sum" id="dfSum">0 / 6 ON</span><span class="chev"></span></button>
+      <button class="collhead" id="dfHead" aria-expanded="false" aria-controls="dfBody"><span class="kick al">DESKTOP FEATURES</span><span class="sum" id="dfSum">0 / 7 ON</span><span class="chev"></span></button>
       <div class="dfbody" id="dfBody" hidden>
       <div class="st"><span>Menu bar / tray item</span><b id="stTray" class="warn">OFF</b></div>
       <div class="st"><span>Hotkey Alt+Shift+P</span><b id="stKey" class="warn">OFF</b></div>
       <div class="st"><span>Hotkey Alt+Shift+A (Atlas)</span><b id="stKey2" class="warn">OFF</b></div>
+      <div class="st"><span>Hotkey Alt+Shift+L (Talk to Laylaps)</span><b id="stKey3" class="warn">OFF</b></div>
       <div class="st"><span>Files (log, notebook)</span><b id="stFs" class="warn">OFF</b></div>
       <div class="st"><span>Notifications</span><b id="stNote" class="warn">OFF</b></div>
       <div class="st"><span>Live data (curl)</span><b id="stNet" class="warn">SNAPSHOT</b></div>
@@ -1608,7 +1609,7 @@ $('#fSave').onclick=async()=>{
 
 
 $('#dfHead').onclick=()=>{const o=$('#dfHead').getAttribute('aria-expanded')==='true';$('#dfHead').setAttribute('aria-expanded',!o);$('#dfBody').hidden=o;};
-function dfSummary(){const ids=['stTray','stKey','stKey2','stNote','stFs','stNet'];const on=ids.filter(i=>{const e=$('#'+i);return e&&e.classList.contains('ok');}).length;$('#dfSum').textContent=on+' / 6 ON';}
+function dfSummary(){const ids=['stTray','stKey','stKey2','stKey3','stNote','stFs','stNet'];const on=ids.filter(i=>{const e=$('#'+i);return e&&e.classList.contains('ok');}).length;$('#dfSum').textContent=on+' / 7 ON';}
 setInterval(dfSummary,1500);dfSummary();
 function fitRing(){const w=$('#ringwrap');if(!w)return;if(document.body.classList.contains('mini')){w.style.zoom=Math.max(.5,Math.min(1,(innerWidth-40)/360));}else if(innerWidth>=760){const z=Math.max(.55,Math.min(1,(innerHeight-270)/340));w.style.zoom=z;}else w.style.zoom=1;}
 addEventListener('resize',fitRing);fitRing();

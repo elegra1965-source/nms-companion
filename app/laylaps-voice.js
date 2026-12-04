@@ -207,7 +207,7 @@ async function setAlways(v){
 }
 function always(){return lsGet();}
 window.LAYVOICE={listen:listen,match:match,grammar:GRAM_PTT,setAlways:setAlways,always:always,help:help};
-try{B.on('gs',function(a){if(a==='Alt+Shift+L')listen();});B.invoke('gs-register','Alt+Shift+L');}catch(e){}
+try{B.on('gs',function(a){if(a==='Alt+Shift+L')listen();});Promise.resolve(B.invoke('gs-register','Alt+Shift+L')).then(function(ok){var e=document.getElementById('stKey3');if(ok&&e){e.textContent='ON';e.className='ok';if(window.dfSummary)dfSummary();}}).catch(function(){});}catch(e){}
 /* privacy: the always-on microphone only runs while Laylaps is visible on screen */
 try{B.on('win-vis',function(vis){if(!lsGet())return;if(!vis){if(sess&&sess.always)endSession(sess);}else setTimeout(function(){startAlways(false);},400);});}catch(e){}
 try{new MutationObserver(function(){if(!lsGet())return;if(!comp()&&sess&&sess.always)endSession(sess);}).observe(document.body,{attributes:true,attributeFilter:['class']});}catch(e){}
