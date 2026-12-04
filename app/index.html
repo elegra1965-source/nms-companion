@@ -1382,7 +1382,7 @@ function wiz(step){if(!W){W=document.createElement('div');W.id='layWiz';document
   q('#wx').onclick=async()=>{const v=q('#wc').value.trim();if(!v){wiz(4);return;}q('#wm').textContent='Looking up...';const g=await geocode(v).catch(()=>null);if(!g){q('#wm').textContent='Not found. Try a city, a postcode or add the country, or Skip.';return;}S.place=g;save();wxTick();wiz(4);};q('#ws').onclick=()=>wiz(4);}
  if(step===4){card('<div class="src">All set, '+nm()+'. I shall keep watch. You can change anything under Alerts, LAYLAPS SETUP.</div><div class="src" style="margin-top:8px">Tip: click LAYLAPS at the top to shrink me into a floating sentinel. Tap me, then choose Full window, to bring the app back.</div><div class="btns"><button class="btn pri" id="wx">DONE</button></div>');q('#wx').onclick=wend;}}
 /* what's new after an update */
-const NEWS=[{id:'pets',t:'You can now search rare pets (Xenodex list) in the Catalogue: Find a rare pet. DIAL IT dials the portal, then opens the Galactic Map on the pet\'s planet.'}];
+const NEWS=[{id:'pets',t:'You can now search rare pets (Xenodex list) in the Catalogue: Find a rare pet. DIAL IT dials the portal, then opens the Galactic Map on the pet\'s planet.'},{id:'voice',t:'You can now talk to Laylaps. Press Alt+Shift+L or choose Talk to me in his menu, then say a command such as go to sleep, wake up, what is the expedition or open the dialer. Voice recognition runs on your computer and nothing is recorded or sent anywhere.'}];
 function whatsNew(ver){if(!ver)return;const seen=LS.get('nmsc_seenver',null);LS.set('nmsc_seenver',ver);const ns=LS.get('nmsc_newsseen',null);LS.set('nmsc_newsseen',NEWS.map(x=>x.id));if(!seen||seen===ver)return;const fresh=NEWS.filter(x=>!(ns||[]).includes(x.id));if(!fresh.length)return;
  const w=document.createElement('div');w.id='layWiz';const p=document.createElement('div');p.className='panel';p.innerHTML='<div class="kick al">UPDATED TO v'+ver.replace(/[^0-9.]/g,'')+'</div><div class="src">What is new:</div>';
  const ul=document.createElement('ul');ul.style.cssText='margin:8px 0 0 18px;padding:0;font-size:14px;line-height:1.4';fresh.forEach(x=>{const li=document.createElement('li');li.textContent=x.t;ul.appendChild(li);});p.appendChild(ul);
@@ -1720,7 +1720,8 @@ renderRules();renderRecent();renderDial();renderExp();renderLog();LAY.init();
    const dizzy=()=>{qClose();cls(fxEl,'lxdizzy',2500);sentBubble('','Please stop. My sensors are spinning.');};
    const qItems=()=>[...(window.__nmscUpd?[['Update now (v'+window.__nmscUpd.latest+')',()=>{try{window.nmscBridge.invoke('app-download');}catch(e){}sentBubble('Updating','Downloading the update. The installer opens when it is ready.');}]]:[]),['Set me up',()=>{LS.set('nmsc_openlay',true);setMode('full');}],
     ['Laylaps sounds · '+(SND.on()?'on':'off'),()=>{LS.set('nmsc_lsound',!SND.on());if(SND.on())startSnd();else stopSnd();}],
-    ['Put me to sleep',()=>LAY.sleepNow()],
+    ['Talk to me',()=>{try{LAYVOICE.listen();}catch(e){}}],
+     ['Put me to sleep',()=>LAY.sleepNow()],
     ['Size · '+({s:'small',m:'medium',l:'large'}[csz]),()=>applySize(csz==='s'?'m':csz==='m'?'l':'s')],
     ['Full window',()=>setMode('full')],
     ['More options',()=>menu()]];
