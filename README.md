@@ -78,9 +78,13 @@ The floating sentinel chats while you wait (expedition news, update day, NMS lor
 ## Talk to Laylaps
 Press Alt+Shift+L (or choose Talk to me in his click menu, or Talk to Laylaps in his right-click menu) and speak a short command: go to sleep, wake up, what is the expedition, open the dialer, open the atlas, open the catalogue, tell me a tip, hello, stop listening. Laylaps glows while he listens and shows the words he hears. Voice recognition runs on your computer with a small offline model (Vosk): the microphone is only on while he is listening (about 8 seconds), nothing is recorded, stored or sent anywhere, and it works without internet. Laylaps needs the microphone allowed for the app. Always-listening mode is not available yet.
 
-| Listening | Right-click menu |
-|---|---|
-| ![Laylaps glowing while he listens, showing the words he hears](screenshots/laylaps-voice-listening.jpg) | ![Laylaps right-click menu with Talk to Laylaps](screenshots/laylaps-voice-menu.jpg) |
+| Tap menu | Right-click menu | Listening |
+|---|---|---|
+| ![Laylaps tap menu with Talk to me](screenshots/laylaps-voice-tap-menu.jpg) | ![Laylaps right-click menu with Talk to Laylaps](screenshots/laylaps-voice-menu.jpg) | ![Laylaps glowing while he listens](screenshots/laylaps-voice-listening.jpg) |
+
+| Heard: go to sleep | Hello | Tip |
+|---|---|---|
+| ![Laylaps shows the words he heard](screenshots/laylaps-voice-heard-sleep.jpg) | ![Laylaps answers hello](screenshots/laylaps-voice-hello-reply.jpg) | ![Laylaps answers with a tip](screenshots/laylaps-voice-tip-reply.jpg) |
 
 ## Code signing policy
 Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org) (application pending; releases are unsigned until approved).
