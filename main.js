@@ -45,15 +45,48 @@ ipcMain.handle('win-setb',async(_e,b)=>{win.setBounds(fitB(b,opts));return true;
 ipcMain.handle('sys-idle',async()=>require('electron').powerMonitor.getSystemIdleTime());
 const centerWin=()=>{try{if(!win||win.isDestroyed()||win.isVisible())return;const b=win.getBounds();const d=screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;win.setBounds({x:Math.round(d.x+(d.width-b.width)/2),y:Math.round(d.y+(d.height-b.height)/2),width:b.width,height:b.height});}catch(_){}};
 // ---- Laylaps voice: serve the bundled offline speech model to the page on localhost only ----
-let vSrv=null,vUrl=null;
-ipcMain.handle('voice-model-url',async()=>{try{
-  if(vUrl)return vUrl;
-  const p=path.join(__dirname,'app','model','model.tar.gz');
-  if(!fs.existsSync(p))return null;
-  const size=fs.statSync(p).size;if(size<1e6)return null;
-  vSrv=require('http').createServer((req,res)=>{res.writeHead(200,{'Content-Type':'application/gzip','Content-Length':size,'Access-Control-Allow-Origin':'*','Cache-Control':'no-store'});fs.createReadStream(p).pipe(res);});
-  await new Promise((ok,no)=>{vSrv.once('error',no);vSrv.listen(0,'127.0.0.1',ok);});
-  vUrl='http://127.0.0.1:'+vSrv.address().port+'/model.tar.gz';return vUrl;
+let vSrv=null,vPort=0;const vMap={};
+const VBASE='https://github.com/elegra1965-source/nms-companion/releases/download/voice-models/voice-';
+const VLANGS=['pt-BR','es','de','nl','pl','fr','it'];
+const vFile=l=>path.join(app.getPath('userData'),'voice',l+'.tar.gz');
+const vDl=(url,dest,prog,hops)=>new Promise((ok,no)=>{
+  if((hops||0)>6)return no(new Error('redirects'));
+  const https=require('https');
+  const rq=https.get(url,{headers:{'user-agent':'nms-companion'}},res=>{
+    if(res.statusCode>=300&&res.statusCode<400&&res.headers.location){res.resume();return vDl(new URL(res.headers.location,url).toString(),dest,prog,(hops||0)+1).then(ok,no);}
+    if(res.statusCode!==200){res.resume();return no(new Error('http '+res.statusCode));}
+    const tot=+res.headers['content-length']||0;let got=0,last=-1;
+    fs.mkdirSync(path.dirname(dest),{recursive:true});
+    const part=dest+'.part',out=fs.createWriteStream(part);
+    res.on('data',c=>{got+=c.length;if(tot){const pc=Math.floor(got*100/tot);if(pc!==last&&pc%2===0){last=pc;try{prog(pc);}catch(e){}}}});
+    res.pipe(out);
+    out.on('finish',()=>{try{if(fs.statSync(part).size<1e6){fs.unlinkSync(part);return no(new Error('small'));}fs.renameSync(part,dest);ok();}catch(e){no(e);}});
+    out.on('error',no);res.on('error',no);
+  });
+  rq.setTimeout(30000,()=>rq.destroy(new Error('timeout')));rq.on('error',no);
+});
+ipcMain.handle('voice-model-url',async(_e,lang)=>{try{
+  lang=String(lang||'en');
+  let key='en',file;
+  if(lang==='en'||!VLANGS.includes(lang)){file=path.join(__dirname,'app','model','model.tar.gz');}
+  else{
+    key=lang;file=vFile(lang);
+    if(!fs.existsSync(file)||fs.statSync(file).size<1e6){
+      await vDl(VBASE+lang+'.tar.gz',file,pc=>{try{win.webContents.send('voice-dl',{pct:pc,lang});}catch(e){}});
+    }
+  }
+  if(!fs.existsSync(file))return null;
+  const size=fs.statSync(file).size;if(size<1e6)return null;
+  vMap[key]=file;
+  if(!vSrv){
+    vSrv=require('http').createServer((req,res)=>{
+      const m=/^\/([A-Za-z-]+)\.tar\.gz/.exec(req.url||'');const f=m&&vMap[m[1]];
+      if(!f){res.writeHead(404);return res.end();}
+      res.writeHead(200,{'Content-Type':'application/gzip','Content-Length':fs.statSync(f).size,'Access-Control-Allow-Origin':'*','Cache-Control':'no-store'});fs.createReadStream(f).pipe(res);});
+    await new Promise((ok2,no2)=>{vSrv.once('error',no2);vSrv.listen(0,'127.0.0.1',ok2);});
+    vPort=vSrv.address().port;
+  }
+  return 'http://127.0.0.1:'+vPort+'/'+key+'.tar.gz';
 }catch(e){return null;}});
 ipcMain.handle('voice-mic',async()=>{try{if(process.platform==='darwin'&&systemPreferences.askForMediaAccess)return await systemPreferences.askForMediaAccess('microphone');}catch(e){}return true;});
 ipcMain.handle('app-quit',async()=>{app.quitting=true;try{if(tray)tray.destroy();}catch(_){}app.quit();return true;});

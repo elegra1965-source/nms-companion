@@ -18,21 +18,49 @@ var PHRASES={
   stop:['stop listening','stop','cancel','never mind'],
   help:['what can i say','what can you do','help','help me']
 };
-var CMDS=[];Object.keys(PHRASES).forEach(function(k){PHRASES[k].forEach(function(p){CMDS.push(p);});});
-var GRAM_PTT=['[unk]'].concat(CMDS);
-/* wake: "hey" or "okay" then the name (heard as lay laps, or as an unknown word) */
-var WAKE=['hey [unk]','hey lay laps','hey lay lap','okay [unk]'];
-var GRAM_ALW=['[unk]'].concat(CMDS,WAKE);WAKE.forEach(function(w){CMDS.forEach(function(c){GRAM_ALW.push(w+' '+c);});});
-var WAKE_RE=/^(hey|okay)\s+(\[unk\]|lay laps?|lay lap)(\s|$)/;
+var PH_EN=PHRASES;
+var LANGP={'pt-BR':{
+  phrases:{
+    sleep:['vai dormir','dormir','boa noite','hora de dormir'],
+    wake:['acorda','acordar','bom dia'],
+    exp:['expedição','a expedição','qual é a expedição','quando termina a expedição','quanto tempo falta'],
+    dial:['abrir o discador','abrir discador','discador de portal','o discador','discador'],
+    atlas:['abrir o atlas','abrir atlas','perguntar ao atlas','atlas'],
+    note:['abrir o catálogo','abrir catálogo','o catálogo','catálogo'],
+    tip:['me dá uma dica','dá uma dica','uma dica','dica'],
+    lore:['me conta algo','conta uma história','me conta uma história','fala comigo','diz alguma coisa'],
+    hi:['olá','oi','ei','olá você','tem alguém aí'],
+    thx:['obrigado','obrigada','valeu'],
+    stop:['parar de ouvir','parar','cancelar','esquece'],
+    help:['o que posso dizer','o que você faz','ajuda','me ajuda']
+  },
+  wake:['ei','ok','okay','oi']
+}};
+var CMDS,GRAM_PTT,GRAM_ALW,WAKE_RE,VL='en';
+function vlang(){try{var c=window.NMSI&&NMSI.lang();if(c&&LANGP[c])return c;}catch(e){}return 'en';}
+function applyLang(l){
+  VL=LANGP[l]?l:'en';
+  PHRASES=VL==='en'?PH_EN:LANGP[VL].phrases;
+  var ww=VL==='en'?['hey','okay']:LANGP[VL].wake;
+  CMDS=[];Object.keys(PHRASES).forEach(function(k){PHRASES[k].forEach(function(p){CMDS.push(p);});});
+  GRAM_PTT=['[unk]'].concat(CMDS);
+  /* wake: a greeting then the name (heard as lay laps, or as an unknown word) */
+  var WAKE=[];ww.forEach(function(w){WAKE.push(w+' [unk]',w+' lay laps',w+' lay lap');});
+  GRAM_ALW=['[unk]'].concat(CMDS,WAKE);WAKE.forEach(function(w){CMDS.forEach(function(c){GRAM_ALW.push(w+' '+c);});});
+  WAKE_RE=new RegExp('^('+ww.join('|')+')\\s+(\\[unk\\]|lay laps?|lay lap)(\\s|$)');
+  if(window.LAYVOICE)window.LAYVOICE.grammar=GRAM_PTT;
+}
+applyLang('en');
+function tr(t,v){try{if(window.NMSI)return NMSI.T(t,v);}catch(e){}return v?t.replace(/\{(\w+)\}/g,function(m,k){return v[k];}):t;}
 var LISTEN_MS=8000,IDLE_FREE_MS=120000,HANG_MS=1200,THR=0.012;
 var KEY='nmsc_voice_always';
-var model=null,loading=null,sess=null,starting=false,armed=false,armT=0,armT2=0,freeT=0;
+var model=null,modelLang='',loading=null,sess=null,starting=false,armed=false,armT=0,armT2=0,freeT=0;
 function lsGet(){try{return JSON.parse(localStorage.getItem(KEY)||'false')===true;}catch(e){return false;}}
 function lsSet(v){try{localStorage.setItem(KEY,JSON.stringify(!!v));}catch(e){}}
 function nm(){try{var s=JSON.parse(localStorage.getItem('nmsc_lay')||'{}');return (s.name||'').trim()||'Traveller';}catch(e){return 'Traveller';}}
 function rnd(a){return a[Math.random()*a.length|0];}
 function comp(){return document.body.classList.contains('comp');}
-function say(t){try{window.__stick=false;sentBubble('',t);}catch(e){}}
+function say(t,v){try{window.__stick=false;sentBubble('',tr(t,Object.assign({n:nm()},v||{})));}catch(e){}}
 function clean(t){return String(t||'').replace(/\[unk\]/g,' ').replace(/\s+/g,' ').trim();}
 function css(){if(document.getElementById('lvCss'))return;var s=document.createElement('style');s.id='lvCss';
   s.textContent='@keyframes lvPulse{0%,100%{filter:drop-shadow(0 0 4px rgba(89,227,255,.35));}50%{filter:drop-shadow(0 0 16px rgba(89,227,255,.95));}}'+
@@ -42,17 +70,21 @@ function css(){if(document.getElementById('lvCss'))return;var s=document.createE
   '@keyframes lvDots{0%{content:"";}25%{content:".";}50%{content:"..";}75%{content:"...";}}'+
   'body.lvoice #bub .al2.lvl::after{content:"";animation:lvDots 1.2s steps(1) infinite;}';
   document.head.appendChild(s);}
-function bubbleLive(t){try{window.__stick=true;sentBubble('',t,true);var b=document.querySelector('#bub .al2');if(b){try{clearInterval(typT);}catch(e){}b.textContent=t;b.classList.add('lvl');}}catch(e){}}
+function bubbleLive(t){t=tr(t);try{window.__stick=true;sentBubble('',t,true);var b=document.querySelector('#bub .al2');if(b){try{clearInterval(typT);}catch(e){}b.textContent=t;b.classList.add('lvl');}}catch(e){}}
 function bubbleHeard(t){try{var b=document.querySelector('#bub .al2');if(b){try{clearInterval(typT);}catch(e){}b.classList.remove('lvl');b.textContent='“'+t+'”';}}catch(e){}}
 async function ensureModel(){
-  if(model)return model;
+  var want=vlang();
+  if(model&&modelLang===want)return model;
+  if(model){try{model.terminate();}catch(e){}model=null;}
   if(loading)return loading;
   loading=(async function(){
-    var url=await B.invoke('voice-model-url');
+    if(want!=='en'&&B.on&&!ensureModel.dlOn){ensureModel.dlOn=1;B.on('voice-dl',function(d){if(d&&d.pct!=null)bubbleLive(tr('Downloading my ears ({p}%)',{p:d.pct}));});}
+    var url=await B.invoke('voice-model-url',want);
+    if(!url&&want!=='en'){throw new Error('nodl');}
     if(!url)throw new Error('nomodel');
     if(!window.Vosk)throw new Error('novosk');
     var m=await window.Vosk.createModel(url);
-    model=m;return m;
+    model=m;modelLang=want;applyLang(want);return m;
   })();
   try{return await loading;}finally{loading=null;}
 }
@@ -76,7 +108,7 @@ function arm(ms){
     try{if(sess&&sess.rec)sess.rec.retrieveFinalResult();}catch(e){}
     armT2=setTimeout(function(){
       if(!armed)return;
-      var s=sess;disarm();say('I heard nothing, '+nm()+'.');
+      var s=sess;disarm();say('I heard nothing, {n}.');
       if(s&&!s.always)endSession(s);
     },900);
   },ms);
@@ -89,39 +121,43 @@ function match(text){
   return null;
 }
 function expText(){
-  try{var l=data&&data.live;if(!l)return 'No expedition is live right now, '+nm()+'.';
-    var ms=l.end-nowMs();if(ms<=0)return l.name+' has ended, '+nm()+'.';
+  try{var l=data&&data.live;if(!l)return tr('No expedition is live right now, {n}.',{n:nm()});
+    var ms=l.end-nowMs();if(ms<=0)return tr('{x} has ended, {n}.',{x:l.name,n:nm()});
     var d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4);
-    return l.name+' ends in '+(d?d+' day'+(d===1?'':'s')+' ':'')+h+' hour'+(h===1?'':'s')+(d?'':' '+m+' min')+', '+nm()+'.';
-  }catch(e){return 'I cannot read the expedition clock just now.';}
+    var t=(d?d+' '+tr(d===1?'day':'days')+' ':'')+h+' '+tr(h===1?'hour':'hours')+(d?'':' '+m+' '+tr('min'));
+    return tr('{x} ends in {t}, {n}.',{x:l.name,t:t,n:nm()});
+  }catch(e){return tr('I cannot read the expedition clock just now.');}
 }
 function openV(v){try{if(window.__openView)window.__openView(v);else if(typeof tab==='function')tab(v);}catch(e){}}
 function act(cmd){
   var n=nm();
   switch(cmd){
-    case 'sleep':say(rnd(['Goodnight, '+n+'. I will dream of portals.','Resting my sensors, '+n+'. Call me when you need me.']));setTimeout(function(){try{LAY.sleepNow();}catch(e){}},2600);break;
-    case 'wake':if(LAY.asleep())LAY.wake();else say(rnd(['I am awake, '+n+'.','Already awake and scanning, '+n+'.']));break;
+    case 'sleep':say(rnd(['Goodnight, {n}. I will dream of portals.','Resting my sensors, {n}. Call me when you need me.']));setTimeout(function(){try{LAY.sleepNow();}catch(e){}},2600);break;
+    case 'wake':if(LAY.asleep())LAY.wake();else say(rnd(['I am awake, {n}.','Already awake and scanning, {n}.']));break;
     case 'exp':say(expText());break;
     case 'dial':say('Opening the Portal Dialer.');openV('dial');break;
     case 'atlas':say('Opening the Atlas.');openV('atlas');break;
     case 'note':say('Opening your Catalogue.');openV('note');break;
     case 'tip':case 'lore':if(LAY.asleep())LAY.wake();else{try{LAY.say();}catch(e){}}break;
-    case 'hi':say(rnd(['Hello, '+n+'. I am listening.','Hello, '+n+'. Ready when you are.','Traveller '+n+'. Good to hear you.']));break;
-    case 'thx':say(rnd(['Any time, '+n+'.','My pleasure, '+n+'.']));break;
+    case 'hi':say(rnd(['Hello, {n}. I am listening.','Hello, {n}. Ready when you are.','Traveller {n}. Good to hear you.']));break;
+    case 'thx':say(rnd(['Any time, {n}.','My pleasure, {n}.']));break;
     case 'stop':say('Listening stopped.');break;
-    case 'help':say('Here is what you can say, '+n+'.');setTimeout(help,900);break;
+    case 'help':say('Here is what you can say, {n}.');setTimeout(help,900);break;
   }
 }
 function help(){
   if(document.querySelector('[data-lvhelp]'))return;
-  if(comp()){say('You can say: go to sleep, wake up, what is the expedition, open the dialer, open the atlas, open the catalogue, tell me a tip, tell me something, hello, thank you, stop listening. English only for now.');return;}
-  var L=[['go to sleep','wake up'],['what is the expedition'],['open the dialer','open the atlas','open the catalogue'],['tell me a tip','tell me something'],['hello','thank you','stop listening','what can I say']];
+  applyLang(vlang());
+  var P=PHRASES,pk=function(k,i){return P[k][i];};
+  var L=VL==='en'?[['go to sleep','wake up'],['what is the expedition'],['open the dialer','open the atlas','open the catalogue'],['tell me a tip','tell me something'],['hello','thank you','stop listening','what can I say']]
+    :[[pk('sleep',0),pk('wake',0)],[pk('exp',2)],[pk('dial',0),pk('atlas',0),pk('note',0)],[pk('tip',0),pk('lore',0)],[pk('hi',0),pk('thx',0),pk('stop',0),pk('help',0)]];
+  if(comp()){say('You can say: '+L.map(function(g){return g.join(', ');}).join(', ')+(VL==='en'?'. English only for now.':'.'));return;}
   var w=document.createElement('div');w.id='layWiz';w.setAttribute('data-lvhelp','1');
   var p=document.createElement('div');p.className='panel';
   p.innerHTML='<div class="kick al">WHAT YOU CAN SAY</div><div class="src">Press Alt+Shift+L, or say Hey Laylaps first if Always listening is on.</div>';
   var ul=document.createElement('ul');ul.style.cssText='margin:8px 0 0 18px;padding:0;font-size:14px;line-height:1.5';
   L.forEach(function(g){var li=document.createElement('li');li.textContent=g.join(' \u00b7 ');ul.appendChild(li);});p.appendChild(ul);
-  var n=document.createElement('div');n.className='src';n.style.marginTop='8px';n.textContent='English only for now. Voice runs on your computer and nothing is recorded or sent.';p.appendChild(n);
+  var n=document.createElement('div');n.className='src';n.style.marginTop='8px';n.textContent=(VL==='en'?'English only for now. ':'')+'Voice runs on your computer and nothing is recorded or sent.';p.appendChild(n);
   var bt=document.createElement('div');bt.className='btns';var b=document.createElement('button');b.className='btn';b.textContent='ACKNOWLEDGED';b.onclick=function(){window.layScan?layScan.close(w):w.remove();};bt.appendChild(b);p.appendChild(bt);w.appendChild(p);
   var show=function(){window.layScan?layScan.open(w):document.body.appendChild(w);};
   if(comp()&&window.fxAlert)window.fxAlert(show);else show();
@@ -139,11 +175,11 @@ function onResult(s,raw){
   var t=clean(raw);if(!t)return;
   var cmd=match(t);
   if(cmd)finish(s,t,cmd);
-  else{disarm();say(rnd(['I did not catch that, '+nm()+'.','Say that again, '+nm()+'?']));if(!s.always)endSession(s);}
+  else{disarm();say(rnd(['I did not catch that, {n}.','Say that again, {n}?']));if(!s.always)endSession(s);}
 }
 function onPartial(s,raw){
   if(!armed||s.dead)return;
-  var t=String(raw||'').replace(/^(hey|okay)\s+(\[unk\]|lay laps?|lay lap)\s*/,'');t=clean(t);
+  var t=String(raw||'').replace(new RegExp(WAKE_RE.source.replace(/\(\\s\|\$\)$/,'')+'\\s*'),'');t=clean(t);
   if(t)bubbleHeard(t);
 }
 async function startSession(always){
@@ -175,9 +211,10 @@ async function startSession(always){
 function fail(e){
   var why=String(e&&e.message||e);
   if(sess)endSession(sess);disarm();
-  if(why==='nomodel')say('My hearing module is not part of this build yet, '+nm()+'.');
-  else if(why==='nomic'||/Permission|NotAllowed|NotFound/i.test(why))say('I cannot reach a microphone, '+nm()+'. Check the microphone is allowed for this app.');
-  else say('My ears failed to start, '+nm()+'.');
+  if(why==='nodl')say('My ears could not download. Check your internet connection, {n}.');
+  else if(why==='nomodel')say('My hearing module is not part of this build yet, {n}.');
+  else if(why==='nomic'||/Permission|NotAllowed|NotFound/i.test(why))say('I cannot reach a microphone, {n}. Check the microphone is allowed for this app.');
+  else say('My ears failed to start, {n}.');
 }
 async function listen(){
   if(starting||!comp())return;
@@ -197,13 +234,13 @@ async function startAlways(first){
   css();starting=true;
   try{
     sess=await startSession(true);starting=false;
-    if(first)say('I am listening for Hey Laylaps, '+nm()+'. Nothing is recorded.');
+    if(first)say('I am listening for Hey Laylaps, {n}. Nothing is recorded.');
   }catch(e){starting=false;lsSet(false);document.body.classList.remove('lvalways');fail(e);}
 }
 async function setAlways(v){
   v=!!v;lsSet(v);css();document.body.classList.toggle('lvalways',v);
   if(v)await startAlways(true);
-  else{if(sess&&sess.always)endSession(sess);say('Always listening is off, '+nm()+'.');}
+  else{if(sess&&sess.always)endSession(sess);say('Always listening is off, {n}.');}
 }
 function always(){return lsGet();}
 window.LAYVOICE={listen:listen,match:match,grammar:GRAM_PTT,setAlways:setAlways,always:always,help:help};

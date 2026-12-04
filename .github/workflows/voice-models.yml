@@ -1,0 +1,43 @@
+name: Voice models
+# Packs the small offline Vosk speech models (Apache 2.0, Czech MIT) as tar.gz release assets so the app can download a language when it is chosen.
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/voice-models.yml']
+permissions:
+  contents: write
+jobs:
+  models:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pack models
+        shell: bash
+        run: |
+          set -e
+          mkdir -p out work && cd work
+          # copy the root-folder layout of the English model the app already uses
+          curl -fsSL --retry 3 -o en.tar.gz https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-en-us-0.15.tar.gz
+          ROOT=$(tar tzf en.tar.gz | head -1 | cut -d/ -f1); echo "root folder: $ROOT"
+          while read code url; do
+            echo "== $code"
+            curl -fsSL --retry 3 -o m.zip "$url"
+            rm -rf x && mkdir x && unzip -q m.zip -d x
+            D=$(ls x | head -1)
+            rm -rf pack && mkdir pack && mv "x/$D" "pack/$ROOT"
+            tar czf "../out/voice-$code.tar.gz" -C pack "$ROOT"
+            ls -la "../out/voice-$code.tar.gz"
+          done <<'LIST'
+          pt-BR https://alphacephei.com/vosk/models/vosk-model-small-pt-0.3.zip
+          es https://alphacephei.com/vosk/models/vosk-model-small-es-0.42.zip
+          de https://alphacephei.com/vosk/models/vosk-model-small-de-0.15.zip
+          nl https://alphacephei.com/vosk/models/vosk-model-small-nl-0.22.zip
+          pl https://alphacephei.com/vosk/models/vosk-model-small-pl-0.22.zip
+          fr https://alphacephei.com/vosk/models/vosk-model-small-fr-0.22.zip
+          it https://alphacephei.com/vosk/models/vosk-model-small-it-0.22.zip
+          LIST
+      - name: Publish (prerelease, never the latest app release)
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view voice-models -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create voice-models -R "$GITHUB_REPOSITORY" --prerelease --latest=false --title "Voice models (offline speech, downloaded by the app)" --notes "Small offline Vosk speech models packed for NMS Companion. Source: alphacephei.com/vosk/models (Apache 2.0, Czech MIT). The app downloads one when you choose that language. Not an app release."
+          gh release upload voice-models out/*.tar.gz -R "$GITHUB_REPOSITORY" --clobber
