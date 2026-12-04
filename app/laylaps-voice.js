@@ -114,6 +114,7 @@ function act(cmd){
 }
 function help(){
   if(document.querySelector('[data-lvhelp]'))return;
+  if(comp()){say('You can say: go to sleep, wake up, what is the expedition, open the dialer, open the atlas, open the catalogue, tell me a tip, tell me something, hello, thank you, stop listening. English only for now.');return;}
   var L=[['go to sleep','wake up'],['what is the expedition'],['open the dialer','open the atlas','open the catalogue'],['tell me a tip','tell me something'],['hello','thank you','stop listening','what can I say']];
   var w=document.createElement('div');w.id='layWiz';w.setAttribute('data-lvhelp','1');
   var p=document.createElement('div');p.className='panel';
