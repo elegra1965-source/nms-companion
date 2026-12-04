@@ -3,3 +3,5 @@ dist/
 smoke.js
 _tmp.html
 build/icon-src.png
+
+app/model/

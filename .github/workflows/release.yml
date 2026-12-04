@@ -17,6 +17,13 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install --no-audit --no-fund
+      - name: Fetch offline speech model (optional)
+        shell: bash
+        run: |
+          mkdir -p app/model
+          curl -fsSL --retry 3 -o app/model/model.tar.gz https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-en-us-0.15.tar.gz || rm -f app/model/model.tar.gz
+          if [ -f app/model/model.tar.gz ] && [ "$(wc -c < app/model/model.tar.gz)" -lt 10000000 ]; then rm -f app/model/model.tar.gz; fi
+          ls -la app/model || true
       - name: Version
         shell: bash
         run: echo "VER=1.1.$((GITHUB_RUN_NUMBER-40))" >> "$GITHUB_ENV"

@@ -1670,7 +1670,7 @@ renderRules();renderRecent();renderDial();renderExp();renderLog();LAY.init();
      ...(window.__nmscUpd?[{label:'Update now (v'+window.__nmscUpd.latest+')',click:()=>{try{window.nmscBridge.invoke('app-download');}catch(e){}sentBubble('Updating','Downloading the update. The installer opens when it is ready.');}},{type:'separator'}]:[]),
      {label:'Expedition',click:()=>openView('exp')},{label:'Dialer',click:()=>openView('dial')},{label:'Atlas',click:()=>openView('atlas')},{label:'Catalogue',click:()=>openView('note')},{type:'separator'},
      {label:'Size: Small',type:'radio',checked:csz==='s',click:()=>applySize('s')},{label:'Size: Medium',type:'radio',checked:csz==='m',click:()=>applySize('m')},{label:'Size: Large',type:'radio',checked:csz==='l',click:()=>applySize('l')},{type:'separator'},
-     {label:'Wander around the screen',type:'checkbox',checked:wanderOn(),click:()=>{LS.set(WN,!wanderOn());}},{label:'Put Laylaps to sleep',click:()=>LAY.sleepNow()},{label:'Laylaps setup...',click:()=>{LS.set('nmsc_openlay',true);setMode('full');}},{label:'Show a test alert',click:()=>{const go=()=>sentBubble('Expedition alert','Aquarius ends in under 24 hours.');if(window.fxAlert)window.fxAlert(go);else go();}},{label:'Laylaps sounds',type:'checkbox',checked:SND.on(),click:()=>{LS.set('nmsc_lsound',!SND.on());if(SND.on())startSnd();else stopSnd();}},{label:'Alerts on',type:'checkbox',checked:!LS.get('nmsc_mute',false),click:()=>LS.set('nmsc_mute',!LS.get('nmsc_mute',false))},{type:'separator'},
+     {label:'Wander around the screen',type:'checkbox',checked:wanderOn(),click:()=>{LS.set(WN,!wanderOn());}},{label:'Put Laylaps to sleep',click:()=>LAY.sleepNow()},{label:'Talk to Laylaps  (Alt+Shift+L)',click:()=>{try{LAYVOICE.listen();}catch(e){}}},{label:'Laylaps setup...',click:()=>{LS.set('nmsc_openlay',true);setMode('full');}},{label:'Show a test alert',click:()=>{const go=()=>sentBubble('Expedition alert','Aquarius ends in under 24 hours.');if(window.fxAlert)window.fxAlert(go);else go();}},{label:'Laylaps sounds',type:'checkbox',checked:SND.on(),click:()=>{LS.set('nmsc_lsound',!SND.on());if(SND.on())startSnd();else stopSnd();}},{label:'Alerts on',type:'checkbox',checked:!LS.get('nmsc_mute',false),click:()=>LS.set('nmsc_mute',!LS.get('nmsc_mute',false))},{type:'separator'},
      {label:'Full window',click:()=>setMode('full')},{label:'Hide',click:()=>desktop.window.hide()},{label:'Quit NMS Companion',click:()=>{try{window.nmscBridge.invoke('app-quit');}catch(e){}}}]);}catch(e){}};
    // the picture is the drag handle: manual drag so a plain click still opens the menu
    const sw=$('#sw');let dg=null;
@@ -1784,5 +1784,6 @@ document.querySelectorAll('.panel[data-fold]').forEach((pn,i)=>{const k=pn.query
  const body=document.createElement('div');body.className='dfbody';body.hidden=true;while(b.nextSibling)body.appendChild(b.nextSibling);pn.appendChild(body);
  b.onclick=()=>{const o=b.getAttribute('aria-expanded')==='true';b.setAttribute('aria-expanded',!o);body.hidden=o;};});
 </script>
+<script src="vendor/vosk.js"></script><script src="laylaps-voice.js"></script>
 </body>
 </html>

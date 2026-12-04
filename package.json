@@ -47,7 +47,10 @@
       "target": [
         "dmg"
       ],
-      "identity": null
+      "identity": null,
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Laylaps listens for your voice commands. Audio is processed on this computer and is never stored or sent."
+      }
     },
     "linux": {
       "icon": "build/icon.png",

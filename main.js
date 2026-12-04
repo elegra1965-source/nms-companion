@@ -1,4 +1,4 @@
-const {app,BrowserWindow,Menu,Tray,Notification,globalShortcut,ipcMain,nativeImage,shell,screen}=require('electron');
+const {app,BrowserWindow,Menu,Tray,Notification,globalShortcut,ipcMain,nativeImage,shell,screen,systemPreferences}=require('electron');
 const path=require('path'),fs=require('fs'),os=require('os');
 app.setAppUserModelId('app.nomansskyhub.companion');
 if(!app.requestSingleInstanceLock()){app.quit();}
@@ -44,6 +44,18 @@ ipcMain.handle('win-areas',async()=>screen.getAllDisplays().map(d=>d.workArea));
 ipcMain.handle('win-setb',async(_e,b)=>{win.setBounds(fitB(b,opts));return true;});
 ipcMain.handle('sys-idle',async()=>require('electron').powerMonitor.getSystemIdleTime());
 const centerWin=()=>{try{if(!win||win.isDestroyed()||win.isVisible())return;const b=win.getBounds();const d=screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;win.setBounds({x:Math.round(d.x+(d.width-b.width)/2),y:Math.round(d.y+(d.height-b.height)/2),width:b.width,height:b.height});}catch(_){}};
+// ---- Laylaps voice: serve the bundled offline speech model to the page on localhost only ----
+let vSrv=null,vUrl=null;
+ipcMain.handle('voice-model-url',async()=>{try{
+  if(vUrl)return vUrl;
+  const p=path.join(__dirname,'app','model','model.tar.gz');
+  if(!fs.existsSync(p))return null;
+  const size=fs.statSync(p).size;if(size<1e6)return null;
+  vSrv=require('http').createServer((req,res)=>{res.writeHead(200,{'Content-Type':'application/gzip','Content-Length':size,'Access-Control-Allow-Origin':'*','Cache-Control':'no-store'});fs.createReadStream(p).pipe(res);});
+  await new Promise((ok,no)=>{vSrv.once('error',no);vSrv.listen(0,'127.0.0.1',ok);});
+  vUrl='http://127.0.0.1:'+vSrv.address().port+'/model.tar.gz';return vUrl;
+}catch(e){return null;}});
+ipcMain.handle('voice-mic',async()=>{try{if(process.platform==='darwin'&&systemPreferences.askForMediaAccess)return await systemPreferences.askForMediaAccess('microphone');}catch(e){}return true;});
 ipcMain.handle('app-quit',async()=>{app.quitting=true;try{if(tray)tray.destroy();}catch(_){}app.quit();return true;});
 ipcMain.handle('win-hide',async()=>{win.hide();return true;});
 ipcMain.handle('win-show',async()=>{if(!win.isVisible())centerWin();win.show();win.focus();return true;});
