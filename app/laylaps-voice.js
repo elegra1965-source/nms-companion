@@ -15,7 +15,8 @@ var PHRASES={
   lore:['tell me something','tell me a story','tell me lore','say something','talk to me'],
   hi:['hello','hi','hey','hello there','are you there'],
   thx:['thank you','thanks'],
-  stop:['stop listening','stop','cancel','never mind']
+  stop:['stop listening','stop','cancel','never mind'],
+  help:['what can i say','what can you do','help','help me']
 };
 var CMDS=[];Object.keys(PHRASES).forEach(function(k){PHRASES[k].forEach(function(p){CMDS.push(p);});});
 var GRAM_PTT=['[unk]'].concat(CMDS);
@@ -83,7 +84,7 @@ function arm(ms){
 function match(text){
   var t=(' '+clean(text)+' ');
   if(!t.trim())return null;
-  var order=['stop','sleep','wake','dial','atlas','note','exp','tip','lore','thx','hi'];
+  var order=['help','stop','sleep','wake','dial','atlas','note','exp','tip','lore','thx','hi'];
   for(var i=0;i<order.length;i++){var ps=PHRASES[order[i]];for(var j=0;j<ps.length;j++){if(t.indexOf(' '+ps[j]+' ')>-1)return order[i];}}
   return null;
 }
@@ -108,7 +109,21 @@ function act(cmd){
     case 'hi':say(rnd(['Hello, '+n+'. I am listening.','Hello, '+n+'. Ready when you are.','Traveller '+n+'. Good to hear you.']));break;
     case 'thx':say(rnd(['Any time, '+n+'.','My pleasure, '+n+'.']));break;
     case 'stop':say('Listening stopped.');break;
+    case 'help':say('Here is what you can say, '+n+'.');setTimeout(help,900);break;
   }
+}
+function help(){
+  if(document.querySelector('[data-lvhelp]'))return;
+  var L=[['go to sleep','wake up'],['what is the expedition'],['open the dialer','open the atlas','open the catalogue'],['tell me a tip','tell me something'],['hello','thank you','stop listening','what can I say']];
+  var w=document.createElement('div');w.id='layWiz';w.setAttribute('data-lvhelp','1');
+  var p=document.createElement('div');p.className='panel';
+  p.innerHTML='<div class="kick al">WHAT YOU CAN SAY</div><div class="src">Press Alt+Shift+L, or say Hey Laylaps first if Always listening is on.</div>';
+  var ul=document.createElement('ul');ul.style.cssText='margin:8px 0 0 18px;padding:0;font-size:14px;line-height:1.5';
+  L.forEach(function(g){var li=document.createElement('li');li.textContent=g.join(' \u00b7 ');ul.appendChild(li);});p.appendChild(ul);
+  var n=document.createElement('div');n.className='src';n.style.marginTop='8px';n.textContent='English only for now. Voice runs on your computer and nothing is recorded or sent.';p.appendChild(n);
+  var bt=document.createElement('div');bt.className='btns';var b=document.createElement('button');b.className='btn';b.textContent='ACKNOWLEDGED';b.onclick=function(){window.layScan?layScan.close(w):w.remove();};bt.appendChild(b);p.appendChild(bt);w.appendChild(p);
+  var show=function(){window.layScan?layScan.open(w):document.body.appendChild(w);};
+  if(comp()&&window.fxAlert)window.fxAlert(show);else show();
 }
 function finish(s,txt,cmd){
   disarm();bubbleHeard(txt);
@@ -190,7 +205,7 @@ async function setAlways(v){
   else{if(sess&&sess.always)endSession(sess);say('Always listening is off, '+nm()+'.');}
 }
 function always(){return lsGet();}
-window.LAYVOICE={listen:listen,match:match,grammar:GRAM_PTT,setAlways:setAlways,always:always};
+window.LAYVOICE={listen:listen,match:match,grammar:GRAM_PTT,setAlways:setAlways,always:always,help:help};
 try{B.on('gs',function(a){if(a==='Alt+Shift+L')listen();});B.invoke('gs-register','Alt+Shift+L');}catch(e){}
 /* privacy: the always-on microphone only runs while Laylaps is visible on screen */
 try{B.on('win-vis',function(vis){if(!lsGet())return;if(!vis){if(sess&&sess.always)endSession(sess);}else setTimeout(function(){startAlways(false);},400);});}catch(e){}

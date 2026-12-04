@@ -78,6 +78,9 @@ The floating sentinel chats while you wait (expedition news, update day, NMS lor
 ## Talk to Laylaps
 Press Alt+Shift+L (or choose Talk to me in his click menu, or Talk to Laylaps in his right-click menu) and speak a short command: go to sleep, wake up, what is the expedition, open the dialer, open the atlas, open the catalogue, tell me a tip, hello, stop listening. Laylaps glows while he listens and shows the words he hears. Voice recognition runs on your computer with a small offline model (Vosk): the microphone is only on while he is listening (about 8 seconds), nothing is recorded, stored or sent anywhere, and it works without internet. Laylaps needs the microphone allowed for the app. Optional always-listening mode (off by default): turn on Always listening in Laylaps' tap menu or right-click menu, then say Hey Laylaps and a command, or Hey Laylaps first and the command after he lights up. Laylaps glows softly while this is on, and the microphone is only used while he is visible on screen (it stops when you hide the window or switch to the full window). The speech engine only runs while it hears sound, and commands spoken without Hey Laylaps are ignored. Turn it off in the same menu. Laylaps' size is now in his right-click menu.
 
+**English only for now.** Other languages will be looked at later. Say "what can I say" (or right-click Laylaps and choose What can I say?) to see the full list in the app.
+
+
 | Tap menu | Right-click menu | Listening |
 |---|---|---|
 | ![Laylaps tap menu with Talk to me](screenshots/laylaps-voice-tap-menu.jpg) | ![Laylaps right-click menu with Talk to Laylaps](screenshots/laylaps-voice-menu.jpg) | ![Laylaps glowing while he listens](screenshots/laylaps-voice-listening.jpg) |
