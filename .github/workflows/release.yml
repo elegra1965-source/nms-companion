@@ -2,7 +2,7 @@ name: Build installers
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md','screenshots/**']
+    paths-ignore: ['**.md','screenshots/**','.github/workflows/voice-models.yml']
   workflow_dispatch:
 permissions:
   contents: write
