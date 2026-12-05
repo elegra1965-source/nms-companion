@@ -35,7 +35,91 @@ var LANGP={'pt-BR':{
     help:['o que posso dizer','o que você faz','ajuda','me ajuda']
   },
   wake:['ei','ok','okay','oi']
-}};
+},
+'es':{phrases:{
+    sleep:['a dormir','ve a dormir','buenas noches','hora de dormir'],
+    wake:['despierta','despertar','buenos días'],
+    exp:['expedición','la expedición','cuál es la expedición','cuándo termina la expedición','cuánto tiempo queda'],
+    dial:['abrir el marcador','abre el marcador','marcador de portal','el marcador','marcador'],
+    atlas:['abrir atlas','abre el atlas','preguntar al atlas','atlas'],
+    note:['abrir el catálogo','abre el catálogo','el catálogo','catálogo'],
+    tip:['dame un consejo','un consejo','consejo'],
+    lore:['cuéntame algo','cuéntame una historia','háblame','di algo'],
+    hi:['hola','hola ahí','estás ahí'],
+    thx:['gracias','muchas gracias'],
+    stop:['deja de escuchar','parar','cancelar','olvídalo'],
+    help:['qué puedo decir','qué puedes hacer','ayuda','ayúdame']},
+  wake:['oye','hola','ey','okay']},
+'de':{phrases:{
+    sleep:['geh schlafen','schlafen','gute nacht','zeit zum schlafen'],
+    wake:['wach auf','aufwachen','guten morgen'],
+    exp:['expedition','die expedition','wie ist die expedition','wann endet die expedition','wie lange noch'],
+    dial:['öffne den wähler','wähler öffnen','portal wähler','der wähler','wähler'],
+    atlas:['öffne den atlas','atlas öffnen','frag den atlas','atlas'],
+    note:['öffne den katalog','katalog öffnen','der katalog','katalog'],
+    tip:['gib mir einen tipp','einen tipp','tipp'],
+    lore:['erzähl mir was','erzähl mir eine geschichte','sprich mit mir','sag etwas'],
+    hi:['hallo','hi','hallo du','bist du da'],
+    thx:['danke','vielen dank'],
+    stop:['hör auf zuzuhören','stopp','abbrechen','vergiss es'],
+    help:['was kann ich sagen','was kannst du','hilfe','hilf mir']},
+  wake:['hey','hallo','okay']},
+'nl':{phrases:{
+    sleep:['ga slapen','slapen','goedenacht','tijd om te slapen'],
+    wake:['word wakker','wakker worden','goedemorgen'],
+    exp:['expeditie','de expeditie','wat is de expeditie','wanneer eindigt de expeditie','hoe lang nog'],
+    dial:['open de kiezer','kiezer openen','portaal kiezer','de kiezer','kiezer'],
+    atlas:['open de atlas','atlas openen','vraag het de atlas','atlas'],
+    note:['open de catalogus','catalogus openen','de catalogus','catalogus'],
+    tip:['geef me een tip','een tip','tip'],
+    lore:['vertel me iets','vertel me een verhaal','praat met me','zeg iets'],
+    hi:['hallo','hoi','hallo daar','ben je daar'],
+    thx:['dank je','bedankt','dankjewel'],
+    stop:['stop met luisteren','stop','annuleren','laat maar'],
+    help:['wat kan ik zeggen','wat kun je','help','help me']},
+  wake:['hé','hallo','oké']},
+'pl':{phrases:{
+    sleep:['idź spać','spać','dobranoc','czas spać'],
+    wake:['obudź się','obudzić','dzień dobry'],
+    exp:['ekspedycja','ekspedycję','jaka jest ekspedycja','kiedy kończy się ekspedycja','ile jeszcze zostało'],
+    dial:['otwórz wybieracz','wybieracz','wybieracz portali','otwórz wybieracz portali'],
+    atlas:['otwórz atlas','zapytaj atlas','atlas'],
+    note:['otwórz katalog','katalog','ten katalog'],
+    tip:['daj mi wskazówkę','wskazówka','wskazówkę'],
+    lore:['opowiedz mi coś','opowiedz historię','porozmawiaj ze mną','powiedz coś'],
+    hi:['cześć','witaj','halo','jesteś tam'],
+    thx:['dziękuję','dzięki'],
+    stop:['przestań słuchać','stop','anuluj','zapomnij'],
+    help:['co mogę powiedzieć','co potrafisz','pomoc','pomóż mi']},
+  wake:['hej','cześć','okej']},
+'fr':{phrases:{
+    sleep:['va dormir','dormir','bonne nuit','heure de dormir'],
+    wake:['réveille toi','se réveiller','bonjour'],
+    exp:['expédition','quelle expédition','quand finit expédition','combien de temps reste'],
+    dial:['ouvre le composeur','ouvrir le composeur','composeur de portail','le composeur','composeur'],
+    atlas:['ouvre atlas','demande à atlas','atlas'],
+    note:['ouvre le catalogue','ouvrir le catalogue','le catalogue','catalogue'],
+    tip:['donne moi un conseil','un conseil','conseil'],
+    lore:['raconte moi quelque chose','raconte moi une histoire','parle moi','dis quelque chose'],
+    hi:['salut','allô','es tu là'],
+    thx:['merci','merci beaucoup'],
+    stop:['arrête','stop','annuler','laisse tomber'],
+    help:['que puis je dire','que sais tu faire','aide','aide moi']},
+  wake:['salut','ok','okay','hé']},
+'it':{phrases:{
+    sleep:['vai a dormire','dormire','buonanotte','ora di dormire'],
+    wake:['svegliati','svegliarsi','buongiorno'],
+    exp:['spedizione','la spedizione','qual è la spedizione','quando finisce la spedizione','quanto tempo manca'],
+    dial:['apri il compositore','apri compositore','compositore di portali','il compositore','compositore'],
+    atlas:['apri atlas','chiedi ad atlas','atlas'],
+    note:['apri il catalogo','apri catalogo','il catalogo','catalogo'],
+    tip:['dammi un consiglio','un consiglio','consiglio'],
+    lore:['dimmi qualcosa','raccontami una storia','parlami','di qualcosa'],
+    hi:['ciao','salve','ehi','ci sei'],
+    thx:['grazie','grazie mille'],
+    stop:['smetti di ascoltare','basta','annulla','lascia stare'],
+    help:['cosa posso dire','cosa sai fare','aiuto','aiutami']},
+  wake:['ehi','ciao','ok','okay']}};
 var CMDS,GRAM_PTT,GRAM_ALW,WAKE_RE,VL='en';
 function vlang(){try{var c=window.NMSI&&NMSI.lang();if(c&&LANGP[c])return c;}catch(e){}return 'en';}
 function applyLang(l){
@@ -151,7 +235,7 @@ function help(){
   var P=PHRASES,pk=function(k,i){return P[k][i];};
   var L=VL==='en'?[['go to sleep','wake up'],['what is the expedition'],['open the dialer','open the atlas','open the catalogue'],['tell me a tip','tell me something'],['hello','thank you','stop listening','what can I say']]
     :[[pk('sleep',0),pk('wake',0)],[pk('exp',2)],[pk('dial',0),pk('atlas',0),pk('note',0)],[pk('tip',0),pk('lore',0)],[pk('hi',0),pk('thx',0),pk('stop',0),pk('help',0)]];
-  if(comp()){say('You can say: '+L.map(function(g){return g.join(', ');}).join(', ')+(VL==='en'?'. English only for now.':'.'));return;}
+  if(comp()){say(tr('You can say:')+' '+L.map(function(g){return g.join(', ');}).join(', ')+(VL==='en'?'. English only for now.':'.'));return;}
   var w=document.createElement('div');w.id='layWiz';w.setAttribute('data-lvhelp','1');
   var p=document.createElement('div');p.className='panel';
   p.innerHTML='<div class="kick al">WHAT YOU CAN SAY</div><div class="src">Press Alt+Shift+L, or say Hey Laylaps first if Always listening is on.</div>';
