@@ -1,0 +1,3 @@
+# SHA-256 of the upstream Vosk model downloads, used by release.yml and voice-models.yml.
+# Format: <key> <sha256>. Keys: en-small, pt-BR, es, de, nl, pl, fr, it.
+# A missing line only prints a warning plus the hash to add; a wrong hash stops the run.

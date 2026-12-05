@@ -1,5 +1,12 @@
 const {contextBridge,ipcRenderer}=require('electron');
-contextBridge.exposeInMainWorld('nmscBridge',{
-  invoke:(c,a)=>ipcRenderer.invoke(c,a),
-  on:(c,f)=>ipcRenderer.on(c,(_e,d)=>f(d))
-});
+// Narrow, named API only. The page can call these functions and nothing else (no generic channel access).
+const inv=(c)=>(...a)=>ipcRenderer.invoke(c,...a);
+const EVENTS=new Set(['menu-click','gs','win-vis','voice-dl','app-upd']);
+contextBridge.exposeInMainWorld('nmscBridge',Object.freeze({
+  winSet:inv('win-set'),winPlace:inv('win-place'),winGet:inv('win-get'),winAreas:inv('win-areas'),winSetB:inv('win-setb'),winHide:inv('win-hide'),winShow:inv('win-show'),
+  sysIdle:inv('sys-idle'),appQuit:inv('app-quit'),appUpdate:inv('app-update'),appDownload:inv('app-download'),appUninstall:inv('app-uninstall'),petsData:inv('pets-data'),
+  voiceModelUrl:inv('voice-model-url'),voiceMic:inv('voice-mic'),
+  menuPopup:inv('menu-popup'),traySet:inv('tray-set'),gsRegister:inv('gs-register'),notify:inv('notify'),ai:inv('ai'),
+  fsMkdir:inv('fs-mkdir'),fsWrite:inv('fs-write'),fsAppend:inv('fs-append'),fsRead:inv('fs-read'),openPath:inv('open-path'),
+  on:(c,f)=>{if(typeof c!=='string'||!EVENTS.has(c)||typeof f!=='function')return;ipcRenderer.on(c,(_e,d)=>f(d));}
+}));

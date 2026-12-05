@@ -4,55 +4,121 @@ on:
     branches: [main]
     paths-ignore: ['**.md','screenshots/**','.github/workflows/voice-models.yml']
   workflow_dispatch:
+
+# Nothing can write by default. Only the final "release" job gets contents: write.
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     strategy:
+      fail-fast: true
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        include:
+          - { os: windows-latest, name: windows }
+          - { os: macos-latest,   name: mac }
+          # Linux is built on the oldest supported Ubuntu so the AppImage runs on older glibc (22.04 is what the AppImage needs to stay compatible).
+          - { os: ubuntu-22.04,   name: linux }
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: npm install --no-audit --no-fund
-      - name: Fetch offline speech model (optional)
+      # Actions are pinned to full commit SHAs (the comment is the tag). Dependabot keeps them current.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install (exact versions from package-lock.json)
+        run: npm ci --no-audit --no-fund
+      - name: Pre-release checks (syntax, IPC bridge, CSP, packaging files)
+        run: node scripts/check.js
+      - name: Dependency audit (production, high and above)
+        run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true
+      - name: Fetch offline English speech model (optional, SHA-256 checked)
         shell: bash
         run: |
           mkdir -p app/model
-          curl -fsSL --retry 3 -o app/model/model.tar.gz https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-en-us-0.15.tar.gz || rm -f app/model/model.tar.gz
+          URL=https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-en-us-0.15.tar.gz
+          if curl -fsSL --retry 3 -o app/model/model.tar.gz "$URL"; then
+            GOT=$(node -e "const h=require('crypto').createHash('sha256');h.update(require('fs').readFileSync('app/model/model.tar.gz'));console.log(h.digest('hex'))")
+            WANT=$(grep -E '^en-small ' .github/model-hashes.txt | awk '{print $2}' || true)
+            echo "en-small sha256: $GOT"
+            if [ -z "$WANT" ]; then echo "::warning::No recorded SHA-256 for en-small in .github/model-hashes.txt. Add: en-small $GOT"
+            elif [ "$WANT" != "$GOT" ]; then echo "::error::en-small model hash mismatch (wanted $WANT). Not bundling it."; rm -f app/model/model.tar.gz
+            fi
+          fi
           if [ -f app/model/model.tar.gz ] && [ "$(wc -c < app/model/model.tar.gz)" -lt 10000000 ]; then rm -f app/model/model.tar.gz; fi
           ls -la app/model || true
       - name: Version
         shell: bash
         run: echo "VER=1.1.$((GITHUB_RUN_NUMBER-40))" >> "$GITHUB_ENV"
-      - run: npm version ${{ env.VER }} --no-git-tag-version
+      - run: npm version "$VER" --no-git-tag-version
+        shell: bash
       - name: Build Windows
-        if: matrix.os == 'windows-latest'
+        if: matrix.name == 'windows'
         run: npx electron-builder --win nsis portable --x64 --publish never
       - name: Build Mac
-        if: matrix.os == 'macos-latest'
+        if: matrix.name == 'mac'
         run: npx electron-builder --mac dmg --x64 --arm64 --publish never
         env: { CSC_IDENTITY_AUTO_DISCOVERY: 'false' }
       - name: Build Linux
-        if: matrix.os == 'ubuntu-latest'
+        if: matrix.name == 'linux'
         run: npx electron-builder --linux AppImage --publish never
-      - name: Release notes
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dist-${{ matrix.name }}
+          path: |
+            dist/*.exe
+            dist/*.dmg
+            dist/*.AppImage
+            dist/latest*.yml
+            dist/*.blockmap
+          if-no-files-found: error
+          retention-days: 3
+
+  release:
+    needs: build
+    # Only builds of main can publish.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          path: dist
+          pattern: dist-*
+          merge-multiple: true
+      - name: Version, checksums, release notes
         shell: bash
         env: { MSG: "${{ github.event.head_commit.message }}" }
         run: |
-          echo "Free desktop companion for No Man's Sky. Unsigned build: Windows may say unknown publisher (More info, Run anyway); macOS needs right-click, Open." > notes.txt
+          echo "VER=1.1.$((GITHUB_RUN_NUMBER-40))" >> "$GITHUB_ENV"
+          ls -la dist
+          (cd dist && sha256sum *.exe *.dmg *.AppImage > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          echo "Free desktop companion for No Man's Sky. Unsigned build: Windows may say unknown publisher (More info, Run anyway); macOS needs right-click, Open. SHA256SUMS.txt lists the checksum of every installer." > notes.txt
           L=$(printf '%s\n' "$MSG" | grep -i -m1 '^major:' || true)
           if [ -n "$L" ]; then echo "" >> notes.txt; echo "MAJOR:${L#*:}" >> notes.txt; fi
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: v${{ env.VER }}
           name: NMS Companion v${{ env.VER }}
           body_path: notes.txt
+          target_commitish: ${{ github.sha }}
           files: |
             dist/*.exe
             dist/*.dmg
             dist/*.AppImage
             dist/latest*.yml
             dist/*.blockmap
+            dist/SHA256SUMS.txt

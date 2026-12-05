@@ -163,7 +163,7 @@ async function ensureModel(){
   if(loading)return loading;
   loading=(async function(){
     if(want!=='en'&&B.on&&!ensureModel.dlOn){ensureModel.dlOn=1;B.on('voice-dl',function(d){if(d&&d.pct!=null)bubbleLive(tr('Downloading my ears ({p}%)',{p:d.pct}));});}
-    var url=await B.invoke('voice-model-url',want);
+    var url=await B.voiceModelUrl(want);
     if(!url&&want!=='en'){throw new Error('nodl');}
     if(!url)throw new Error('nomodel');
     if(!window.Vosk)throw new Error('novosk');
@@ -268,7 +268,7 @@ function onPartial(s,raw){
 }
 async function startSession(always){
   var m=await ensureModel();
-  var ok=await B.invoke('voice-mic');
+  var ok=await B.voiceMic();
   if(ok===false)throw new Error('nomic');
   var stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});
   var AC=window.AudioContext||window.webkitAudioContext;
@@ -328,7 +328,7 @@ async function setAlways(v){
 }
 function always(){return lsGet();}
 window.LAYVOICE={listen:listen,match:match,grammar:GRAM_PTT,setAlways:setAlways,always:always,help:help};
-try{B.on('gs',function(a){if(a==='Alt+Shift+L')listen();});Promise.resolve(B.invoke('gs-register','Alt+Shift+L')).then(function(ok){var e=document.getElementById('stKey3');if(ok&&e){e.textContent='ON';e.className='ok';if(window.dfSummary)dfSummary();}}).catch(function(){});}catch(e){}
+try{B.on('gs',function(a){if(a==='Alt+Shift+L')listen();});Promise.resolve(B.gsRegister('Alt+Shift+L')).then(function(ok){var e=document.getElementById('stKey3');if(ok&&e){e.textContent='ON';e.className='ok';if(window.dfSummary)dfSummary();}}).catch(function(){});}catch(e){}
 /* privacy: the always-on microphone only runs while Laylaps is visible on screen */
 try{B.on('win-vis',function(vis){if(!lsGet())return;if(!vis){if(sess&&sess.always)endSession(sess);}else setTimeout(function(){startAlways(false);},400);});}catch(e){}
 try{new MutationObserver(function(){if(!lsGet())return;if(!comp()&&sess&&sess.always)endSession(sess);}).observe(document.body,{attributes:true,attributeFilter:['class']});}catch(e){}

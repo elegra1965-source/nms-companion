@@ -10,14 +10,14 @@ const ALL={'full-access':'granted','shortcuts':'granted','notifications':'grante
 const desktop={
  permissions:{state:async n=>n?'granted':{...ALL},request:async()=>({...ALL})},
  install:{state:async()=>'unavailable',request:async()=>{}},
- window:{setOptions:o=>B.invoke('win-set',o),place:o=>B.invoke('win-place',o),getBounds:()=>B.invoke('win-get'),getAreas:()=>B.invoke('win-areas'),setBounds:b=>B.invoke('win-setb',b),hide:()=>B.invoke('win-hide'),show:()=>B.invoke('win-show')},
- Menu:{popup:items=>B.invoke('menu-popup',ser(items))},
- tray:{set:o=>B.invoke('tray-set',{icon:o.icon,title:o.title,toolTip:o.toolTip,menu:ser(o.menu)})},
- globalShortcut:{register:async(a,f)=>{gs[a]=f;return B.invoke('gs-register',a);}},
- notification:{show:o=>B.invoke('notify',o)},
+ window:{setOptions:o=>B.winSet(o),place:o=>B.winPlace(o),getBounds:()=>B.winGet(),getAreas:()=>B.winAreas(),setBounds:b=>B.winSetB(b),hide:()=>B.winHide(),show:()=>B.winShow()},
+ Menu:{popup:items=>B.menuPopup(ser(items))},
+ tray:{set:o=>B.traySet({icon:o.icon,title:o.title,toolTip:o.toolTip,menu:ser(o.menu)})},
+ globalShortcut:{register:async(a,f)=>{gs[a]=f;return B.gsRegister(a);}},
+ notification:{show:o=>B.notify(o)},
  app:{dock:{setIcon:async()=>{}}},
- fs:{mkdir:(p)=>B.invoke('fs',{op:'mkdir',p}),writeFile:(p,d)=>B.invoke('fs',{op:'write',p,data:d}),appendFile:(p,d)=>B.invoke('fs',{op:'append',p,data:d}),readFile:(p)=>B.invoke('fs',{op:'read',p})},
- shell:{openPath:p=>B.invoke('open-path',p)}
+ fs:{mkdir:(p)=>B.fsMkdir(p),writeFile:(p,d)=>B.fsWrite(p,d),appendFile:(p,d)=>B.fsAppend(p,d),readFile:(p)=>B.fsRead(p)},
+ shell:{openPath:p=>B.openPath(p)}
 };
 // Atlas: user's own Claude key (optional). One call per turn through the main process, tools run here.
 const sample=async(prompt,opt)=>{
@@ -25,7 +25,7 @@ const sample=async(prompt,opt)=>{
  const tools=(opt&&opt.tools)||[];const defs=tools.map(t=>({name:t.name,description:t.description,input_schema:t.inputSchema}));
  const msgs=[{role:'user',content:prompt}];let text='';
  for(let n=0;n<4;n++){
-  const r=await B.invoke('ai',{key,body:{max_tokens:700,messages:msgs,...(defs.length?{tools:defs}:{})}});
+  const r=await B.ai({key,body:{max_tokens:700,messages:msgs,...(defs.length?{tools:defs}:{})}});
   if(!r.ok){const e=new Error('ai '+r.status);e.code=r.status===401?'bad_key':r.status===429?'rate_limited':'ai_error';throw e;}
   const j=r.json,parts=j.content||[];const tx=parts.filter(p=>p.type==='text').map(p=>p.text).join('');if(tx){text=tx;if(opt&&opt.onText)opt.onText({text});}
   const uses=parts.filter(p=>p.type==='tool_use');if(j.stop_reason!=='tool_use'||!uses.length)break;

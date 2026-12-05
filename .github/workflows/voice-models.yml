@@ -1,29 +1,48 @@
 name: Voice models
 # Packs the small offline Vosk speech models (Apache 2.0, Czech MIT) as tar.gz release assets so the app can download a language when it is chosen.
+# Each source download is checked against .github/model-hashes.txt (SHA-256). A mismatch stops the run.
 on:
   workflow_dispatch:
   push:
-    paths: ['.github/workflows/voice-models.yml']
+    paths: ['.github/workflows/voice-models.yml', '.github/model-hashes.txt']
+
 permissions:
-  contents: write
+  contents: read
+
 jobs:
-  models:
+  pack:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
       - name: Pack models
         shell: bash
         run: |
           set -ex
+          HASHES="$PWD/.github/model-hashes.txt"
           mkdir -p out work && cd work
+          sum() { sha256sum "$1" | awk '{print $1}'; }
+          check() { # $1 key, $2 file
+            GOT=$(sum "$2"); WANT=$(grep -E "^$1 " "$HASHES" 2>/dev/null | awk '{print $2}' || true)
+            echo "sha256 $1 $GOT"
+            if [ -z "$WANT" ]; then echo "::warning::No recorded SHA-256 for $1 in .github/model-hashes.txt. Add the line: $1 $GOT"
+            elif [ "$WANT" != "$GOT" ]; then echo "::error::SHA-256 mismatch for $1 (wanted $WANT, got $GOT)"; exit 1; fi
+          }
           # root folder name: copy the English model the app already uses if it can be fetched, else "model"
           ROOT=model
           if curl -fsSL --retry 2 -o en.tar.gz https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-en-us-0.15.tar.gz; then
+            check en-small en.tar.gz
             R=$(tar tzf en.tar.gz | head -1 | cut -d/ -f1) && [ -n "$R" ] && ROOT="$R"
           fi
           echo "root folder: $ROOT"
           while read code url; do
             echo "== $code"
             curl -fsSL --retry 3 -o m.zip "$url"
+            check "$code" m.zip
             rm -rf x && mkdir x && unzip -q m.zip -d x
             D=$(ls x | head -1)
             rm -rf pack && mkdir pack && mv "x/$D" "pack/$ROOT"
@@ -38,9 +57,28 @@ jobs:
           fr https://alphacephei.com/vosk/models/vosk-model-small-fr-0.22.zip
           it https://alphacephei.com/vosk/models/vosk-model-small-it-0.22.zip
           LIST
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: voice-packs
+          path: out/*.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: voice-packs
+          path: out
       - name: Publish (prerelease, never the latest app release)
         shell: bash
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release view voice-models -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create voice-models -R "$GITHUB_REPOSITORY" --prerelease --latest=false --title "Voice models (offline speech, downloaded by the app)" --notes "Small offline Vosk speech models packed for NMS Companion. Source: alphacephei.com/vosk/models (Apache 2.0, Czech MIT). The app downloads one when you choose that language. Not an app release."
+          (cd out && sha256sum *.tar.gz)
           gh release upload voice-models out/*.tar.gz -R "$GITHUB_REPOSITORY" --clobber

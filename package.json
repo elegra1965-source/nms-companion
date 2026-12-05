@@ -50,7 +50,8 @@
       "identity": null,
       "extendInfo": {
         "NSMicrophoneUsageDescription": "Laylaps listens for your voice commands. Audio is processed on this computer and is never stored or sent."
-      }
+      },
+      "minimumSystemVersion": "13.0"
     },
     "linux": {
       "icon": "build/icon.png",
@@ -77,8 +78,8 @@
     ]
   },
   "devDependencies": {
-    "electron": "^33.0.0",
-    "electron-builder": "^25.0.0"
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
   },
   "dependencies": {
     "electron-updater": "^6.8.11"
