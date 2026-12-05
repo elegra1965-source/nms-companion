@@ -1081,7 +1081,8 @@ function setShot(f){shotFile=f;if(shotUrl){URL.revokeObjectURL(shotUrl);shotUrl=
  else{$('#shotB').textContent='ADD A PICTURE';$('#shotS').textContent='Click to choose, drag one here, or paste with Ctrl+V.';}}
 dropZone($('#shotZone'),$('#fShot'),setShot);
 document.addEventListener('paste',e=>{const it=[...((e.clipboardData&&e.clipboardData.items)||[])].find(i=>i.type&&i.type.startsWith('image/'));if(!it)return;const f=it.getAsFile();if(!f)return;
- if(formOpen){e.preventDefault();setShot(f);}else if(!$('#t-dial').hidden){e.preventDefault();readShot(f);}});
+ if(formOpen){e.preventDefault();setShot(f);}else if(!$('#t-dial').hidden){e.preventDefault();readShot(f);}else if(!$('#t-note').hidden){e.preventDefault();openForm();setShot(f);}});
+$('#t-note').addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files[0];if(!formOpen&&f&&/^image\//.test(f.type)){openForm();setShot(f);}});
 const GH='0123456789ABCDEF'.split('');
 $('#gal').innerHTML=GN.map((g,i)=>'<option value="'+i+'">'+g+'</option>').join('');
 $('#gal').value=LS.get('nmsc_gal',0);$('#gal').onchange=()=>{galPopHide();LS.set('nmsc_gal',+$('#gal').value);renderDial();};
