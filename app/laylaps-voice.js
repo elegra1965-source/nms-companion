@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 var B=window.nmscBridge;
-if(!B||!B.invoke)return;
+if(!B||!B.voiceModelUrl)return;
 var PHRASES={
   sleep:['go to sleep','sleep','good night','goodnight','time to sleep'],
   wake:['wake up','wake','good morning'],
