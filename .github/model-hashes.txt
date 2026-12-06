@@ -1,5 +1,5 @@
 # SHA-256 of the upstream Vosk model downloads, used by release.yml and voice-models.yml.
-# Format: <key> <sha256>. Keys: en-small, pt-BR, es, de, nl, pl, fr, it.
+# Format: <key> <sha256>. Keys: en-small, pt-BR, es, de, nl, pl, fr, it, ru, uk, zh-CN, ja, ko.
 # A missing line only prints a warning plus the hash to add; a wrong hash stops the run.
 en-small f0b24bb92a48ca575b6a96500d6b543f0f079c573dfe85bbe16001fc0404e1d8
 pt-BR 6e1ce909032e1afa7a88e68a3d628ecafff302bdf195befab308826c395e93b7
@@ -9,3 +9,8 @@ nl 039811c3b829de64e4f123a9f684a53784005b212a346ac0b899dc7efce2ed0a
 pl c4cd16498ea544f446f9e9a55cbd602b71cfe5a2b6f2b0834d81e1b6fce15f0d
 fr cabf6180e177eb9b3a9a9d43a437bd5e549f3a7d09525e5d69a3fed787be12ad
 it 9ec65e75861d1c6c2e457cccd932705340dcdf233f5b239f00733b4de0bf3267
+ru 961d5ff98a17f4aa6de69864d0aa71fa5bac682301d2b5d17a3f24c5c99a46d4
+uk d6b50be0a2d20f891720f3a83c98290bb2d396fd666142dbf716e8ad302f8233
+zh-CN 3af8b0e7e0f835ae9d414ce5df580237a3cfb08d586c9fbbb0f7ff29ad5b14ba
+ja efa092d280153a77615e9e0c7d7283e93e600de3d19d3bec686c57ef19d52eac
+ko eea36124087fed26c59996a4761519458e3bd185e8ea9d9865ad8760c4a1d989
