@@ -1,6 +1,6 @@
 /* NMS Companion i18n: exact-sentence keys, {x} placeholders, DOM observer. UI text only; voice commands stay English. */
 (function () {
-  var CODES = ['en', 'es', 'de', 'nl', 'pl', 'fr', 'pt-BR', 'it'];
+  var CODES = ['en', 'es', 'de', 'nl', 'pl', 'fr', 'pt-BR', 'it', 'ru', 'uk', 'zh-CN', 'ja', 'ko'];
   var packs = window.NMSI_PACKS || {};
   function detect() {
     var s = null;
@@ -8,6 +8,7 @@
     if (s && CODES.indexOf(s) >= 0) return s;
     var n = (navigator.language || 'en').toLowerCase();
     if (n.indexOf('pt') === 0) return 'pt-BR';
+    if (n.indexOf('zh') === 0) return 'zh-CN';
     var b = n.split('-')[0];
     return CODES.indexOf(b) >= 0 ? b : 'en';
   }
