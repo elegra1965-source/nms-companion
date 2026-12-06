@@ -1251,6 +1251,11 @@ function sentBubble(title,body,stick){try{window.__qClose&&window.__qClose(true)
  const sn=$('#sent');sn.classList.remove('ping');void sn.offsetWidth;sn.classList.add('ping');clearTimeout(bubT);b.onclick=hide;
  let n=0,r=-8,ph=0;const stp=(bd>1&&bd<8)?Math.max(28,Math.min(90,Math.round(bd*850/(g.length+msg.length+8)))):56;
  const draw=()=>{tx.innerHTML='';if(r>0){const s=document.createElement('span');s.className='tr3';s.textContent=msg.slice(0,r);tx.append(s);}tx.append(document.createTextNode(ph===0?g.slice(0,n):gibLike(msg.slice(Math.max(r,0)))));};
+ const fin=()=>{clearInterval(typT);tx.textContent=msg;tx.className='tr2';if(!window.__stick)bubT=setTimeout(hide,12000);};
+ if(msg.length>90){/* long text: decode starts after a few characters while the rest still scrambles, and the whole line takes about 3 seconds */
+  const k=Math.max(1,Math.ceil(msg.length/Math.max(1,Math.floor(3000/stp))));
+  const drawL=()=>{tx.innerHTML='';if(r>0){const s=document.createElement('span');s.className='tr3';s.textContent=msg.slice(0,r);tx.append(s);}tx.append(document.createTextNode(g.slice(Math.max(r,0),n)));};
+  typT=setInterval(()=>{n=Math.min(g.length,n+k);if(n>=14)r+=k;if(r>=msg.length){fin();return;}drawL();},stp);return;}
  typT=setInterval(()=>{if(ph===0){n++;draw();if(n>=g.length){ph=1;}}else{r+=1;if(r>=msg.length){clearInterval(typT);tx.textContent=msg;tx.className='tr2';if(!window.__stick)bubT=setTimeout(hide,12000);return;}draw();}},stp);}
 const eN=()=>{try{return String(LAY.nm()).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}catch(e){return 'Traveller';}};
 async function notify(title,body,key,stick){title=T(title);body=T(body);
