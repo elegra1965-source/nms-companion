@@ -119,7 +119,77 @@ var LANGP={'pt-BR':{
     thx:['grazie','grazie mille'],
     stop:['smetti di ascoltare','basta','annulla','lascia stare'],
     help:['cosa posso dire','cosa sai fare','aiuto','aiutami']},
-  wake:['ehi','ciao','ok','okay']}};
+  wake:['ehi','ciao','ok','okay']},
+'ru':{phrases:{
+    sleep:['иди спать','спать','спокойной ночи','пора спать'],
+    wake:['проснись','просыпайся','доброе утро'],
+    exp:['экспедиция','что за экспедиция','какая экспедиция','когда закончится экспедиция','сколько осталось'],
+    dial:['открой набор порталов','открой набор','набор порталов','набор'],
+    atlas:['открой атлас','спроси атлас','атлас'],
+    note:['открой каталог','каталог'],
+    tip:['дай совет','совет'],
+    lore:['расскажи что нибудь','расскажи историю','поговори со мной'],
+    hi:['привет','здравствуй','ты здесь'],
+    thx:['спасибо','большое спасибо'],
+    stop:['хватит слушать','стоп','отмена','не важно'],
+    help:['что я могу сказать','что ты умеешь','помощь','помоги мне']},
+  wake:['эй','привет','окей']},
+'uk':{phrases:{
+    sleep:['іди спати','спати','на добраніч','час спати'],
+    wake:['прокинься','прокидайся','доброго ранку'],
+    exp:['експедиція','що за експедиція','яка експедиція','коли закінчиться експедиція','скільки залишилось'],
+    dial:['відкрий набір порталів','відкрий набір','набір порталів','набір'],
+    atlas:['відкрий атлас','запитай атлас','атлас'],
+    note:['відкрий каталог','каталог'],
+    tip:['дай пораду','пораду','порада'],
+    lore:['розкажи щось','розкажи історію','поговори зі мною'],
+    hi:['привіт','вітаю','ти тут'],
+    thx:['дякую','щиро дякую'],
+    stop:['досить слухати','стоп','скасувати','неважливо'],
+    help:['що я можу сказати','що ти вмієш','допомога','допоможи мені']},
+  wake:['гей','привіт','окей']},
+'zh-CN':{phrases:{
+    sleep:['去 睡觉','睡觉','晚安','该 睡觉 了'],
+    wake:['醒醒','醒来','早上 好'],
+    exp:['远征','当前 远征','远征 什么 时候 结束','还 剩 多久'],
+    dial:['打开 拨号器','拨号器','传送门 拨号器'],
+    atlas:['打开 阿特拉斯','问 阿特拉斯','阿特拉斯'],
+    note:['打开 目录','目录'],
+    tip:['给 我 一个 提示','提示'],
+    lore:['告诉 我 点 什么','讲 个 故事','跟 我 说话'],
+    hi:['你好','嗨','你 在 吗'],
+    thx:['谢谢','多谢'],
+    stop:['停止 聆听','停止','取消','算了'],
+    help:['我 能 说 什么','你 会 什么','帮助','帮 我']},
+  wake:['嘿','你好']},
+'ja':{phrases:{
+    sleep:['寝て','おやすみ','寝る 時間 です'],
+    wake:['起きて','おはよう'],
+    exp:['遠征','遠征 は','遠征 は いつ 終わる','あと どれ くらい'],
+    dial:['ダイヤラー を 開いて','ダイヤラー'],
+    atlas:['アトラス を 開いて','アトラス に 聞いて','アトラス'],
+    note:['カタログ を 開いて','カタログ'],
+    tip:['ヒント を 教えて','ヒント'],
+    lore:['何 か 話して','物語 を 聞かせて','話しかけて'],
+    hi:['こんにちは','やあ','いる'],
+    thx:['ありがとう','どうも'],
+    stop:['聞く の を やめて','ストップ','キャンセル','もう いい'],
+    help:['何 が 言える','何 が できる','ヘルプ','助けて']},
+  wake:['ねえ','ちょっと']},
+'ko':{phrases:{
+    sleep:['자러 가','잘 자','잠 자'],
+    wake:['일어나','깨어나','좋은 아침'],
+    exp:['원정','원정이 뭐야','원정 언제 끝나','얼마나 남았어'],
+    dial:['다이얼러 열어','다이얼러'],
+    atlas:['아틀라스 열어','아틀라스에게 물어봐','아틀라스'],
+    note:['카탈로그 열어','카탈로그'],
+    tip:['팁 알려줘','팁'],
+    lore:['뭐라도 말해줘','이야기 해줘','나한테 말해'],
+    hi:['안녕','안녕하세요','거기 있어'],
+    thx:['고마워','감사합니다'],
+    stop:['그만 들어','멈춰','취소','신경 쓰지 마'],
+    help:['뭐라고 말할 수 있어','뭘 할 수 있어','도움말','도와줘']},
+  wake:['야','저기','오케이']}};
 var CMDS,GRAM_PTT,GRAM_ALW,WAKE_RE,VL='en';
 function vlang(){try{var c=window.NMSI&&NMSI.lang();if(c&&LANGP[c])return c;}catch(e){}return 'en';}
 function applyLang(l){
@@ -200,6 +270,7 @@ function arm(ms){
 function match(text){
   var t=(' '+clean(text)+' ');
   if(!t.trim())return null;
+  if(VL==='zh-CN'||VL==='ja'){var t2=t.replace(/\s+/g,'');var ord=['help','stop','sleep','wake','dial','atlas','note','exp','tip','lore','thx','hi'];for(var a=0;a<ord.length;a++){var q=PHRASES[ord[a]];for(var b=0;b<q.length;b++){if(t2.indexOf(q[b].replace(/\s+/g,''))>-1)return ord[a];}}return null;}
   var order=['help','stop','sleep','wake','dial','atlas','note','exp','tip','lore','thx','hi'];
   for(var i=0;i<order.length;i++){var ps=PHRASES[order[i]];for(var j=0;j<ps.length;j++){if(t.indexOf(' '+ps[j]+' ')>-1)return order[i];}}
   return null;
@@ -235,6 +306,7 @@ function help(){
   var P=PHRASES,pk=function(k,i){return P[k][i];};
   var L=VL==='en'?[['go to sleep','wake up'],['what is the expedition'],['open the dialer','open the atlas','open the catalogue'],['tell me a tip','tell me something'],['hello','thank you','stop listening','what can I say']]
     :[[pk('sleep',0),pk('wake',0)],[pk('exp',2)],[pk('dial',0),pk('atlas',0),pk('note',0)],[pk('tip',0),pk('lore',0)],[pk('hi',0),pk('thx',0),pk('stop',0),pk('help',0)]];
+  if(VL==='zh-CN'||VL==='ja')L=L.map(function(g){return g.map(function(x){return x.replace(/\s+/g,'');});});
   if(comp()){say(tr('You can say:')+' '+L.map(function(g){return g.join(', ');}).join(', ')+(VL==='en'?'. English only for now.':'.'));return;}
   var w=document.createElement('div');w.id='layWiz';w.setAttribute('data-lvhelp','1');
   var p=document.createElement('div');p.className='panel';

@@ -79,7 +79,7 @@ const centerWin=()=>{try{if(!win||win.isDestroyed()||win.isVisible())return;cons
 // ---- Laylaps voice: serve the bundled offline speech model to the page on localhost only ----
 let vSrv=null,vPort=0;const vMap={};
 const VBASE='https://github.com/elegra1965-source/nms-companion/releases/download/voice-models/voice-';
-const VLANGS=['pt-BR','es','de','nl','pl','fr','it'];
+const VLANGS=['pt-BR','es','de','nl','pl','fr','it','ru','uk','zh-CN','ja','ko'];
 const vFile=l=>path.join(app.getPath('userData'),'voice',l+'.tar.gz');
 const vDl=(url,dest,prog,hops)=>new Promise((ok,no)=>{
   if((hops||0)>6)return no(new Error('redirects'));

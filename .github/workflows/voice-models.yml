@@ -56,6 +56,11 @@ jobs:
           pl https://alphacephei.com/vosk/models/vosk-model-small-pl-0.22.zip
           fr https://alphacephei.com/vosk/models/vosk-model-small-fr-0.22.zip
           it https://alphacephei.com/vosk/models/vosk-model-small-it-0.22.zip
+          ru https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip
+          uk https://alphacephei.com/vosk/models/vosk-model-small-uk-v3-nano.zip
+          zh-CN https://alphacephei.com/vosk/models/vosk-model-small-cn-0.22.zip
+          ja https://alphacephei.com/vosk/models/vosk-model-small-ja-0.22.zip
+          ko https://alphacephei.com/vosk/models/vosk-model-small-ko-0.22.zip
           LIST
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
