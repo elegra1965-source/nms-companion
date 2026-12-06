@@ -61,6 +61,12 @@ Screen recording of a real session (smaller copies here, full videos on [compani
 |---|---|
 | ![Laylaps going to sleep, then waking up with a greeting](screenshots/laylaps-sleep.webp) | ![An expedition alert popping up and decoding from the alien font](screenshots/laylaps-alert.webp) |
 
+**First run:** Laylaps gives you a short five-step tour (your name and language, the next expedition, the Portal Dialer, your Catalogue, alerts). Anything you skip keeps its default and can be changed later in the Alerts tab, or by running the tour again with SETUP AGAIN. In the Dialer and the Catalogue you can drag in or paste (Ctrl+V) a screenshot and Laylaps reads it.
+
+| ![Tour step 1: your name and language](screenshots/intro-1-you.jpg) | ![Tour step 2: Expedition](screenshots/intro-2-expedition.jpg) | ![Tour step 3: Portal Dialer](screenshots/intro-3-dialer.jpg) |
+|---|---|---|
+| ![Tour step 4: Catalogue](screenshots/intro-4-catalogue.jpg) | ![Tour step 5: Alerts](screenshots/intro-5-alerts.jpg) | |
+
 ## Download
 See the Releases page. The app is not code-signed, so Windows may show "unknown publisher" (More info, Run anyway) and macOS may need right-click, Open.
 
