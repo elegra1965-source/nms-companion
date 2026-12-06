@@ -29,10 +29,10 @@ jobs:
       contents: read
     steps:
       # Actions are pinned to full commit SHAs (the comment is the tag). Dependabot keeps them current.
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -42,7 +42,6 @@ jobs:
         run: node scripts/check.js
       - name: Dependency audit (production, high and above)
         run: npm audit --omit=dev --audit-level=high
-        continue-on-error: true
       - name: Fetch offline English speech model (optional, SHA-256 checked)
         shell: bash
         run: |
@@ -73,7 +72,7 @@ jobs:
       - name: Build Linux
         if: matrix.name == 'linux'
         run: npx electron-builder --linux AppImage --publish never
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist-${{ matrix.name }}
           path: |
@@ -94,7 +93,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist
           pattern: dist-*
@@ -109,7 +108,7 @@ jobs:
           echo "Free desktop companion for No Man's Sky. Unsigned build: Windows may say unknown publisher (More info, Run anyway); macOS needs right-click, Open. SHA256SUMS.txt lists the checksum of every installer." > notes.txt
           L=$(printf '%s\n' "$MSG" | grep -i -m1 '^major:' || true)
           if [ -n "$L" ]; then echo "" >> notes.txt; echo "MAJOR:${L#*:}" >> notes.txt; fi
-      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: v${{ env.VER }}
           name: NMS Companion v${{ env.VER }}
