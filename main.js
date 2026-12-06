@@ -65,7 +65,7 @@ app.on('window-all-closed',()=>{});
 app.on('will-quit',()=>globalShortcut.unregisterAll());
 
 // ---- desktop API shim backends ----
-const mkMenu=items=>Menu.buildFromTemplate((items||[]).map(i=>{const o={...i};if(i.id){o.click=()=>send('menu-click',i.id);}if(i.type==='radio'||i.type==='checkbox'){o.checked=!!i.checked;}delete o.id;return o;}));
+const mkMenu=items=>Menu.buildFromTemplate((items||[]).map(i=>{const o={...i};if(i.id){o.click=()=>send('menu-click',i.id);}if(i.type==='radio'||i.type==='checkbox'){o.checked=!!i.checked;}if(Array.isArray(i.submenu))o.submenu=mkMenu(i.submenu);delete o.id;return o;}));
 handle('win-set',async(_e,o)=>{o=winOpts(o);const b=win.getBounds();const n={...opts,...o};
   const flagsChanged=['frame','transparent','alwaysOnTop','resizable','hasShadow'].some(k=>!!n[k]!==!!opts[k]&&!(k==='resizable'&&n[k]===undefined)&&!(k==='hasShadow'&&n[k]===undefined));
   if(flagsChanged){const dw=screen.getDisplayMatching(b).workArea,nw=n.width||b.width,nh=n.height||b.height;const ctr=n.frame!==false&&!n.transparent;create(n,ctr?{x:Math.round(dw.x+(dw.width-nw)/2),y:Math.round(dw.y+(dw.height-nh)/2)}:{x:b.x,y:b.y});return true;}
