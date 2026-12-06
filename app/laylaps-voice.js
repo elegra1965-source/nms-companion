@@ -314,7 +314,31 @@ function help(){
   var ul=document.createElement('ul');ul.style.cssText='margin:8px 0 0 18px;padding:0;font-size:14px;line-height:1.5';
   L.forEach(function(g){var li=document.createElement('li');li.textContent=g.join(' \u00b7 ');ul.appendChild(li);});p.appendChild(ul);
   var n=document.createElement('div');n.className='src';n.style.marginTop='8px';n.textContent='Voice runs on your computer and nothing is recorded or sent.';p.appendChild(n);
-  var bt=document.createElement('div');bt.className='btns';var b=document.createElement('button');b.className='btn';b.textContent='ACKNOWLEDGED';b.onclick=function(){window.layScan?layScan.close(w):w.remove();};bt.appendChild(b);p.appendChild(bt);w.appendChild(p);
+  var bt=document.createElement('div');bt.className='btns';var rb=document.createElement('button');rb.className='btn';rb.textContent='REPORT A VOICE PROBLEM';rb.onclick=function(){window.layScan?layScan.close(w):w.remove();setTimeout(report,900);};var b=document.createElement('button');b.className='btn';b.textContent='ACKNOWLEDGED';b.onclick=function(){window.layScan?layScan.close(w):w.remove();};bt.appendChild(rb);bt.appendChild(b);p.appendChild(bt);w.appendChild(p);
+  var show=function(){window.layScan?layScan.open(w):document.body.appendChild(w);};
+  if(comp()&&window.fxAlert)window.fxAlert(show);else show();
+}
+
+var DID=['Heard nothing','Heard the wrong words','Did the wrong thing','Did nothing','The speech model would not download','Something else'];
+var EXP=['Go to sleep','Wake up','Tell me the expedition','Open the Dialer','Open the Atlas','Open the Catalogue','Tell me a tip','Say something','Greet me','Say thank you back','Stop listening','Show what I can say','Something else'];
+function report(){
+  if(document.querySelector('[data-lvrep]'))return;
+  var w=document.createElement('div');w.id='layWiz';w.setAttribute('data-lvrep','1');
+  var p=document.createElement('div');p.className='panel';
+  var h=document.createElement('div');h.className='kick al';h.textContent='REPORT A VOICE PROBLEM';p.appendChild(h);
+  var intro=document.createElement('div');intro.className='src';intro.textContent='Tell me what happened and I will write the report for you. It opens on the website, where you can read it before sending. Nothing is sent from the app.';p.appendChild(intro);
+  var mk=function(lbl){var d=document.createElement('div');d.style.marginTop='10px';var l=document.createElement('div');l.className='src';l.textContent=lbl;d.appendChild(l);p.appendChild(d);return d;};
+  var d1=mk('What did you say or try?');var inp=document.createElement('input');inp.className='inp';inp.style.width='100%';inp.maxLength=120;d1.appendChild(inp);
+  var sel=function(lbl,arr){var d=mk(lbl);var e=document.createElement('select');e.className='inp';e.style.width='100%';arr.forEach(function(x,i){var o=document.createElement('option');o.value=x;o.textContent=tr(x);e.appendChild(o);});d.appendChild(e);return e;};
+  var s2=sel('What did Laylaps do?',DID),s3=sel('What did you expect?',EXP);
+  var bt=document.createElement('div');bt.className='btns';
+  var go=document.createElement('button');go.className='btn pri';go.textContent='OPEN THE FEEDBACK FORM';
+  go.onclick=function(){
+    var l=vlang();var t='VOICE PROBLEM\nLanguage: '+l+'\nI said or tried: '+(inp.value.trim()||'(not written)')+'\nLaylaps heard: '+(LAST.heard||'(nothing recorded)')+(LAST.cmd?' (matched: '+LAST.cmd+')':LAST.heard?' (no match)':'')+'\nLaylaps did: '+s2.value+'\nI expected: '+s3.value+'\n';
+    try{window.open('https://companion.nomansskyhub.app/?feedback=1&fbtype=bug&fbtext='+encodeURIComponent(t.slice(0,900)),'_blank');}catch(e){}
+    window.layScan?layScan.close(w):w.remove();};
+  var no=document.createElement('button');no.className='btn';no.textContent='CANCEL';no.onclick=function(){window.layScan?layScan.close(w):w.remove();};
+  bt.appendChild(go);bt.appendChild(no);p.appendChild(bt);w.appendChild(p);
   var show=function(){window.layScan?layScan.open(w):document.body.appendChild(w);};
   if(comp()&&window.fxAlert)window.fxAlert(show);else show();
 }
@@ -323,13 +347,14 @@ function finish(s,txt,cmd){
   setTimeout(function(){act(cmd);},900);
   if(!s.always)endSession(s);
 }
+var LAST={heard:'',cmd:''};
 function onResult(s,raw){
   raw=String(raw||'').trim();if(!raw||s.dead)return;
   var w=s.always?WAKE_RE.exec(raw):null;
-  if(w){var rest=clean(raw.slice(w[0].length));var c=match(rest);if(c)finish(s,rest,c);else arm(LISTEN_MS);return;}
+  if(w){var rest=clean(raw.slice(w[0].length));var c=match(rest);LAST.heard=rest;LAST.cmd=c||'';if(c)finish(s,rest,c);else arm(LISTEN_MS);return;}
   if(!armed)return;
   var t=clean(raw);if(!t)return;
-  var cmd=match(t);
+  var cmd=match(t);LAST.heard=t;LAST.cmd=cmd||'';
   if(cmd)finish(s,t,cmd);
   else{disarm();say(rnd(['I did not catch that, {n}.','Say that again, {n}?']));if(!s.always)endSession(s);}
 }
@@ -399,7 +424,7 @@ async function setAlways(v){
   else{if(sess&&sess.always)endSession(sess);say('Always listening is off, {n}.');}
 }
 function always(){return lsGet();}
-window.LAYVOICE={listen:listen,match:match,grammar:GRAM_PTT,setAlways:setAlways,always:always,help:help};
+window.LAYVOICE={listen:listen,match:match,grammar:GRAM_PTT,setAlways:setAlways,always:always,help:help,report:report};
 try{B.on('gs',function(a){if(a==='Alt+Shift+L')listen();});Promise.resolve(B.gsRegister('Alt+Shift+L')).then(function(ok){var e=document.getElementById('stKey3');if(ok&&e){e.textContent='ON';e.className='ok';if(window.dfSummary)dfSummary();}}).catch(function(){});}catch(e){}
 /* privacy: the always-on microphone only runs while Laylaps is visible on screen */
 try{B.on('win-vis',function(vis){if(!lsGet())return;if(!vis){if(sess&&sess.always)endSession(sess);}else setTimeout(function(){startAlways(false);},400);});}catch(e){}
