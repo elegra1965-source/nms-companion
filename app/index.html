@@ -1077,8 +1077,16 @@ dropZone($('#dzGl'),$('#dzGlFile'),readShot);
 let shotFile=null,shotUrl='';
 function setShot(f){shotFile=f;if(shotUrl){URL.revokeObjectURL(shotUrl);shotUrl='';}
  const z=$('#shotZone');z.querySelectorAll('img.th').forEach(i=>i.remove());
- if(f){shotUrl=URL.createObjectURL(f);$('#shotB').textContent='PICTURE ADDED';$('#shotS').textContent=(f.name||'pasted picture')+'. Click to change it.';const im=new Image();im.className='th';im.src=shotUrl;im.alt='Picture for this entry';z.appendChild(im);}
+ if(f){shotUrl=URL.createObjectURL(f);$('#shotB').textContent='PICTURE ADDED';$('#shotS').textContent=(f.name||'pasted picture')+'. Click to change it.';const im=new Image();im.className='th';im.src=shotUrl;im.alt='Picture for this entry';z.appendChild(im);readFormShot(f);}
  else{$('#shotB').textContent='ADD A PICTURE';$('#shotS').textContent='Click to choose, drag one here, or paste with Ctrl+V.';}}
+/* a picture with a portal address in it fills the empty hex + galaxy fields, like the Dialer does */
+async function readFormShot(f){try{if($('#fHex').value.trim())return;const R=window.NMSGlyphReader;if(!R)return;const bm=await createImageBitmap(f);await R.loadTemplates('');
+ const src=R.imageToData(bm,1400),r=R.read(src.data,{});if(f!==shotFile||$('#fHex').value.trim())return;
+ if(!r||r.score<0.68||!r.hex||r.hex.length!==12)return;
+ $('#fHex').value=r.hex.toUpperCase();if($('#fHex').oninput)$('#fHex').oninput();
+ $('#shotS').textContent=(f.name||'pasted picture')+'. '+T('Portal address read from the picture. Check it.');
+ let b0=[1e9,1e9,-1,-1];r.boxes.forEach(q=>{b0=[Math.min(b0[0],q[0]),Math.min(b0[1],q[1]),Math.max(b0[2],q[2]),Math.max(b0[3],q[3])];});
+ R.readGalaxy(src.canvas,b0,GN).then(gx=>{if(f===shotFile&&gx>=0)$('#fGal').value=gx;}).catch(()=>{});}catch(e){}}
 dropZone($('#shotZone'),$('#fShot'),setShot);
 document.addEventListener('paste',e=>{const it=[...((e.clipboardData&&e.clipboardData.items)||[])].find(i=>i.type&&i.type.startsWith('image/'));if(!it)return;const f=it.getAsFile();if(!f)return;
  if(formOpen){e.preventDefault();setShot(f);}else if(!$('#t-dial').hidden){e.preventDefault();readShot(f);}else if(!$('#t-note').hidden){e.preventDefault();openForm();setShot(f);}});
