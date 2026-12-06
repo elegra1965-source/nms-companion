@@ -307,13 +307,13 @@ function help(){
   var L=VL==='en'?[['go to sleep','wake up'],['what is the expedition'],['open the dialer','open the atlas','open the catalogue'],['tell me a tip','tell me something'],['hello','thank you','stop listening','what can I say']]
     :[[pk('sleep',0),pk('wake',0)],[pk('exp',2)],[pk('dial',0),pk('atlas',0),pk('note',0)],[pk('tip',0),pk('lore',0)],[pk('hi',0),pk('thx',0),pk('stop',0),pk('help',0)]];
   if(VL==='zh-CN'||VL==='ja')L=L.map(function(g){return g.map(function(x){return x.replace(/\s+/g,'');});});
-  if(comp()){say(tr('You can say:')+' '+L.map(function(g){return g.join(', ');}).join(', ')+(VL==='en'?'. English only for now.':'.'));return;}
+  if(comp()){say(tr('You can say:')+' '+L.map(function(g){return g.join(', ');}).join(', ')+'.');return;}
   var w=document.createElement('div');w.id='layWiz';w.setAttribute('data-lvhelp','1');
   var p=document.createElement('div');p.className='panel';
   p.innerHTML='<div class="kick al">WHAT YOU CAN SAY</div><div class="src">Press Alt+Shift+L, or say Hey Laylaps first if Always listening is on.</div>';
   var ul=document.createElement('ul');ul.style.cssText='margin:8px 0 0 18px;padding:0;font-size:14px;line-height:1.5';
   L.forEach(function(g){var li=document.createElement('li');li.textContent=g.join(' \u00b7 ');ul.appendChild(li);});p.appendChild(ul);
-  var n=document.createElement('div');n.className='src';n.style.marginTop='8px';n.textContent=(VL==='en'?'English only for now. ':'')+'Voice runs on your computer and nothing is recorded or sent.';p.appendChild(n);
+  var n=document.createElement('div');n.className='src';n.style.marginTop='8px';n.textContent='Voice runs on your computer and nothing is recorded or sent.';p.appendChild(n);
   var bt=document.createElement('div');bt.className='btns';var b=document.createElement('button');b.className='btn';b.textContent='ACKNOWLEDGED';b.onclick=function(){window.layScan?layScan.close(w):w.remove();};bt.appendChild(b);p.appendChild(bt);w.appendChild(p);
   var show=function(){window.layScan?layScan.open(w):document.body.appendChild(w);};
   if(comp()&&window.fxAlert)window.fxAlert(show);else show();
