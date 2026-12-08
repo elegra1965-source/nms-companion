@@ -1,0 +1,72 @@
+// 3D Laylaps (trial): draws the real 3D sentinel on a canvas over the normal picture. Off switch: Laylaps menu > 3D Laylaps.
+(function(){
+  'use strict';
+  var KEY='nmsc_3d',cv=null,ren=null,scene,cam,holder,flames=[],ready=false,loading=false,running=false,aim=1,yaw=0,pit=0,last=0,sent=null,sz=0;
+  function enabled(){try{var v=localStorage.getItem(KEY);return v==null?true:JSON.parse(v)!==false;}catch(e){return true;}}
+  function inComp(){var c=document.getElementById('comp');return !!c&&!c.hidden&&document.body.classList.contains('comp');}
+  function load(src){return new Promise(function(ok,no){var s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=function(){no(new Error(src));};document.head.appendChild(s);});}
+  function build(){
+    sent=document.getElementById('sent');if(!sent)return;
+    cv=document.createElement('canvas');cv.id='sent3d';cv.setAttribute('aria-hidden','true');sent.parentNode.insertBefore(cv,sent.nextSibling);
+    ren=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});ren.outputEncoding=THREE.sRGBEncoding;
+    scene=new THREE.Scene();
+    scene.add(new THREE.HemisphereLight(0x9fc8ff,0x10141c,.95));
+    var key=new THREE.DirectionalLight(0xffffff,1.15);key.position.set(2,3,3);scene.add(key);
+    var rim=new THREE.DirectionalLight(0x3fb6ff,1.1);rim.position.set(-3,1,-2);scene.add(rim);
+    cam=new THREE.PerspectiveCamera(30,1,.1,50);cam.position.set(0,.1,4.6);cam.lookAt(0,0,0);
+    holder=new THREE.Group();scene.add(holder);
+    var bin=atob(window.LAYLAPS_GLB),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    window.LAYLAPS_GLB=null;
+    new THREE.GLTFLoader().parse(u.buffer,'',function(g){
+      var m=g.scene;
+      m.traverse(function(o){if(o.isMesh){var x=o.material;x.metalness=Math.min(x.metalness,.25);x.roughness=Math.max(x.roughness,.55);if(x.map&&x.emissive){x.emissiveMap=x.map;x.emissive.setRGB(.5,.5,.5)}x.needsUpdate=true}});
+      var b=new THREE.Box3().setFromObject(m),c=b.getCenter(new THREE.Vector3()),z=b.getSize(new THREE.Vector3()).length();
+      m.position.sub(c);holder.add(m);holder.scale.setScalar(2.1/z*1.08);holder.position.y=.3;
+      var gc=document.createElement('canvas');gc.width=64;gc.height=128;var gx=gc.getContext('2d'),id=gx.createImageData(64,128);
+      for(var yy=0;yy<128;yy++){var v=yy/127,wd=.7+.5*v;for(var xx=0;xx<64;xx++){var uu=(xx-31.5)/32/wd,h=Math.exp(-uu*uu*2.1)*Math.pow(Math.max(0,1-Math.pow((xx-31.5)/32,2)),2),fade=Math.pow(1-v,1.7),al=h*fade*Math.min(1,v/.18);
+        var k=(yy*64+xx)*4;id.data[k]=5+45*Math.pow(1-v,4)*h;id.data[k+1]=60+95*Math.pow(1-v,2.8);id.data[k+2]=255;id.data[k+3]=Math.min(255,al*235)}}
+      gx.putImageData(id,0,0);var ftex=new THREE.CanvasTexture(gc);
+      var rc=document.createElement('canvas');rc.width=rc.height=64;var rx=rc.getContext('2d'),rg=rx.createRadialGradient(32,32,0,32,32,32);
+      rg.addColorStop(0,'rgba(140,210,255,1)');rg.addColorStop(.2,'rgba(50,140,255,.9)');rg.addColorStop(.55,'rgba(25,90,255,.45)');rg.addColorStop(1,'rgba(20,70,255,0)');rx.fillStyle=rg;rx.fillRect(0,0,64,64);
+      var gtex=new THREE.CanvasTexture(rc);
+      [[-.452,-.94],[-.014,-.87],[.458,-.94]].forEach(function(p,i){
+        var mat=new THREE.MeshBasicMaterial({map:ftex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
+        var f=new THREE.Group(),p1=new THREE.Mesh(new THREE.PlaneGeometry(.66,.6),mat),p2=new THREE.Mesh(new THREE.PlaneGeometry(.66,.6),mat);p2.rotation.y=Math.PI/2;f.add(p1,p2);f.renderOrder=10;f.position.set(p[0],p[1]-.36,0);m.add(f);
+        var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:gtex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false}));sp.renderOrder=11;sp.scale.setScalar(.3);sp.position.set(p[0],p[1]-.02,0);m.add(sp);
+        flames.push({f:f,sp:sp,y:p[1],ph:i*2.1});
+      });
+      ready=true;loading=false;document.body.classList.add('l3d');
+    },function(){loading=false;});
+  }
+  function start(){
+    if(ready||loading||!enabled())return;loading=true;
+    Promise.resolve().then(function(){return window.THREE?0:load('vendor/three.min.js');})
+      .then(function(){return THREE.GLTFLoader?0:load('vendor/GLTFLoader.js');})
+      .then(function(){return window.LAYLAPS_GLB?0:load('vendor/laylaps-glb.js');})
+      .then(build).catch(function(){loading=false;});
+  }
+  function frame(t){
+    requestAnimationFrame(frame);
+    if(!ready||!enabled()||!inComp()||document.hidden)return;
+    if(t-last<33)return;var dt=Math.min(100,t-last);last=t;
+    var sleep=document.body.classList.contains('lsleep');
+    var S=Math.max(64,Math.round((sent.clientWidth||150)*Math.min(window.devicePixelRatio||1,2)));
+    if(S!==sz){sz=S;ren.setPixelRatio(1);ren.setSize(S,S,false);}
+    var ty=aim*.75+.05*Math.sin(t/1700),tp=sleep?.28:.04*Math.sin(t/900);
+    var k=1-Math.pow(.0015,dt/1000);yaw+=(ty-yaw)*k;pit+=(tp-pit)*k;
+    holder.rotation.set(pit,yaw,.03*Math.sin(t/1300),'YXZ');
+    holder.position.y=.3+(sleep?-.05:.04*Math.sin(t/600));
+    for(var i=0;i<flames.length;i++){var q=flames[i],L=(sleep?.3:1.0)+(sleep?0:.1*Math.sin(t/70+q.ph)+.06*Math.sin(t/31+q.ph*2));
+      q.f.scale.set(1+.08*Math.sin(t/55+q.ph),L,1+.08*Math.sin(t/63+q.ph));q.f.position.y=q.y-.02-L*.3;q.sp.scale.setScalar(.28+.03*Math.sin(t/40+q.ph));}
+    ren.render(scene,cam);
+  }
+  function sync(){
+    var cl=document.body.classList,has=cl.contains('l3d');
+    if(!enabled()){if(has)cl.remove('l3d');return;}
+    if(ready){if(!has)cl.add('l3d');}else if(inComp())start();
+  }
+  window.L3D={aim:function(d){aim=d>0?1:-1;},sync:sync,isOn:function(){return ready&&enabled();}};
+  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});
+  requestAnimationFrame(frame);
+  if(document.readyState!=='loading')sync();else document.addEventListener('DOMContentLoaded',sync);
+})();
