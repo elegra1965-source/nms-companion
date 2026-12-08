@@ -59,7 +59,7 @@ jobs:
           ls -la app/model || true
       - name: Version
         shell: bash
-        run: echo "VER=1.2.$((GITHUB_RUN_NUMBER-71))" >> "$GITHUB_ENV"
+        run: echo "VER=1.2.$((GITHUB_RUN_NUMBER-72))" >> "$GITHUB_ENV"
       - run: npm version "$VER" --no-git-tag-version
         shell: bash
       - name: Build Windows
@@ -102,7 +102,7 @@ jobs:
         shell: bash
         env: { MSG: "${{ github.event.head_commit.message }}" }
         run: |
-          echo "VER=1.2.$((GITHUB_RUN_NUMBER-71))" >> "$GITHUB_ENV"
+          echo "VER=1.2.$((GITHUB_RUN_NUMBER-72))" >> "$GITHUB_ENV"
           ls -la dist
           (cd dist && sha256sum *.exe *.dmg *.AppImage > SHA256SUMS.txt && cat SHA256SUMS.txt)
           echo "Free desktop companion for No Man's Sky. Unsigned build: Windows may say unknown publisher (More info, Run anyway); macOS needs right-click, Open. SHA256SUMS.txt lists the checksum of every installer." > notes.txt
