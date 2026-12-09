@@ -14,7 +14,7 @@ const ALL={'full-access':'granted','shortcuts':'granted','notifications':'grante
 const desktop={
  permissions:{state:async n=>n?'granted':{...ALL},request:async()=>({...ALL})},
  install:{state:async()=>'unavailable',request:async()=>{}},
- window:{setOptions:o=>B.winSet(o),place:o=>B.winPlace(o),getBounds:()=>B.winGet(),getAreas:()=>B.winAreas(),setBounds:b=>B.winSetB(b),hide:()=>B.winHide(),show:()=>B.winShow()},
+ window:{setOptions:o=>B.winSet(o),place:o=>B.winPlace(o),getBounds:()=>B.winGet(),getAreas:()=>B.winAreas(),setBounds:b=>B.winSetB(b),hide:()=>B.winHide(),show:()=>B.winShow(),ignore:v=>B.winIgnore(!!v),cursor:()=>B.cursorPos()},
  Menu:{popup:items=>B.menuPopup(ser(items))},
  tray:{set:o=>B.traySet({icon:o.icon,title:o.title,toolTip:o.toolTip,menu:ser(o.menu)})},
  globalShortcut:{register:async(a,f)=>{gs[a]=f;return B.gsRegister(a);}},
@@ -467,7 +467,7 @@ body.calm .kick,body.calm .popbox h2{font-size:13px}
       <div class="kick al">LAYLAPS</div>
       <div class="rule"><div class="t">Speak while I wait<small>Lines about expeditions, lore and tips</small></div><div class="sw" id="layOn" aria-label="Laylaps speaks"></div></div>
       <div class="rule"><div class="t">3D Laylaps<small>Switch off for the flat picture</small></div><div class="sw" id="lay3d" aria-label="3D Laylaps"></div></div>
-      <div class="rule"><div class="t">Wander around the screen</div><div class="sw" id="layWander" aria-label="Wander around the screen"></div></div>
+      <div class="rule"><div class="t">Wander around the screen</div><div class="sw" id="layWander" aria-label="Wander around the screen"></div></div><div class="rule"><div class="t">Step aside from my mouse<small>He moves out of the way when your mouse rests on him</small></div><div class="sw" id="layDodge" aria-label="Step aside from my mouse"></div></div>
       <div class="fld"><label>LAYLAPS SIZE</label><div class="btns" id="laySize"><button type="button" class="btn" data-z="s">Small</button><button type="button" class="btn" data-z="m">Medium</button><button type="button" class="btn" data-z="l">Large</button></div><div class="sub" style="margin-top:6px">Used when Laylaps floats on your screen</div></div>
       <div class="fld"><label for="layName">WHAT SHOULD LAYLAPS CALL YOU?</label><input class="inp" id="layName" maxlength="20" placeholder="Leave blank for Traveller" style="text-transform:none"></div>
       <div class="fld"><label>HOW OFTEN</label><div class="btns" id="layFreq"></div></div>
@@ -1387,8 +1387,8 @@ function cityMsg(t){const e=$('#layCityMsg');if(e)e.textContent=t;}
 async function setCity(q){q=(q||'').trim();if(!q)return false;cityMsg('Looking up...');try{const g=await geocode(q);if(!g){cityMsg('Not found. Try a city, a postcode or add the country.');return false;}S.place=g;save();cityMsg('Place: '+g.name+'. Stays on this computer. Sent only to OpenStreetMap (to find it) and Open-Meteo (the forecast).');wxTick();return true;}catch(e){cityMsg('Could not reach the weather provider. Try again later.');return false;}}
 function sumUpdate(){const e=$('#layPanelSum');if(e)e.textContent=S.on?(S.freq==='r'?'RANDOM':S.freq<1?'EVERY 30 SEC':'EVERY '+S.freq+' MIN'):'OFF';}
 function bind(){const nmI=$('#layName');if(!nmI)return;nmI.value=S.name||'';nmI.onchange=()=>{S.name=nmI.value.trim().slice(0,20);save();};
- sw($('#layOn'),()=>S.on,v=>{S.on=v;sumUpdate();});
- {const e4=$('#layWander');if(e4){const g=()=>LS.get('nmsc_wander',true)!==false,dr=()=>e4.setAttribute('aria-checked',g());e4.setAttribute('role','switch');e4.tabIndex=0;dr();const t=()=>{LS.set('nmsc_wander',!g());dr();};e4.onclick=t;e4.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();t();}};}}
+ sw($('#layOn'),()=>S.on,v=>{S.on=v;sumUpdate();});window.__laySpeaks=()=>!!S.on;
+ {const e4=$('#layWander');if(e4){const g=()=>LS.get('nmsc_wander',true)!==false,dr=()=>e4.setAttribute('aria-checked',g());e4.setAttribute('role','switch');e4.tabIndex=0;dr();const t=()=>{LS.set('nmsc_wander',!g());dr();};e4.onclick=t;e4.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();t();}};}} {const e5=$('#layDodge');if(e5){const g=()=>LS.get('nmsc_dodge',true)!==false,dr=()=>e5.setAttribute('aria-checked',g());e5.setAttribute('role','switch');e5.tabIndex=0;dr();const t=()=>{LS.set('nmsc_dodge',!g());dr();};e5.onclick=t;e5.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();t();}};}}
  {const bs=$('#laySize');if(bs){const cur=()=>{const z=localStorage.getItem('nmsc_csize');return ['s','m','l'].includes(z)?z:'m';},dr=()=>[...bs.children].forEach(b=>b.classList.toggle('am',b.dataset.z===cur()));dr();[...bs.children].forEach(b=>{b.onclick=()=>{localStorage.setItem('nmsc_csize',b.dataset.z);dr();};});}}
  {const e3=$('#lay3d');if(e3){const g=()=>LS.get('nmsc_3d',true)!==false,dr=()=>e3.setAttribute('aria-checked',g());e3.setAttribute('role','switch');e3.tabIndex=0;dr();const t=()=>{LS.set('nmsc_3d',!g());try{L3D.sync();}catch(e){}dr();};e3.onclick=t;e3.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();t();}};}}
  ['live','note','lore','tip','dry','time','arch','pet'].forEach(k=>sw($('#layK-'+k),()=>S.kinds[k],v=>{S.kinds[k]=v?1:0;}));
@@ -1720,9 +1720,8 @@ renderRules();renderRecent();renderDial();renderExp();renderLog();LAY.init();
      ...(window.__nmscUpd?[{label:T('Update now (v{v})',{v:window.__nmscUpd.latest}),click:()=>{try{window.nmscBridge.appDownload();}catch(e){}sentBubble(T('Updating'),T('Downloading the update. The installer opens when it is ready.'));}},{type:'separator'}]:[]),
      {label:'Expedition',click:()=>openView('exp')},{label:'Dialer',click:()=>openView('dial')},{label:'Atlas',click:()=>openView('atlas')},{label:'Catalogue',click:()=>openView('note')},{type:'separator'},
      {label:'Talk to Laylaps  (Alt+Shift+L)',click:()=>{try{LAYVOICE.listen();}catch(e){}}},{label:'Put Laylaps to sleep',click:()=>LAY.sleepNow()},
-     {label:'Voice',submenu:[{label:'What can I say?',click:()=>{try{LAYVOICE.help();}catch(e){}}},{label:'Report a voice problem',click:()=>{try{LAYVOICE.report();}catch(e){}}},{label:'Always listening  (Hey Laylaps)',type:'checkbox',checked:!!(window.LAYVOICE&&LAYVOICE.always()),click:()=>{try{LAYVOICE.setAlways(!LAYVOICE.always());}catch(e){}}}]},
-     {label:'Laylaps',submenu:[{label:'Laylaps sounds',type:'checkbox',checked:SND.on(),click:()=>{LS.set('nmsc_lsound',!SND.on());if(SND.on())startSnd();else stopSnd();}},{label:'Alerts on',type:'checkbox',checked:!LS.get('nmsc_mute',false),click:()=>LS.set('nmsc_mute',!LS.get('nmsc_mute',false))},{label:'Show a test alert',click:()=>{const go=()=>sentBubble(T('Expedition alert'),T('{x} ends in under 24 hours.',{x:'Aquarius'}));if(window.fxAlert)window.fxAlert(go);else go();}}]},{type:'separator'},
-     {label:'3D Laylaps',type:'checkbox',checked:LS.get('nmsc_3d',true)!==false,click:()=>{LS.set('nmsc_3d',LS.get('nmsc_3d',true)===false);try{L3D.sync();}catch(e){}}},{label:'Wander around the screen',type:'checkbox',checked:wanderOn(),click:()=>{LS.set(WN,!wanderOn());}},{label:'Size: Small',type:'radio',checked:csz==='s',click:()=>applySize('s')},{label:'Size: Medium',type:'radio',checked:csz==='m',click:()=>applySize('m')},{label:'Size: Large',type:'radio',checked:csz==='l',click:()=>applySize('l')},{label:'Laylaps setup...',click:()=>{LS.set('nmsc_openlay',true);setMode('full');}},{label:'Send feedback',click:()=>{try{window.open('https://companion.nomansskyhub.app/?feedback=1','_blank');}catch(e){}}},{type:'separator'},
+     {label:'Laylaps',submenu:[{label:'Laylaps sounds',type:'checkbox',checked:SND.on(),click:()=>{LS.set('nmsc_lsound',!SND.on());if(SND.on())startSnd();else stopSnd();}},{label:'Alerts on',type:'checkbox',checked:!LS.get('nmsc_mute',false),click:()=>LS.set('nmsc_mute',!LS.get('nmsc_mute',false))},{label:'Show a test alert',click:()=>{const go=()=>sentBubble(T('Expedition alert'),T('{x} ends in under 24 hours.',{x:'Aquarius'}));if(window.fxAlert)window.fxAlert(go);else go();}},{type:'separator'},{label:'What can I say?',click:()=>{try{LAYVOICE.help();}catch(e){}}},{label:'Report a voice problem',click:()=>{try{LAYVOICE.report();}catch(e){}}},{label:'Always listening  (Hey Laylaps)',type:'checkbox',checked:!!(window.LAYVOICE&&LAYVOICE.always()),click:()=>{try{LAYVOICE.setAlways(!LAYVOICE.always());}catch(e){}}},{type:'separator'},{label:'Send feedback',click:()=>{try{window.open('https://companion.nomansskyhub.app/?feedback=1','_blank');}catch(e){}}}]},{type:'separator'},
+     {label:'3D Laylaps',type:'checkbox',checked:LS.get('nmsc_3d',true)!==false,click:()=>{LS.set('nmsc_3d',LS.get('nmsc_3d',true)===false);try{L3D.sync();}catch(e){}}},{label:'Wander around the screen',type:'checkbox',checked:wanderOn(),click:()=>{LS.set(WN,!wanderOn());}},{label:'Step aside from my mouse',type:'checkbox',checked:dodgeOn(),click:()=>{LS.set(DK,!dodgeOn());}},{label:'Size',submenu:[{label:'Small',type:'radio',checked:csz==='s',click:()=>applySize('s')},{label:'Medium',type:'radio',checked:csz==='m',click:()=>applySize('m')},{label:'Large',type:'radio',checked:csz==='l',click:()=>applySize('l')}]},{label:'Laylaps setup...',click:()=>{LS.set('nmsc_openlay',true);setMode('full');}},{type:'separator'},
      {label:'Full window',click:()=>setMode('full')},{label:'Hide',click:()=>desktop.window.hide()},{label:'Quit NMS Companion',click:()=>{try{window.nmscBridge.appQuit();}catch(e){}}}]);}catch(e){}};
    // the picture is the drag handle: manual drag so a plain click still opens the menu
    const sw=$('#sw');let dg=null;
@@ -1732,7 +1731,7 @@ renderRules();renderRecent();renderDial();renderExp();renderLog();LAY.init();
    let cb=null;window.compSet=x=>{cb=x;};const refresh=()=>Promise.race([desktop.window.getBounds(),new Promise((_,r)=>setTimeout(r,400))]).then(x=>{cb=x;return x;});
    refresh().catch(()=>{});
    // Laylaps wanders: every so often he glides to a new spot on this screen (switch off in his menu)
-   const WN='nmsc_wander',wanderOn=()=>LS.get(WN,true)!==false;let wT=null;
+   const WN='nmsc_wander',wanderOn=()=>LS.get(WN,true)!==false;const DK='nmsc_dodge',dodgeOn=()=>LS.get(DK,true)!==false;let wT=null;
    const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
    const wBusy=()=>!!dg||flying||qOpen||grown||window.__stick||!$('#bub').hidden||LAY.asleep();
    async function wanderStep(){if(!wanderOn()||wBusy())return;let b;try{b=await refresh();}catch(e){return;}if(!b)return;
@@ -1763,6 +1762,32 @@ renderRules();renderRecent();renderDial();renderExp();renderLog();LAY.init();
    // ---- Laylaps moves (preview approved 2026-11-29): tap = beam + quick menu, right-click = full menu, 3 quick taps = tickle, throw him ----
    let flying=false,qOpen=false,qT=0,clicks=[],flings=[];
    const fxEl=$('#fx'),qm=$('#qm');
+   // only his body, the speech bubble and the tap menu catch the mouse; the clear space around him lets clicks through to what is underneath
+   const CT=/Windows|Mac/.test(navigator.userAgent);let ign=false;
+   const setIgn=async v=>{if(!CT||v===ign)return;const o=ign;ign=v;try{await desktop.window.ignore(v);}catch(e){ign=o;}};
+   const bodyE=pad=>{const r=sw.getBoundingClientRect();return{cx:r.left+r.width/2,cy:r.top+r.height/2+r.height*.03,a:r.width*.38+pad,b:r.height*.46+pad};};
+   const inE=(x,y,e)=>((x-e.cx)/e.a)**2+((y-e.cy)/e.b)**2<=1;
+   document.addEventListener('mousemove',e=>{if(!document.body.classList.contains('comp')){setIgn(false);return;}
+    if(dg||e.buttons){setIgn(false);return;}const el=document.elementFromPoint(e.clientX,e.clientY);
+    const onUi=el&&((!$('#bub').hidden&&el.closest('#bub'))||(!qm.hidden&&el.closest('#qm')));setIgn(!(onUi||inE(e.clientX,e.clientY,bodyE(0))));});
+   setInterval(()=>{if(ign&&!document.body.classList.contains('comp'))setIgn(false);},1000);
+   // step aside: if the mouse rests on him for a moment he glides out of the way (switch off in his menu)
+   const QUIPS=['I moved. You are welcome.','I will get out of your way.','Oops, was I in the way?','Pardon me, Traveller.'];
+   let dIn=0,dCool=0,dBusy=false;
+   setInterval(async()=>{if(!dodgeOn()||!document.body.classList.contains('comp')||dBusy||Date.now()<dCool||wBusy()){dIn=0;return;}
+    let c,b;try{c=await desktop.window.cursor();b=await refresh();}catch(e){return;}if(!c||!b)return;
+    const e=bodyE(22),x=c.x-b.x,y=c.y-b.y;if(!inE(x,y,e)){dIn=0;return;}dIn+=250;if(dIn<600)return;dIn=0;dBusy=true;
+    try{let ar=null;try{ar=await desktop.window.getAreas();}catch(x2){}
+     if(!ar||!ar.length)ar=[{x:screen.availLeft||0,y:screen.availTop||0,width:screen.availWidth,height:screen.availHeight}];
+     const mx=b.x+b.width/2,my=b.y+b.height/2;let ra=ar[0];for(const r of ar){if(mx>=r.x&&mx<=r.x+r.width&&my>=r.y&&my<=r.y+r.height){ra=r;break;}}
+     const dist=b.width+30;let dir=c.x<mx?1:-1;const clampX=v=>Math.max(ra.x+10,Math.min(v,ra.x+ra.width-b.width-10));
+     let tx=clampX(b.x+dir*dist);if(Math.abs(tx-b.x)<60){dir=-dir;tx=clampX(b.x+dir*dist);}if(Math.abs(tx-b.x)<20)return;
+     face(tx+b.width/2);const t0=performance.now(),dur=550;
+     await new Promise(res=>{const f=async()=>{if(dg||!dodgeOn()){res();return;}const k=Math.min(1,(performance.now()-t0)/dur),q=ease(k);
+      const nb={x:Math.round(b.x+(tx-b.x)*q),y:b.y,width:b.width,height:b.height};try{await desktop.window.setBounds(nb);cb=nb;}catch(x3){res();return;}if(k>=1)res();else setTimeout(f,30);};f();});
+     dCool=Date.now()+4000;
+     if(Math.random()<.4&&window.__laySpeaks&&window.__laySpeaks()&&$('#bub').hidden&&!LAY.asleep())setTimeout(()=>{try{sentBubble('',T(QUIPS[Math.floor(Math.random()*QUIPS.length)]));}catch(x4){}},700);
+    }finally{dBusy=false;}},250);
    const cls=(el,c,ms)=>{el.classList.remove(c);void el.offsetWidth;el.classList.add(c);if(ms)setTimeout(()=>el.classList.remove(c),ms);};
    window.fxStretch=()=>cls(fxEl,'lxstretch',1300);
    window.fxAlert=go=>{if(LAY.asleep()){go();return;}fxEl.classList.remove('lxexcited');cls(fxEl,'lxscanning',2500);cls(sw,'lxscanning',2500);

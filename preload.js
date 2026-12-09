@@ -3,7 +3,7 @@ const {contextBridge,ipcRenderer}=require('electron');
 const inv=(c)=>(...a)=>ipcRenderer.invoke(c,...a);
 const EVENTS=new Set(['menu-click','gs','win-vis','voice-dl','app-upd']);
 contextBridge.exposeInMainWorld('nmscBridge',Object.freeze({
-  winSet:inv('win-set'),winPlace:inv('win-place'),winGet:inv('win-get'),winAreas:inv('win-areas'),winSetB:inv('win-setb'),winHide:inv('win-hide'),winShow:inv('win-show'),
+  winSet:inv('win-set'),winPlace:inv('win-place'),winGet:inv('win-get'),winAreas:inv('win-areas'),winSetB:inv('win-setb'),winHide:inv('win-hide'),winShow:inv('win-show'),winIgnore:inv('win-ignore'),cursorPos:inv('cursor-pos'),
   sysIdle:inv('sys-idle'),appQuit:inv('app-quit'),appUpdate:inv('app-update'),appDownload:inv('app-download'),appUninstall:inv('app-uninstall'),petsData:inv('pets-data'),
   voiceModelUrl:inv('voice-model-url'),voiceMic:inv('voice-mic'),
   menuPopup:inv('menu-popup'),traySet:inv('tray-set'),gsRegister:inv('gs-register'),notify:inv('notify'),ai:inv('ai'),

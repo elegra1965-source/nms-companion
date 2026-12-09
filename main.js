@@ -123,6 +123,8 @@ handle('voice-model-url',async(_e,lang)=>{try{
 }catch(e){return null;}});
 handle('voice-mic',async()=>{try{if(process.platform==='darwin'&&systemPreferences.askForMediaAccess)return await systemPreferences.askForMediaAccess('microphone');}catch(e){}return true;});
 handle('app-quit',async()=>{app.quitting=true;try{if(tray)tray.destroy();}catch(_){}app.quit();return true;});
+handle('win-ignore',async(_e,on)=>{if(!win||process.platform==='linux')return false;try{win.setIgnoreMouseEvents(!!on,on?{forward:true}:undefined);}catch(_){}return true;});
+handle('cursor-pos',async()=>screen.getCursorScreenPoint());
 handle('win-hide',async()=>{win.hide();return true;});
 handle('win-show',async()=>{if(!win.isVisible())centerWin();win.show();win.focus();return true;});
 handle('menu-popup',async(_e,items)=>{mkMenu(cleanMenu(items)).popup({window:win});return true;});
