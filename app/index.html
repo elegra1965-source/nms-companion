@@ -1783,8 +1783,10 @@ renderRules();renderRecent();renderDial();renderExp();renderLog();LAY.init();
     qm.hidden=false;qm.style.visibility='hidden';const mh=box.offsetHeight||qItems().length*38;qm.hidden=true;qm.style.visibility='';window.__bubH=mh+4;window.__bubMax=mh+4;qOpen=true;if(window.compGrow)await window.compGrow(true);if(!qOpen)return;
     qm.hidden=false;qm.classList.remove('lxopen');void qm.offsetWidth;qm.classList.add('lxopen');cls(sw,'lxcharge',1500);fxEl.classList.add('lxcharged');setTimeout(()=>fxEl.classList.remove('lxcharged'),1300);
     clearTimeout(qT);qT=setTimeout(()=>qClose(),15000);}
-   function quick(){const n=Date.now();clicks=clicks.filter(t=>n-t<1600);clicks.push(n);
-    if(clicks.length>=3){clicks=[];tickle();return;}
+   let tickleUntil=0;
+   function quick(){const n=Date.now();if(n<tickleUntil)return;/* extra taps while he is being tickled are ignored */clicks=clicks.filter(t=>n-t<2000);clicks.push(n);
+    if(clicks.length>=3){clicks=[];tickleUntil=n+2400;tickle();return;}
+    if(clicks.length===2&&n-clicks[0]<700)return;/* quick second tap: part of a tickle, do not close the menu */
     if(qOpen){qClose();return;}qOpenFn();}
    window.addEventListener('blur',()=>{if(qOpen)qClose();});
    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&qOpen)qClose();});
