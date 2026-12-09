@@ -30,7 +30,7 @@ const cleanMenu=(items,d)=>(Array.isArray(items)?items.slice(0,60):[]).map(i=>{i
   if(t==='separator')return{type:'separator'};
   const o={label:str(i.label,200),type:t};if(typeof i.id==='string'&&i.id.length<=60)o.id=i.id;
   if(i.checked!==undefined)o.checked=!!i.checked;if(i.enabled!==undefined)o.enabled=!!i.enabled;
-  if(Array.isArray(i.submenu)&&(d||0)<2)o.submenu=cleanMenu(i.submenu,(d||0)+1);return o;}).filter(Boolean);
+  if(Array.isArray(i.submenu)&&(d||0)<2){o.submenu=cleanMenu(i.submenu,(d||0)+1);o.type='submenu';}return o;}).filter(Boolean);
 const ACCEL=/^(?:(?:Ctrl|Control|Alt|Shift|Command|Cmd|CommandOrControl|CmdOrCtrl|Super|Meta)\+){1,3}(?:[A-Za-z0-9]|F\d{1,2})$/;
 function create(o,bounds){
   const old=win;
