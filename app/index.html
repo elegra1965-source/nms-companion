@@ -1765,14 +1765,14 @@ renderRules();renderRecent();renderDial();renderExp();renderLog();LAY.init();
    // only his body, the speech bubble and the tap menu catch the mouse; the clear space around him lets clicks through to what is underneath
    const CT=/Windows|Mac/.test(navigator.userAgent);let ign=false;
    const setIgn=async v=>{if(!CT||v===ign)return;const o=ign;ign=v;try{await desktop.window.ignore(v);}catch(e){ign=o;}};
-   const bodyE=pad=>{const r=sw.getBoundingClientRect();return{cx:r.left+r.width/2,cy:r.top+r.height/2+r.height*.03,a:r.width*.38+pad,b:r.height*.46+pad};};
+   const bodyE=pad=>{const r=sw.getBoundingClientRect();return{cx:r.left+r.width/2,cy:r.top+r.height*.40,a:r.width*.36+pad,b:r.height*.33+pad};};
    const inE=(x,y,e)=>((x-e.cx)/e.a)**2+((y-e.cy)/e.b)**2<=1;
    document.addEventListener('mousemove',e=>{if(!document.body.classList.contains('comp')){setIgn(false);return;}
     if(dg||e.buttons){setIgn(false);return;}const el=document.elementFromPoint(e.clientX,e.clientY);
     const onUi=el&&((!$('#bub').hidden&&el.closest('#bub'))||(!qm.hidden&&el.closest('#qm')));setIgn(!(onUi||inE(e.clientX,e.clientY,bodyE(0))));});
    setInterval(()=>{if(ign&&!document.body.classList.contains('comp'))setIgn(false);},1000);
    // step aside: if the mouse rests on him for a moment he glides out of the way (switch off in his menu)
-   const QUIPS=['I moved. You are welcome.','I will get out of your way.','Oops, was I in the way?','Pardon me, Traveller.'];
+   const QUIPS=['Relocating, {n}. Apparently I was blocking the interface.','Clearing your sightline, {n}. You are welcome.','Out of your way, {n}. I will be over here, observing.','Pardon me, {n}. My jets were in the way. Again.','Even the Atlas steps aside for a Traveller, {n}.','Sentinels never move for you, {n}. I do.'];
    let dIn=0,dCool=0,dBusy=false;
    setInterval(async()=>{if(!dodgeOn()||!document.body.classList.contains('comp')||dBusy||Date.now()<dCool||wBusy()){dIn=0;return;}
     let c,b;try{c=await desktop.window.cursor();b=await refresh();}catch(e){return;}if(!c||!b)return;
@@ -1786,7 +1786,7 @@ renderRules();renderRecent();renderDial();renderExp();renderLog();LAY.init();
      await new Promise(res=>{const f=async()=>{if(dg||!dodgeOn()){res();return;}const k=Math.min(1,(performance.now()-t0)/dur),q=ease(k);
       const nb={x:Math.round(b.x+(tx-b.x)*q),y:b.y,width:b.width,height:b.height};try{await desktop.window.setBounds(nb);cb=nb;}catch(x3){res();return;}if(k>=1)res();else setTimeout(f,30);};f();});
      dCool=Date.now()+4000;
-     if(Math.random()<.4&&window.__laySpeaks&&window.__laySpeaks()&&$('#bub').hidden&&!LAY.asleep())setTimeout(()=>{try{sentBubble('',T(QUIPS[Math.floor(Math.random()*QUIPS.length)]));}catch(x4){}},700);
+     if(Math.random()<.4&&window.__laySpeaks&&window.__laySpeaks()&&$('#bub').hidden&&!LAY.asleep())setTimeout(()=>{try{sentBubble('',T(QUIPS[Math.floor(Math.random()*QUIPS.length)]).replace(/\{n\}/g,LAY.nm()));}catch(x4){}},700);
     }finally{dBusy=false;}},250);
    const cls=(el,c,ms)=>{el.classList.remove(c);void el.offsetWidth;el.classList.add(c);if(ms)setTimeout(()=>el.classList.remove(c),ms);};
    window.fxStretch=()=>cls(fxEl,'lxstretch',1300);
