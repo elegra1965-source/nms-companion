@@ -1,7 +1,7 @@
 // 3D Laylaps (trial): draws the real 3D sentinel on a canvas over the normal picture. Off switch: Laylaps menu > 3D Laylaps.
 (function(){
   'use strict';
-  var KEY='nmsc_3d',cv=null,ren=null,scene,cam,holder,flames=[],ready=false,loading=false,running=false,aim=1,yaw=0,pit=0,last=0,sent=null,sz=0;
+  var DSH={y:.43,x:.36,px:0,py:.45,pz:-.1,cx:0,cy:.68,cz:.15},RN=4,KEY='nmsc_3d',cv=null,ren=null,scene,cam,holder,flames=[],dish=null,rings=[],ready=false,loading=false,running=false,aim=1,yaw=0,pit=0,last=0,sent=null,sz=0;
   function enabled(){try{var v=localStorage.getItem(KEY);return v==null?true:JSON.parse(v)!==false;}catch(e){return true;}}
   function inComp(){var c=document.getElementById('comp');return !!c&&!c.hidden&&document.body.classList.contains('comp');}
   function load(src){return new Promise(function(ok,no){var s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=function(){no(new Error(src));};document.head.appendChild(s);});}
@@ -21,7 +21,7 @@
       var m=g.scene;
       m.traverse(function(o){if(o.isMesh){var x=o.material;x.metalness=Math.min(x.metalness,.25);x.roughness=Math.max(x.roughness,.55);if(x.map&&x.emissive){x.emissiveMap=x.map;x.emissive.setRGB(.5,.5,.5)}x.needsUpdate=true}});
       var b=new THREE.Box3().setFromObject(m),c=b.getCenter(new THREE.Vector3()),z=b.getSize(new THREE.Vector3()).length();
-      m.position.sub(c);holder.add(m);holder.scale.setScalar(2.1/z*1.08);holder.position.y=.3;
+      m.position.sub(c);holder.add(m);holder.scale.setScalar(2.1/z*.95);holder.position.y=.18;
       var gc=document.createElement('canvas');gc.width=64;gc.height=128;var gx=gc.getContext('2d'),id=gx.createImageData(64,128);
       for(var yy=0;yy<128;yy++){var v=yy/127,wd=.7+.5*v;for(var xx=0;xx<64;xx++){var uu=(xx-31.5)/32/wd,h=Math.exp(-uu*uu*2.1)*Math.pow(Math.max(0,1-Math.pow((xx-31.5)/32,2)),2),fade=Math.pow(1-v,1.7),al=h*fade*Math.min(1,v/.18);
         var k=(yy*64+xx)*4;id.data[k]=5+45*Math.pow(1-v,4)*h;id.data[k+1]=60+95*Math.pow(1-v,2.8);id.data[k+2]=255;id.data[k+3]=Math.min(255,al*235)}}
@@ -35,6 +35,14 @@
         var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:gtex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false}));sp.renderOrder=11;sp.scale.setScalar(.3);sp.position.set(p[0],p[1]-.02,0);m.add(sp);
         flames.push({f:f,sp:sp,y:p[1],ph:i*2.1});
       });
+      // the dish is part of the one baked mesh: cut the triangles that sit wholly up there into their own mesh so it can turn on its stalk
+      try{var bm=null;m.traverse(function(o){if(o.isMesh&&!bm)bm=o});var g0=bm.geometry,ps=g0.attributes.position,ix=g0.index;
+        if(ix){var A=ix.array,dn=[],bn=[],q,k,ok;for(q=0;q<A.length;q+=3){ok=true;for(k=0;k<3;k++){var vv=A[q+k];if(ps.getY(vv)<DSH.y||Math.abs(ps.getX(vv))>DSH.x){ok=false;break;}}if(ok)dn.push(A[q],A[q+1],A[q+2]);else bn.push(A[q],A[q+1],A[q+2]);}
+          if(dn.length>600){var D=g0.clone();D.setIndex(dn);D.translate(-DSH.px,-DSH.py,-DSH.pz);g0.setIndex(bn);dish=new THREE.Mesh(D,bm.material);dish.position.set(DSH.px,DSH.py,DSH.pz);bm.add(dish);}}}catch(e){dish=null;}
+      // signal rings: small to large, leaving the dish one after another
+      var gr=document.createElement('canvas');gr.width=gr.height=128;var gq=gr.getContext('2d');gq.lineWidth=7;gq.strokeStyle='rgba(120,235,255,1)';gq.shadowColor='rgba(0,214,238,1)';gq.shadowBlur=10;gq.beginPath();gq.arc(64,64,52,0,Math.PI*2);gq.stroke();
+      var rtex=new THREE.CanvasTexture(gr);
+      for(var ri=0;ri<RN;ri++){var rs=new THREE.Sprite(new THREE.SpriteMaterial({map:rtex,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false}));rs.renderOrder=12;rs.position.set(DSH.cx,DSH.cy,DSH.cz);rs.visible=false;m.add(rs);rings.push(rs);}
       ready=true;loading=false;document.body.classList.add('l3d');
     },function(){loading=false;});
   }
@@ -55,9 +63,11 @@
     var ty=aim*.75+.05*Math.sin(t/1700),tp=sleep?.28:.04*Math.sin(t/900);
     var k=1-Math.pow(.0015,dt/1000);yaw+=(ty-yaw)*k;pit+=(tp-pit)*k;
     holder.rotation.set(pit,yaw,.03*Math.sin(t/1300),'YXZ');
-    holder.position.y=.3+(sleep?-.05:.04*Math.sin(t/600));
+    holder.position.y=.18+(sleep?-.05:.04*Math.sin(t/600));
     for(var i=0;i<flames.length;i++){var q=flames[i],L=(sleep?.3:1.0)+(sleep?0:.1*Math.sin(t/70+q.ph)+.06*Math.sin(t/31+q.ph*2));
       q.f.scale.set(1+.08*Math.sin(t/55+q.ph),L,1+.08*Math.sin(t/63+q.ph));q.f.position.y=q.y-.02-L*.3;q.sp.scale.setScalar(.28+.03*Math.sin(t/40+q.ph));}
+    if(dish){dish.rotation.y=sleep?0:.95*Math.sin(t/1500);}
+    for(var ri=0;ri<rings.length;ri++){var rg=rings[ri],ph=((t-ri*260)%5200)/1700;if(sleep||ph<0||ph>1||t<ri*260){rg.visible=false;continue;}rg.visible=true;rg.scale.setScalar(.14+1.15*ph);rg.material.opacity=Math.pow(1-ph,1.3)*.95;}
     ren.render(scene,cam);
   }
   function sync(){
