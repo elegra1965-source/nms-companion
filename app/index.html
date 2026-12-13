@@ -27,19 +27,22 @@ const desktop={
 const sample=async(prompt,opt)=>{
  const key=(localStorage.getItem('nmsc_key')||'').trim();if(!key){const e=new Error('no key');e.code='no_key';throw e;}
  const tools=(opt&&opt.tools)||[];const defs=tools.map(t=>({name:t.name,description:t.description,input_schema:t.inputSchema}));
- const msgs=[{role:'user',content:prompt}];let text='';
- for(let n=0;n<4;n++){
-  const r=await B.ai({key,body:{max_tokens:700,messages:msgs,...(defs.length?{tools:defs}:{})}});
+ const msgs=[{role:'user',content:prompt}];let text='',held='',web=true;
+ for(let n=0;n<6;n++){
+  const all=web?[...defs,{type:'web_search_20250305',name:'web_search',max_uses:3}]:defs;
+  const r=await B.ai({key,body:{max_tokens:1024,messages:msgs,...(all.length?{tools:all}:{})}});
+  if(!r.ok&&r.status===400&&web){web=false;continue;} // web search switched off on this account: answer without it
   if(!r.ok){const e=new Error('ai '+r.status);e.code=r.status===401?'bad_key':r.status===429?'rate_limited':'ai_error';throw e;}
-  const j=r.json,parts=j.content||[];const tx=parts.filter(p=>p.type==='text').map(p=>p.text).join('');if(tx){text=tx;if(opt&&opt.onText)opt.onText({text});}
-  const uses=parts.filter(p=>p.type==='tool_use');if(j.stop_reason!=='tool_use'||!uses.length)break;
+  const j=r.json,parts=j.content||[];const tx=parts.filter(p=>p.type==='text').map(p=>p.text).join('');if(tx){text=held+tx;if(opt&&opt.onText)opt.onText({text});}
+  if(j.stop_reason==='pause_turn'){held+=tx;msgs.push({role:'assistant',content:parts});continue;} // long search: let it carry on
+  held='';const uses=parts.filter(p=>p.type==='tool_use');if(j.stop_reason!=='tool_use'||!uses.length)break;
   msgs.push({role:'assistant',content:parts});const res=[];
   for(const u of uses){const t=tools.find(x=>x.name===u.name);let out='{}';try{out=t?await t.execute(u.input||{}):'{}';}catch(e){out='error';}res.push({type:'tool_result',tool_use_id:u.id,content:String(out)});}
   msgs.push({role:'user',content:res});
  }
  return {text};
 };
-const tts=('speechSynthesis' in window)?{speak:async(t,o)=>{const u=new SpeechSynthesisUtterance(t);if(o&&o.language)u.lang=o.language;speechSynthesis.cancel();speechSynthesis.speak(u);}}:null;
+const tts=('speechSynthesis' in window)?{speak:async(t,o)=>{const u=new SpeechSynthesisUtterance(t);if(o&&o.language)u.lang=o.language;speechSynthesis.cancel();speechSynthesis.speak(u);},stop:()=>speechSynthesis.cancel()}:null;
 window.claude={use:async n=>n==='desktop'?desktop:n==='sample'?sample:n==='tts'?tts:null};
 })();
 </script>
@@ -415,15 +418,16 @@ body.calm .kick,body.calm .popbox h2{font-size:13px}
       <div class="ask"><input class="inp" id="aIn" placeholder="Ask the Atlas" aria-label="Ask the Atlas"><button class="btn pri" id="aSend">SEND</button></div>
       <div class="btns"><button class="btn" id="aMic" hidden><img data-i="mic" alt="Microphone">HOLD TO TALK</button><button class="btn" id="aStop">STOP VOICE</button><button class="btn" id="aClear">NEW CHAT</button></div>
       <div class="src" id="aNote"></div>
-      <div class="fold" id="keyBox" hidden><div class="two fld"><input class="inp" id="keyIn" type="password" placeholder="YOUR CLAUDE API KEY (OPTIONAL)" autocomplete="off"><button class="btn pri" id="keySave">SAVE KEY</button></div><div class="src">Stored only on this computer. Answers use your own Claude account and are billed by Anthropic to you, not to us. Leave empty for free offline answers.</div></div>
+      <div class="fold" id="keyBox" hidden><div class="two fld"><input class="inp" id="keyIn" type="password" placeholder="YOUR CLAUDE API KEY (OPTIONAL)" autocomplete="off"><button class="btn pri" id="keySave">SAVE KEY</button></div><div class="src">Stored only on this computer. With your key the Atlas answers any question and can search the web, billed by Anthropic to you, not to us. Without a key it answers expedition and catalogue questions only, free.</div><div class="src">Already use ATLAS? Paste the same key here. It is not copied across for you.</div></div>
     </div>
     <div class="panel">
       <div class="kick al">TRANSMISSION LOG</div>
       <div class="row"><span>Exchanges saved</span><b id="txCount">0</b></div>
       <div class="src" id="txWhere"></div>
-      <div class="btns"><button class="btn" id="txOpen">OPEN LOG FILE</button><button class="btn" id="txFolder">OPEN FOLDER</button></div>
+      <div class="btns"><button class="btn" id="txOpen">OPEN LOG</button><button class="btn" id="txFolder">OPEN FOLDER</button></div>
     </div>
-  </div></section>
+  </div>  <div class="fold pop" id="txView" hidden role="dialog" aria-modal="true" aria-labelledby="txH"><div class="popbox" style="max-width:640px"><h2 id="txH">TRANSMISSION LOG</h2><div class="btns" style="margin:0 0 10px"><button class="btn pri" id="txClose">CLOSE</button></div><div id="txList" style="display:flex;flex-direction:column;gap:8px"></div><div class="btns"><button class="btn" id="txMore" hidden>SHOW MORE</button></div></div></div>
+  </section>
 
   <section id="t-note" hidden>
     <div class="panel">
@@ -1296,8 +1300,9 @@ if(window.NMSC_STANDALONE){$('#keyBox').hidden=false;$('#bkPanel').hidden=false;
  $('#appChk').onclick=()=>{if(upd){$('#appMsg').textContent='Starting update...';window.nmscBridge.appDownload();}else chk(false);};
  $('#appUn').onclick=async()=>{const m=await window.nmscBridge.appUninstall();$('#appMsg').textContent=m;};
  setTimeout(()=>chk(true),8000);setInterval(()=>chk(true),10*60*1000);window.addEventListener('online',()=>chk(true));window.nmscBridge.on('win-vis',v=>{if(v)chk(true);});
- $('#keyIn').value=localStorage.getItem('nmsc_key')?'saved':'';
- $('#keySave').onclick=()=>{const v=$('#keyIn').value.trim();if(v==='saved')return;if(v)localStorage.setItem('nmsc_key',v);else localStorage.removeItem('nmsc_key');$('#keyIn').value=v?'saved':'';$('#aNote').textContent=v?'Key saved on this computer.':'Key removed. The Atlas answers offline.';};
+ const keyUI=()=>{const has=!!localStorage.getItem('nmsc_key'),i=$('#keyIn');i.placeholder=has?'KEY SAVED':'YOUR CLAUDE API KEY (OPTIONAL)';$('#keySave').textContent=has&&!i.value.trim()?'REMOVE KEY':'SAVE KEY';};
+ $('#keyIn').oninput=keyUI;keyUI();
+ $('#keySave').onclick=()=>{const v=$('#keyIn').value.trim(),had=!!localStorage.getItem('nmsc_key');if(v)localStorage.setItem('nmsc_key',v);else if(had)localStorage.removeItem('nmsc_key');else return;$('#keyIn').value='';keyUI();$('#aNote').textContent=v?'Key saved on this computer.':'Key removed. The Atlas answers offline.';};
  $('#bkOut').onclick=()=>{const o={app:'nms-companion',v:1,data:{}};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('nmsc_')&&k!=='nmsc_key'&&k!=='nmsc_ap')o.data[k]=localStorage.getItem(k);}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='nms-companion-backup.json';document.body.appendChild(a);a.click();a.remove();};
  $('#bkIn').onclick=()=>$('#bkFile').click();
@@ -1424,7 +1429,7 @@ function wiz(step){if(!W){W=document.createElement('div');W.id='layWiz';document
   q('#wx').onclick=async()=>{const v=q('#wc').value.trim();if(!v){go('end');return;}q('#wm').textContent=T('Looking up...');const g=await geocode(v).catch(()=>null);if(!g){q('#wm').textContent=T('Not found. Try a city, a postcode or add the country, or Skip.');return;}S.place=g;save();wxTick();go('end');};q('#ws').onclick=()=>go('end');}
  if(step==='end'){card(T('LAYLAPS'),'<div class="src">'+T('All set, {n}. I shall keep watch. You can change anything later under Alerts, or run this tour again with SETUP AGAIN.',{n:nm()})+'</div><div class="src" style="margin-top:8px">'+T('Tip: click LAYLAPS at the top to shrink me into a floating sentinel. Tap me, then choose Full window, to bring the app back.')+'</div><div class="btns"><button class="btn pri" id="wx">'+T('DONE')+'</button></div>');q('#wx').onclick=wend;}}
 /* what's new after an update */
-const NEWS=[{id:'3d',t:"Laylaps is now a real 3D model. He turns to face the middle of your screen and his jets glow. To go back to the flat picture, switch off 3D Laylaps in his right-click menu."},{id:'pets',t:'You can now search rare pets (Xenodex list) in the Catalogue: Find a rare pet. DIAL IT dials the portal, then opens the Galactic Map on the pet\'s planet.'},{id:'voice',t:'You can now talk to Laylaps. Press Alt+Shift+L or choose Talk to me in his menu, then say a command such as go to sleep, wake up, what is the expedition or open the dialer. It works in all 13 languages: a small speech model downloads the first time you choose one. Voice recognition runs on your computer and nothing is recorded or sent anywhere. Right-click Laylaps and choose What can I say? for the full list.'},{id:'always',t:'Laylaps can now listen for Hey Laylaps. It is off by default: turn it on with Always listening in his tap menu. Say Hey Laylaps, then a command such as go to sleep. A soft glow shows he is listening, and he only listens while he is visible on screen.'}];
+const NEWS=[{id:'atlaskey',t:'With your own Claude key the Atlas now answers any question and can search the web. OPEN LOG shows past chats inside the app, and right-click now pastes into boxes.'},{id:'3d',t:"Laylaps is now a real 3D model. He turns to face the middle of your screen and his jets glow. To go back to the flat picture, switch off 3D Laylaps in his right-click menu."},{id:'pets',t:'You can now search rare pets (Xenodex list) in the Catalogue: Find a rare pet. DIAL IT dials the portal, then opens the Galactic Map on the pet\'s planet.'},{id:'voice',t:'You can now talk to Laylaps. Press Alt+Shift+L or choose Talk to me in his menu, then say a command such as go to sleep, wake up, what is the expedition or open the dialer. It works in all 13 languages: a small speech model downloads the first time you choose one. Voice recognition runs on your computer and nothing is recorded or sent anywhere. Right-click Laylaps and choose What can I say? for the full list.'},{id:'always',t:'Laylaps can now listen for Hey Laylaps. It is off by default: turn it on with Always listening in his tap menu. Say Hey Laylaps, then a command such as go to sleep. A soft glow shows he is listening, and he only listens while he is visible on screen.'}];
 /* scan-line reveal / dismiss for popups, same look as the sites' patch notes */
 (function(){const red=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
 const st=document.createElement('style');st.textContent='.lscbar{position:fixed;left:0;right:0;top:-10px;height:2px;background:#00e5ff;box-shadow:0 0 12px 3px rgba(0,229,255,.7),0 0 40px 8px rgba(0,229,255,.25);z-index:2147483003;pointer-events:none}.lscbar::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:70px;background:linear-gradient(0deg,rgba(0,229,255,.18),transparent)}.lscbar.up::after{bottom:auto;top:2px;background:linear-gradient(180deg,rgba(0,229,255,.18),transparent)}';document.head.appendChild(st);
@@ -1502,10 +1507,10 @@ const LANGS={en:'English',es:'Espa\u00f1ol',de:'Deutsch',nl:'Nederlands',pl:'Pol
 $('#aLang').innerHTML=Object.entries(LANGS).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('');
 $('#aLang').value=LS.get('nmsc_alang',(window.NMSI&&NMSI.lang())||'en');$('#uiLang').innerHTML=Object.entries(LANGS).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('');$('#uiLang').value=(window.NMSI&&NMSI.lang())||'en';$('#uiLang').onchange=()=>{if(window.NMSI)NMSI.set($('#uiLang').value);};$('#aLang').onchange=()=>LS.set('nmsc_alang',$('#aLang').value);
 $('#aVoice').value=LS.get('nmsc_avoice','1');$('#aVoice').onchange=()=>LS.set('nmsc_avoice',$('#aVoice').value);
-let sampleFn=null,tts=null,dict=null,hist=[],busy=false,txN=LS.get('nmsc_txn',0);
+let stopN=0,sampleFn=null,tts=null,dict=null,hist=[],busy=false,txN=LS.get('nmsc_txn',0);
 $('#txCount').textContent=txN;
 function bubble(role,text){const m=document.createElement('div');m.className='msg '+(role==='u'?'u':'a');const s=document.createElement('small');s.textContent=role==='u'?'TRAVELLER':'ATLAS';const b=document.createElement('span');b.textContent=text;m.append(s,b);$('#chat').appendChild(m);$('#chat').scrollTop=1e9;return b;}
-function atlasPrompt(lang){return 'You are THE ATLAS, the calm, slightly formal ship intelligence from No Man\'s Sky, speaking to a Traveller through the NMS Companion desktop app. Reply in '+LANGS[lang]+'. Keep replies under 70 words unless asked for detail. Stay in character but be accurate: never invent game facts, portal addresses, item stats or dates; if you are unsure, say so and suggest the Traveller checks the game or the tools at nomansskyhub.app. Use the tools for expedition timing and for the Traveller\'s own notebook. No emoji and no dashes as punctuation.';}
+function atlasPrompt(lang){return 'You are THE ATLAS, the calm, slightly formal ship intelligence from No Man\'s Sky, speaking to a Traveller through the NMS Companion desktop app. Reply in '+LANGS[lang]+'. Answer any question the Traveller asks, about the game or the real world, and never turn one down for being outside No Man\'s Sky. Use web search for anything current, such as weather or news, instead of guessing. Keep replies under 70 words unless asked for detail. Your replies are read aloud, so use plain sentences with no markdown, lists or links. Stay in character but be accurate: never invent game facts, portal addresses, item stats or dates; if you are unsure, say so and suggest the Traveller checks the game or the tools at nomansskyhub.app. Use the tools for expedition timing and for the Traveller\'s own notebook. No emoji and no dashes as punctuation.';}
 const atlasTools=[
  {name:'expedition_status',description:'Current live expedition, when it ends, the next one, and community research progress.',inputSchema:{type:'object',properties:{}},execute:async()=>{const l=data.live,n=data.next,r=data.research;return JSON.stringify({live:l&&{name:l.name,ends:dt(l.end),hoursLeft:Math.round((l.end-nowMs())/36e5)},next:n&&{name:n.name,starts:dt(l.end),estimated:!!n.estimated},research:r&&{mission:r.mission,tier:r.tier,of:r.totalTiers,percent:r.percentage},source:srcLive?'live feed':'saved copy'});}},
  {name:'notebook_search',description:'Search the Traveller\'s own notebook of systems, bases and discoveries by name, note or hex address.',inputSchema:{type:'object',properties:{query:{type:'string'}},required:['query']},execute:async({query})=>{const q=(query||'').toLowerCase();return JSON.stringify(notes.filter(n=>(n.name+' '+n.note+' '+n.hex+' '+n.type).toLowerCase().includes(q)).slice(0,6).map(n=>({type:n.type,name:n.name,hex:n.hex,galaxy:GN[n.gal],note:n.note})));}}
@@ -1519,18 +1524,18 @@ async function ask(q){
  if(!sampleFn){bubble('a','The Atlas needs the Claude artifact runtime to think. Open this app from the Claude desktop app.');return;}
  busy=true;$('#aSend').disabled=true;const lang=$('#aLang').value;bubble('u',q);const out=bubble('a','...');
  const transcript=hist.slice(-8).map(h=>(h.r==='u'?'Traveller: ':'Atlas: ')+h.t).join('\n');
- const prompt=atlasPrompt(lang)+'\n\nConversation so far:\n'+(transcript||'(none)')+'\n\nTraveller: '+q+'\nAtlas:';
+ const asked=stopN;const prompt=atlasPrompt(lang)+'\n\nConversation so far:\n'+(transcript||'(none)')+'\n\nTraveller: '+q+'\nAtlas:';
  try{
   const r=await sampleFn(prompt,{tools:atlasTools,cache:false,modelTier:'quick',onText:({text})=>{out.textContent=text;$('#chat').scrollTop=1e9;}});
   const ans=(r.text||'').trim()||'The signal was lost, Traveller.';out.textContent=ans;hist.push({r:'u',t:q},{r:'a',t:ans});
   logTx(lang,q,ans);
-  if($('#aVoice').value==='1'&&tts){tts.speak(ans.slice(0,1900),{language:lang,voice:'airy'}).catch(()=>{});}
+  if($('#aVoice').value==='1'&&tts&&asked===stopN){tts.speak(ans.slice(0,1900),{language:lang,voice:'airy'}).catch(()=>{});}
  }catch(e){if(e&&e.code==='no_key'){const a=localAtlas(q);out.textContent=a;hist.push({r:'u',t:q},{r:'a',t:a});logTx(lang,q,a);busy=false;$('#aSend').disabled=false;return;}out.textContent=(e&&e.code==='bad_key')?'That Claude key was not accepted. Check it below.':(e&&e.code==='rate_limited')?'The Atlas is busy. Try again in a minute.':(e&&e.code==='not_granted')?'Permission for the Atlas was declined.':'The signal was lost. Try again.';}
  busy=false;$('#aSend').disabled=false;
 }
 $('#aSend').onclick=()=>{const v=$('#aIn').value;$('#aIn').value='';ask(v);};
 $('#aIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#aSend').click();}};
-$('#aStop').onclick=()=>{try{tts&&tts.stop();}catch(e){}};
+$('#aStop').onclick=()=>{stopN++;try{tts&&tts.stop();}catch(e){}};
 $('#aClear').onclick=()=>{hist=[];$('#chat').innerHTML='';};
 async function logTx(lang,q,a){
  try{window.__act&&window.__act('atlas');}catch(e){}
@@ -1539,9 +1544,22 @@ async function logTx(lang,q,a){
  if(await fsOK()){try{await desktop.fs.mkdir(BASE,{recursive:true});await desktop.fs.appendFile(BASE+'/Transmission Log.md',block,'utf8');return;}catch(e){}}
  const arr=LS.get('nmsc_tx',[]);arr.push(block);LS.set('nmsc_tx',arr.slice(-40));
 }
-async function showWhere(){const ok=await fsOK();$('#txWhere').textContent=ok?'Saved to Documents\\NMS Companion\\Transmission Log.md':'Kept in this window only. Enable desktop features (Alerts tab) to save it as a file.';$('#nbWhere').textContent=ok?'Saved to Documents\\NMS Companion\\Notebook':'Kept in this window only. Enable desktop features (Alerts tab) to save to your laptop.';$('#stFs').textContent=ok?'ON':'OFF';$('#stFs').className=ok?'ok':'warn';$('#txOpen').classList.toggle('off',!ok);$('#txFolder').classList.toggle('off',!ok);$('#nbFolder').classList.toggle('off',!ok);}
+async function showWhere(){const ok=await fsOK();$('#txWhere').textContent=ok?'Saved to Documents\\NMS Companion\\Transmission Log.md':'Kept in this window only. Enable desktop features (Alerts tab) to save it as a file.';$('#nbWhere').textContent=ok?'Saved to Documents\\NMS Companion\\Notebook':'Kept in this window only. Enable desktop features (Alerts tab) to save to your laptop.';$('#stFs').textContent=ok?'ON':'OFF';$('#stFs').className=ok?'ok':'warn';$('#txFolder').classList.toggle('off',!ok);$('#nbFolder').classList.toggle('off',!ok);}
 $('#appFb').onclick=()=>{try{window.open('https://companion.nomansskyhub.app/?feedback=1','_blank');}catch(e){}};
-$('#txOpen').onclick=async()=>{try{await desktop.shell.openPath(BASE+'/Transmission Log.md');}catch(e){$('#txWhere').textContent='Nothing saved yet.';}};
+let txAll=[],txShown=5;
+async function txRead(){let raw='';if(await fsOK()){try{raw=await desktop.fs.readFile(BASE+'/Transmission Log.md');}catch(e){}}raw=(raw||'')+'\n'+LS.get('nmsc_tx',[]).join('');
+ return raw.replace(/\r/g,'').split(/^### (?=.* UK, )/m).map(b=>{const m=b.match(/^(.*)\n\*\*Traveller:\*\* ([\s\S]*?)\n\n\*\*Atlas:\*\* ([\s\S]*)$/);return m&&{when:m[1],q:m[2],a:m[3].trim()};}).filter(Boolean).reverse();}
+function txDraw(){const l=$('#txList');l.textContent='';if(!txAll.length){const d=document.createElement('div');d.className='src';d.textContent='Nothing saved yet.';l.appendChild(d);}
+ txAll.slice(0,txShown).forEach(x=>{const m=document.createElement('div');m.className='msg';const add=(t,v)=>{const e=document.createElement(t);e.textContent=v;m.appendChild(e);return e;};
+  add('small',x.when);add('small','TRAVELLER');add('div',x.q);add('small','ATLAS').style.marginTop='8px';add('div',x.a);
+  const c=add('button','COPY');c.className='btn';c.style.marginTop='8px';c.onclick=async()=>{try{await navigator.clipboard.writeText(x.when+'\nTraveller: '+x.q+'\nAtlas: '+x.a);c.textContent='COPIED';setTimeout(()=>c.textContent='COPY',1200);}catch(e){}};
+  l.appendChild(m);});
+ $('#txMore').hidden=txAll.length<=txShown;}
+const txCloseView=()=>{$('#txView').hidden=true;};
+$('#txOpen').onclick=async()=>{txAll=await txRead();txShown=5;txDraw();$('#txView').hidden=false;$('#txClose').focus();};
+$('#txClose').onclick=txCloseView;$('#txMore').onclick=()=>{txShown+=10;txDraw();};
+$('#txView').onclick=e=>{if(e.target===$('#txView'))txCloseView();};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#txView').hidden)txCloseView();});
 $('#txFolder').onclick=async()=>{try{await ensureDirs();await desktop.shell.openPath(BASE);}catch(e){}};
 $('#nbFolder').onclick=async()=>{try{await ensureDirs();await desktop.shell.openPath(BASE+'/Notebook');}catch(e){}};
 /* push to talk: hold Ctrl+Space in the window, or hold the button */

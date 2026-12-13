@@ -32,6 +32,15 @@ const cleanMenu=(items,d)=>(Array.isArray(items)?items.slice(0,60):[]).map(i=>{i
   if(i.checked!==undefined)o.checked=!!i.checked;if(i.enabled!==undefined)o.enabled=!!i.enabled;
   if(Array.isArray(i.submenu)&&(d||0)<2){o.submenu=cleanMenu(i.submenu,(d||0)+1);o.type='submenu';}return o;}).filter(Boolean);
 const ACCEL=/^(?:(?:Ctrl|Control|Alt|Shift|Command|Cmd|CommandOrControl|CmdOrCtrl|Super|Meta)\+){1,3}(?:[A-Za-z0-9]|F\d{1,2})$/;
+// right-click in a text box (or on selected text): Electron has no menu of its own, so paste did nothing
+async function editMenu(w,p){
+  if(!p.isEditable&&!(p.selectionText||'').trim())return;
+  let l=['Cut','Copy','Paste','Select all'];
+  try{l=await w.webContents.executeJavaScript("['Cut','Copy','Paste','Select all'].map(s=>window.NMSI?window.NMSI.T(s):s)");}catch(_){}
+  if(w.isDestroyed())return;const f=p.editFlags||{};
+  const t=p.isEditable?[{role:'cut',label:l[0],enabled:!!f.canCut},{role:'copy',label:l[1],enabled:!!f.canCopy},{role:'paste',label:l[2],enabled:!!f.canPaste},{type:'separator'},{role:'selectAll',label:l[3]}]:[{role:'copy',label:l[1]}];
+  Menu.buildFromTemplate(t).popup({window:w});
+}
 function create(o,bounds){
   const old=win;
   const w=new BrowserWindow({width:o.width,height:o.height,minWidth:o.minWidth,minHeight:o.minHeight,frame:o.frame,alwaysOnTop:!!o.alwaysOnTop,transparent:!!o.transparent,resizable:o.resizable!==false,hasShadow:o.hasShadow!==false,
@@ -44,6 +53,7 @@ function create(o,bounds){
   w.once('ready-to-show',()=>{w.show();if(old&&!old.isDestroyed()){old.removeAllListeners('closed');old.destroy();}});
   w.on('hide',()=>{try{w.webContents.send('win-vis',false);}catch(_){}});w.on('show',()=>{try{w.webContents.send('win-vis',true);}catch(_){}});
   w.on('close',e=>{if(!app.quitting&&tray){e.preventDefault();w.hide();}});
+  w.webContents.on('context-menu',(_e,p)=>editMenu(w,p));
   w.webContents.setWindowOpenHandler(({url})=>{if(/^https:/.test(url))shell.openExternal(url);return {action:'deny'};});
   w.webContents.on('will-navigate',(e,url)=>{e.preventDefault();if(/^https:/.test(url))shell.openExternal(url);});
   win=w;opts=o;

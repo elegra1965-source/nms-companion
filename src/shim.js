@@ -35,6 +35,6 @@ const sample=async(prompt,opt)=>{
  }
  return {text};
 };
-const tts=('speechSynthesis' in window)?{speak:async(t,o)=>{const u=new SpeechSynthesisUtterance(t);if(o&&o.language)u.lang=o.language;speechSynthesis.cancel();speechSynthesis.speak(u);}}:null;
+const tts=('speechSynthesis' in window)?{speak:async(t,o)=>{const u=new SpeechSynthesisUtterance(t);if(o&&o.language)u.lang=o.language;speechSynthesis.cancel();speechSynthesis.speak(u);},stop:()=>speechSynthesis.cancel()}:null;
 window.claude={use:async n=>n==='desktop'?desktop:n==='sample'?sample:n==='tts'?tts:null};
 })();
