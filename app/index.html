@@ -144,6 +144,8 @@ select.inp{font-size:13px}
 .tabs button{flex-direction:column;gap:3px;font-size:10px;padding:8px 2px;letter-spacing:.06em}
 .tabs button img{width:24px;height:24px}
 .chat{max-height:300px;min-height:80px;overflow:auto;margin:10px 0;display:flex;flex-direction:column;gap:8px}
+.chat:empty{min-height:0;margin:5px 0}
+.btn[hidden]{display:none}
 .msg{padding:8px 10px;border:1px solid var(--line);background:var(--pan2);font-size:15px;white-space:pre-wrap;word-wrap:break-word}
 .msg.u{align-self:flex-end;border-color:#275a73;max-width:88%}
 .msg.a{align-self:flex-start;border-color:var(--am);max-width:94%}
@@ -1429,7 +1431,7 @@ function wiz(step){if(!W){W=document.createElement('div');W.id='layWiz';document
   q('#wx').onclick=async()=>{const v=q('#wc').value.trim();if(!v){go('end');return;}q('#wm').textContent=T('Looking up...');const g=await geocode(v).catch(()=>null);if(!g){q('#wm').textContent=T('Not found. Try a city, a postcode or add the country, or Skip.');return;}S.place=g;save();wxTick();go('end');};q('#ws').onclick=()=>go('end');}
  if(step==='end'){card(T('LAYLAPS'),'<div class="src">'+T('All set, {n}. I shall keep watch. You can change anything later under Alerts, or run this tour again with SETUP AGAIN.',{n:nm()})+'</div><div class="src" style="margin-top:8px">'+T('Tip: click LAYLAPS at the top to shrink me into a floating sentinel. Tap me, then choose Full window, to bring the app back.')+'</div><div class="btns"><button class="btn pri" id="wx">'+T('DONE')+'</button></div>');q('#wx').onclick=wend;}}
 /* what's new after an update */
-const NEWS=[{id:'atlaskey',t:'With your own Claude key the Atlas now answers any question and can search the web. OPEN LOG shows past chats inside the app, and right-click now pastes into boxes.'},{id:'3d',t:"Laylaps is now a real 3D model. He turns to face the middle of your screen and his jets glow. To go back to the flat picture, switch off 3D Laylaps in his right-click menu."},{id:'pets',t:'You can now search rare pets (Xenodex list) in the Catalogue: Find a rare pet. DIAL IT dials the portal, then opens the Galactic Map on the pet\'s planet.'},{id:'voice',t:'You can now talk to Laylaps. Press Alt+Shift+L or choose Talk to me in his menu, then say a command such as go to sleep, wake up, what is the expedition or open the dialer. It works in all 13 languages: a small speech model downloads the first time you choose one. Voice recognition runs on your computer and nothing is recorded or sent anywhere. Right-click Laylaps and choose What can I say? for the full list.'},{id:'always',t:'Laylaps can now listen for Hey Laylaps. It is off by default: turn it on with Always listening in his tap menu. Say Hey Laylaps, then a command such as go to sleep. A soft glow shows he is listening, and he only listens while he is visible on screen.'}];
+const NEWS=[{id:'atlasvoice',t:'HOLD TO TALK on the Atlas tab now works, using the same offline ears as Laylaps. Your voice stays on your computer.'},{id:'atlaskey',t:'With your own Claude key the Atlas now answers any question and can search the web. OPEN LOG shows past chats inside the app, and right-click now pastes into boxes.'},{id:'3d',t:"Laylaps is now a real 3D model. He turns to face the middle of your screen and his jets glow. To go back to the flat picture, switch off 3D Laylaps in his right-click menu."},{id:'pets',t:'You can now search rare pets (Xenodex list) in the Catalogue: Find a rare pet. DIAL IT dials the portal, then opens the Galactic Map on the pet\'s planet.'},{id:'voice',t:'You can now talk to Laylaps. Press Alt+Shift+L or choose Talk to me in his menu, then say a command such as go to sleep, wake up, what is the expedition or open the dialer. It works in all 13 languages: a small speech model downloads the first time you choose one. Voice recognition runs on your computer and nothing is recorded or sent anywhere. Right-click Laylaps and choose What can I say? for the full list.'},{id:'always',t:'Laylaps can now listen for Hey Laylaps. It is off by default: turn it on with Always listening in his tap menu. Say Hey Laylaps, then a command such as go to sleep. A soft glow shows he is listening, and he only listens while he is visible on screen.'}];
 /* scan-line reveal / dismiss for popups, same look as the sites' patch notes */
 (function(){const red=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
 const st=document.createElement('style');st.textContent='.lscbar{position:fixed;left:0;right:0;top:-10px;height:2px;background:#00e5ff;box-shadow:0 0 12px 3px rgba(0,229,255,.7),0 0 40px 8px rgba(0,229,255,.25);z-index:2147483003;pointer-events:none}.lscbar::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:70px;background:linear-gradient(0deg,rgba(0,229,255,.18),transparent)}.lscbar.up::after{bottom:auto;top:2px;background:linear-gradient(180deg,rgba(0,229,255,.18),transparent)}';document.head.appendChild(st);
@@ -1563,10 +1565,18 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#txView').hidde
 $('#txFolder').onclick=async()=>{try{await ensureDirs();await desktop.shell.openPath(BASE);}catch(e){}};
 $('#nbFolder').onclick=async()=>{try{await ensureDirs();await desktop.shell.openPath(BASE+'/Notebook');}catch(e){}};
 /* push to talk: hold Ctrl+Space in the window, or hold the button */
-let talking=false;
-async function ptStart(){if(!dict||talking)return;talking=true;$('#aMic').textContent='';$('#aMic').append(Object.assign(new Image(),{src:A.i.mic,alt:'Microphone'}),'LISTENING');try{await dict.start();}catch(e){talking=false;ptReset();}}
-async function ptStop(){if(!talking)return;try{await dict.stop();}catch(e){}talking=false;ptReset();const v=$('#aIn').value.trim();if(v){$('#aIn').value='';ask(v);}}
-function ptReset(){$('#aMic').textContent='';$('#aMic').append(Object.assign(new Image(),{src:A.i.mic,alt:'Microphone'}),'HOLD TO TALK');}
+let talking=false,ptBusy=false,ptRun=null,ptMax=0;
+function ptLabel(t){$('#aMic').textContent='';$('#aMic').append(Object.assign(new Image(),{src:A.i.mic,alt:'Microphone'}),t);}
+function ptReset(){ptLabel('HOLD TO TALK');}
+function ptSay(t){let n='Traveller';try{n=(JSON.parse(localStorage.getItem('nmsc_lay')||'{}').name||'').trim()||n;}catch(e){}$('#aNote').textContent=window.NMSI?NMSI.T(t,{n}):t.replace('{n}',n);}
+async function ptStart(){if(!dict||talking||ptBusy)return;talking=true;try{tts&&tts.stop();}catch(e){}ptLabel('Waking my ears');
+ ptRun=dict.start();
+ try{await ptRun;if(talking){ptLabel('LISTENING');ptMax=setTimeout(ptStop,60000);}}
+ catch(e){talking=false;ptReset();const w=String(e&&e.message||e);if(w!=='busy')ptSay(w==='nodl'?'My ears could not download. Check your internet connection, {n}.':w==='nomic'||/Permission|NotAllowed|NotFound/i.test(w)?'I cannot reach a microphone, {n}. Check the microphone is allowed for this app.':'My ears failed to start, {n}.');}}
+async function ptStop(){if(!talking)return;talking=false;ptBusy=true;clearTimeout(ptMax);ptReset();
+ try{await ptRun;const t=await dict.stop();const v=($('#aIn').value+' '+t).trim();if(!t)ptSay('I did not catch that, {n}.');else{$('#aIn').value='';ask(v);}}catch(e){}
+ ptBusy=false;}
+window.addEventListener('blur',ptStop);
 $('#aMic').onpointerdown=ptStart;$('#aMic').onpointerup=ptStop;$('#aMic').onpointerleave=ptStop;
 document.addEventListener('keydown',e=>{if(!$('#t-atlas').hidden&&e.code==='Space'&&e.ctrlKey&&!e.repeat){e.preventDefault();ptStart();}});
 document.addEventListener('keyup',e=>{if(e.code==='Space'&&talking)ptStop();});
@@ -1663,8 +1673,9 @@ $('#fSave').onclick=async()=>{
 (async()=>{
  try{sampleFn=await window.claude?.use?.('sample');}catch(e){}
  try{tts=await window.claude?.use?.('tts');}catch(e){}
- try{dict=await window.claude?.use?.('dictation');if(dict){$('#aMic').hidden=false;dict.onFinal(({text})=>{$('#aIn').value=($('#aIn').value+' '+text).trim();});}}catch(e){}
- $('#aNote').textContent=(window.NMSC_STANDALONE?'Without a key the Atlas answers expedition and catalogue questions offline. Add your own Claude key below for full answers. ':sampleFn?'Answers come from Claude playing the Atlas, with your expedition data and notebook. ':'The Atlas needs the installed app. ')+(dict?'Hold Ctrl+Space to talk.':'Voice input is not available in this window, so type your question. ')+(tts?'Replies can be spoken in your chosen language.':'');
+ const atlasNote=()=>{$('#aNote').replaceChildren(...[(window.NMSC_STANDALONE?'Without a key the Atlas answers expedition and catalogue questions offline. Add your own Claude key below for full answers.':sampleFn?'Answers come from Claude playing the Atlas, with your expedition data and notebook.':'The Atlas needs the installed app.'),(dict?'Hold Ctrl+Space to talk.':'Voice input is not available in this window, so type your question.'),(tts?'Replies can be spoken in your chosen language.':'')].filter(Boolean).map(t=>document.createTextNode(t+' ')));};
+ const useDict=()=>{const d=window.LAYVOICE&&window.LAYVOICE.dictate;if(dict||!d)return;dict=d;$('#aMic').hidden=false;atlasNote();};
+ atlasNote();useDict();window.addEventListener('layvoice',useDict);
  loadNotes();
 })();
 
@@ -1881,6 +1892,10 @@ document.querySelectorAll('.panel[data-fold]').forEach((pn,i)=>{const k=pn.query
  const ch=document.createElement('span');ch.className='chev';k.parentNode.insertBefore(b,k);b.appendChild(k);b.appendChild(sum);b.appendChild(ch);
  const body=document.createElement('div');body.className='dfbody';body.hidden=true;while(b.nextSibling)body.appendChild(b.nextSibling);pn.appendChild(body);
  b.onclick=()=>{const o=b.getAttribute('aria-expanded')==='true';b.setAttribute('aria-expanded',!o);body.hidden=o;};});
+// Alerts tab: opening one box closes the others, so the page stays short
+$('#t-alert').addEventListener('click',e=>{const h=e.target.closest('.collhead');if(!h||h.getAttribute('aria-expanded')!=='true')return;
+ let n=0;document.querySelectorAll('#t-alert .collhead[aria-expanded="true"]').forEach(o=>{if(o!==h&&!o.parentNode.contains(h)){o.click();n++;}});
+ if(n)h.scrollIntoView({block:'nearest'});});
 </script>
 <script src="vendor/vosk.js"></script><script src="laylaps-voice.js"></script>
 <script src="laylaps3d.js"></script></body>

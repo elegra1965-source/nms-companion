@@ -232,7 +232,7 @@ async function ensureModel(){
   if(model){try{model.terminate();}catch(e){}model=null;}
   if(loading)return loading;
   loading=(async function(){
-    if(want!=='en'&&B.on&&!ensureModel.dlOn){ensureModel.dlOn=1;B.on('voice-dl',function(d){if(d&&d.pct!=null)bubbleLive(tr('Downloading my ears ({p}%)',{p:d.pct}));});}
+    if(want!=='en'&&B.on&&!ensureModel.dlOn){ensureModel.dlOn=1;B.on('voice-dl',function(d){if(comp()&&d&&d.pct!=null)bubbleLive(tr('Downloading my ears ({p}%)',{p:d.pct}));});}
     var url=await B.voiceModelUrl(want);
     if(!url&&want!=='en'){throw new Error('nodl');}
     if(!url)throw new Error('nomodel');
@@ -424,7 +424,47 @@ async function setAlways(v){
   else{if(sess&&sess.always)endSession(sess);say('Always listening is off, {n}.');}
 }
 function always(){return lsGet();}
-window.LAYVOICE={listen:listen,match:match,grammar:GRAM_PTT,setAlways:setAlways,always:always,help:help,report:report};
+/* Atlas tab "Hold to talk": the same offline ears, but open speech instead of the command list */
+var dic=null;
+async function dicStart(){
+  if(starting||dic)throw new Error('busy');
+  starting=true;
+  var stream=null,ctx=null;
+  try{
+    if(sess)endSession(sess);
+    var m=await ensureModel();clearTimeout(freeT);
+    if(await B.voiceMic()===false)throw new Error('nomic');
+    stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});
+    var AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();
+    var d={stream:stream,ctx:ctx,src:ctx.createMediaStreamSource(stream),rec:new m.KaldiRecognizer(ctx.sampleRate),proc:ctx.createScriptProcessor(4096,1,1),parts:[],hit:null};
+    d.rec.on('result',function(e){var t=clean(e&&e.result&&e.result.text);if(t)d.parts.push(t);if(d.hit)d.hit();});
+    d.proc.onaudioprocess=function(ev){try{d.rec.acceptWaveform(ev.inputBuffer);}catch(x){}};
+    d.src.connect(d.proc);d.proc.connect(ctx.destination);
+    dic=d;
+  }catch(e){
+    try{if(stream)stream.getTracks().forEach(function(t){t.stop();});}catch(x){}
+    try{if(ctx)ctx.close();}catch(x){}
+    dicDone();throw e;
+  }
+}
+function dicDone(){starting=false;freeSoon();if(lsGet())setTimeout(function(){startAlways(false);},400);}
+async function dicStop(){
+  var d=dic;if(!d)return '';dic=null;
+  await new Promise(function(r){setTimeout(r,300);}); /* keep the last syllable */
+  try{d.proc.onaudioprocess=null;d.proc.disconnect();d.src.disconnect();d.stream.getTracks().forEach(function(t){t.stop();});}catch(e){}
+  await new Promise(function(r){
+    var quiet=0,max=setTimeout(r,6000);
+    d.hit=function(){clearTimeout(quiet);quiet=setTimeout(function(){clearTimeout(max);r();},500);};
+    try{d.rec.retrieveFinalResult();}catch(e){r();}
+  });
+  try{d.ctx.close();}catch(e){}
+  try{d.rec.remove();}catch(e){}
+  dicDone();
+  var t=d.parts.join(' ').trim();
+  return (VL==='zh-CN'||VL==='ja')?t.replace(/\s+/g,''):t;
+}
+window.LAYVOICE={dictate:{start:dicStart,stop:dicStop},listen:listen,match:match,grammar:GRAM_PTT,setAlways:setAlways,always:always,help:help,report:report};
+window.dispatchEvent(new Event('layvoice'));
 try{B.on('gs',function(a){if(a==='Alt+Shift+L')listen();});Promise.resolve(B.gsRegister('Alt+Shift+L')).then(function(ok){var e=document.getElementById('stKey3');if(ok&&e){e.textContent='ON';e.className='ok';if(window.dfSummary)dfSummary();}}).catch(function(){});}catch(e){}
 /* privacy: the always-on microphone only runs while Laylaps is visible on screen */
 try{B.on('win-vis',function(vis){if(!lsGet())return;if(!vis){if(sess&&sess.always)endSession(sess);}else setTimeout(function(){startAlways(false);},400);});}catch(e){}
