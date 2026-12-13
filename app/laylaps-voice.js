@@ -1,4 +1,4 @@
-/* Laylaps voice: offline voice commands (Vosk, runs on this computer, audio never leaves the device).
+/* Laylaps voice: offline voice commands (Vosk, plus Whisper for what is said after the button, runs on this computer, audio never leaves the device).
    Push-to-talk (Alt+Shift+L / menu) and an optional always-listening "Hey Laylaps" mode (off by default). */
 (function(){
 'use strict';
@@ -8,7 +8,7 @@ var PHRASES={
   sleep:['go to sleep','sleep','good night','goodnight','time to sleep'],
   wake:['wake up','wake','good morning'],
   exp:['expedition','the expedition','what is the expedition','when does the expedition end','how long is left','how long left'],
-  dial:['open the dialer','open dialer','portal dialer','the dialer','dialer'],
+  dial:['open the portal','open the dialer','open dialer','portal dialer','the dialer','dialer','open the dialler','the dialler','dialler','open portal','the portal'],
   atlas:['open atlas','open the atlas','ask the atlas','atlas'],
   note:['open the catalogue','open catalogue','the catalogue','catalogue','open the catalog','catalog'],
   tip:['tell me a tip','give me a tip','a tip','tip'],
@@ -259,6 +259,7 @@ function arm(ms){
   clearTimeout(armT);clearTimeout(armT2);
   armT=setTimeout(function(){
     if(!armed)return;
+    if(sess&&!sess.always&&ears){decide(sess,'');return;}
     try{if(sess&&sess.rec)sess.rec.retrieveFinalResult();}catch(e){}
     armT2=setTimeout(function(){
       if(!armed)return;
@@ -304,7 +305,7 @@ function help(){
   if(document.querySelector('[data-lvhelp]'))return;
   applyLang(vlang());
   var P=PHRASES,pk=function(k,i){return P[k][i];};
-  var L=VL==='en'?[['go to sleep','wake up'],['what is the expedition'],['open the dialer','open the atlas','open the catalogue'],['tell me a tip','tell me something'],['hello','thank you','stop listening','what can I say']]
+  var L=VL==='en'?[['go to sleep','wake up'],['what is the expedition'],['open the portal','open the atlas','open the catalogue'],['tell me a tip','tell me something'],['hello','thank you','stop listening','what can I say']]
     :[[pk('sleep',0),pk('wake',0)],[pk('exp',2)],[pk('dial',0),pk('atlas',0),pk('note',0)],[pk('tip',0),pk('lore',0)],[pk('hi',0),pk('thx',0),pk('stop',0),pk('help',0)]];
   if(VL==='zh-CN'||VL==='ja')L=L.map(function(g){return g.map(function(x){return x.replace(/\s+/g,'');});});
   if(comp()){say(tr('You can say:')+' '+L.map(function(g){return g.join(', ');}).join(', ')+'.');return;}
@@ -348,11 +349,132 @@ function finish(s,txt,cmd){
   if(!s.always)endSession(s);
 }
 var LAST={heard:'',cmd:''};
+/* Better ears (Whisper, in ears.js): used for everything said to Laylaps and the Atlas, once the user has said yes to the
+   download. The small Vosk model only listens out for the name "Hey Laylaps" and is the fallback without them. */
+var ears=false,earsBusy=false,earsFailed=false,ECH='nmsc_ears';
+var EMAP={'pt-BR':'pt','zh-CN':'zh'};
+function earsLang(){var l=vlang();return EMAP[l]||l;}
+function choice(){try{return localStorage.getItem(ECH)||'';}catch(e){return '';}}
+function setChoice(v){try{localStorage.setItem(ECH,v);}catch(e){}}
+function earsEvent(){window.dispatchEvent(new CustomEvent('ears',{detail:{ready:ears,busy:earsBusy}}));}
+async function earsCheck(){if(!ears&&B.earsStatus){try{if(await B.earsStatus()){ears=true;earsEvent();}}catch(e){}}return ears;}
+async function earsWant(){
+  if(ears||earsBusy||!B.earsStatus)return;
+  earsBusy=true;earsFailed=false;earsEvent();
+  try{
+    if(await B.earsStatus()){ears=true;return;}
+    if(comp())say('I am downloading better ears, {n}. About 150 MB, one time.');
+    ears=(await B.earsGet())===true;earsFailed=!ears;
+    if(comp())say(ears?'Better ears are ready, {n}.':'Better ears did not download. I will try again next time.');
+  }catch(e){earsFailed=true;}finally{earsBusy=false;earsEvent();}
+}
+function earsBusyText(){return tr('Better ears are still downloading, {n}. Try again when they are ready.',{n:nm()});}
+/* asks before the first download. onDone(yes) runs after the choice */
+var ASK='nmsc_askears',pending=false;
+/* The small Laylaps window has no room for this, and changing window reloads the page: note where to go back to, open the
+   full window, and ask there. */
+async function earsAsk(onDone){
+  if(document.querySelector('[data-lvears]'))return;
+  if(comp()&&window.__setMode){try{localStorage.setItem(ASK,'1');}catch(e){}await window.__setMode('full');return;}
+  if(document.getElementById('layWiz')){if(!pending){pending=true;setTimeout(function(){pending=false;earsAsk(onDone);},1500);}return;} /* never on top of another question */
+  var back=false;try{back=localStorage.getItem(ASK)==='1';localStorage.removeItem(ASK);}catch(e){}
+  var w=document.createElement('div');w.id='layWiz';w.setAttribute('data-lvears','1');
+  var p=document.createElement('div');p.className='panel';
+  var mk=function(cls,text){var d=document.createElement('div');d.className=cls;d.style.marginTop='8px';d.textContent=text;p.appendChild(d);return d;};
+  mk('kick al',tr('BETTER EARS'));
+  mk('src',tr('To understand you properly, {n}, Laylaps needs to download better ears. About 150 MB, one time.',{n:nm()}));
+  mk('src',tr('Your voice stays on your computer.'));
+  var bt=document.createElement('div');bt.className='btns';
+  var done=async function(yes){
+    setChoice(yes?'yes':'no');window.layScan?layScan.close(w):w.remove();
+    if(yes)earsWant();
+    if(back&&window.__setMode){await window.__setMode('comp');return;}
+    if(onDone)onDone(yes);
+  };
+  var y=document.createElement('button');y.className='btn pri';y.textContent=tr('DOWNLOAD');y.onclick=function(){done(true);};
+  /* "not now" gets one more look: what you lose, and both ways forward */
+  var x=document.createElement('button');x.className='btn';x.textContent=tr('NOT NOW');x.onclick=function(){
+    while(p.children.length>1)p.removeChild(p.lastChild);
+    mk('src',tr('Voice will still work, but not as well.'));
+    mk('src',tr('You can download them later on the Atlas tab.'));
+    var b2=document.createElement('div');b2.className='btns';
+    var c=document.createElement('button');c.className='btn pri';c.textContent=tr('CONTINUE');c.onclick=function(){done(false);};
+    var d=document.createElement('button');d.className='btn';d.textContent=tr('DOWNLOAD');d.onclick=function(){done(true);};
+    b2.appendChild(c);b2.appendChild(d);p.appendChild(b2);
+  };
+  bt.appendChild(y);bt.appendChild(x);p.appendChild(bt);w.appendChild(p);
+  window.layScan?layScan.open(w):document.body.appendChild(w);
+}
+/* true = carry on and listen now */
+async function gate(){
+  if(!B.earsStatus||await earsCheck())return true;
+  if(earsBusy){if(comp())say('Better ears are still downloading, {n}. Try again when they are ready.');return false;}
+  var c=choice();
+  if(c==='no')return true;
+  if(c==='yes'){var failed=earsFailed;earsWant();return failed;} /* after a failed download, listen with the small ears while it retries */
+  earsAsk();
+  return false;
+}
+/* arrived in the full window from the small one, to be asked */
+setTimeout(function(){try{if(!comp()&&localStorage.getItem(ASK)==='1'){if(choice())localStorage.removeItem(ASK);else earsAsk();}}catch(e){}},1200);
+function keep(buf,chunk){if(buf.n<buf.max){buf.parts.push(new Float32Array(chunk));buf.n+=chunk.length;}}
+async function heardBy(buf){
+  if(!ears||!buf.n)return '';
+  var all=new Float32Array(buf.n),at=0;buf.parts.forEach(function(p){all.set(p,at);at+=p.length;});
+  try{return String(await B.earsText({samples:all,rate:buf.rate,lang:earsLang()})||'').trim();}catch(e){return '';}
+}
+function plain(t){return String(t||'').toLowerCase().replace(/\u2019/g,"'").replace(/[.,!?;:"\u201c\u201d\u3002\uff0c\uff01\uff1f\u3001]/g,' ').replace(/\s+/g,' ').trim();}
+/* take "hey laylaps" off the front of what was heard */
+function stripName(t){
+  var ws=String(t||'').replace(/-/g,' ').replace(/\s+/g,' ').trim().split(' ');
+  var hi=['hey','okay','ok','hay','hi','a'].concat(VL==='en'?[]:LANGP[VL].wake);
+  if(ws.length&&hi.indexOf(ws[0])>-1)ws.shift();
+  if(ws.length&&/^(l|л|라|레|レ|ラ)/.test(ws[0])){ws.shift();if(ws.length&&/^(laps?|lapse|лапс|랩|ラップ)/.test(ws[0]))ws.shift();}
+  return ws.join(' ');
+}
+function newBuf(rate){return {parts:[],n:0,max:rate*20,rate:rate};}
+function notACommand(txt){
+  disarm();
+  if(txt){bubbleHeard(txt);setTimeout(function(){window.__layAsk(txt);},1600);}
+  else say('I heard nothing, {n}.');
+}
+/* always listening: woke = this utterance started with the name */
+async function wakeDecide(s,voskText,buf,woke){
+  var id=s.turn=(s.turn||0)+1;
+  if(!woke){clearTimeout(armT);clearTimeout(armT2);bubbleLive('Thinking');}
+  var h=plain(await heardBy(buf));
+  if(s.dead||id!==s.turn||!armed)return;
+  var said=woke?stripName(h):h,v=clean(voskText),c=match(said),cmd=c||match(v),txt=c?said:(said||v);
+  /* only the name (the better ears often spell it oddly): stay armed for what comes next */
+  if(woke&&!cmd&&said.split(' ').length<(v?2:4))return;
+  LAST.heard=txt;LAST.cmd=cmd||'';
+  if(cmd)finish(s,txt,cmd);else notACommand(txt);
+}
+/* tap to talk: the better ears decide, the small model's command guess is the second opinion */
+async function decide(s,voskText){
+  if(s.deciding||s.dead)return;s.deciding=true;
+  clearTimeout(armT);clearTimeout(armT2);armed=false;
+  try{if(s.proc)s.proc.onaudioprocess=null;s.stream.getTracks().forEach(function(t){t.stop();});}catch(e){}
+  bubbleLive('Thinking');
+  var h=plain(await heardBy(s.pcm)),v=clean(voskText);
+  if(s.dead)return;
+  var cmd=match(h),txt=h;
+  if(!cmd){var c2=match(v);if(c2){cmd=c2;txt=h||v;}}
+  txt=txt||h||v;LAST.heard=txt;LAST.cmd=cmd||'';
+  if(cmd){finish(s,txt,cmd);return;}
+  notACommand(txt);
+  endSession(s);
+}
 function onResult(s,raw){
   raw=String(raw||'').trim();if(!raw||s.dead)return;
+  if(!s.always&&ears){if(armed)decide(s,raw);return;}
   var w=s.always?WAKE_RE.exec(raw):null;
-  if(w){var rest=clean(raw.slice(w[0].length));var c=match(rest);LAST.heard=rest;LAST.cmd=c||'';if(c)finish(s,rest,c);else arm(LISTEN_MS);return;}
+  var buf=s.utt;if(s.always){s.utt=newBuf(s.pcm.rate);}
+  if(w){var rest=clean(raw.slice(w[0].length));
+    if(ears&&buf.n){arm(LISTEN_MS);wakeDecide(s,rest,buf,true);return;}
+    var c=match(rest);LAST.heard=rest;LAST.cmd=c||'';if(c)finish(s,rest,c);else arm(LISTEN_MS);return;}
   if(!armed)return;
+  if(ears&&s.always&&buf.n){wakeDecide(s,raw,buf,false);return;}
   var t=clean(raw);if(!t)return;
   var cmd=match(t);LAST.heard=t;LAST.cmd=cmd||'';
   if(cmd)finish(s,t,cmd);
@@ -371,19 +493,22 @@ async function startSession(always){
   var AC=window.AudioContext||window.webkitAudioContext;
   var ctx=new AC(),src=ctx.createMediaStreamSource(stream);
   var rec=new m.KaldiRecognizer(ctx.sampleRate,JSON.stringify(always?GRAM_ALW:GRAM_PTT));
-  var s={always:always,stream:stream,ctx:ctx,src:src,rec:rec,proc:null,last:0,prev:null,dead:false};
+  var s={always:always,stream:stream,ctx:ctx,src:src,rec:rec,proc:null,last:0,prev:null,dead:false,pcm:newBuf(ctx.sampleRate),utt:newBuf(ctx.sampleRate),gap:true};
   rec.on('partialresult',function(e){onPartial(s,e&&e.result&&e.result.partial);});
   rec.on('result',function(e){onResult(s,e&&e.result&&e.result.text);});
   var proc=ctx.createScriptProcessor(4096,1,1);s.proc=proc;
   proc.onaudioprocess=function(ev){
     if(s.dead)return;
     try{
-      if(!always){rec.acceptWaveform(ev.inputBuffer);return;}
+      if(!always){keep(s.pcm,ev.inputBuffer.getChannelData(0));rec.acceptWaveform(ev.inputBuffer);return;}
       /* always-on: only feed the recogniser while there is sound (plus a short tail), so silence costs almost nothing */
       var d=ev.inputBuffer.getChannelData(0),sum=0,i;for(i=0;i<d.length;i++)sum+=d[i]*d[i];
       var now=performance.now();if(Math.sqrt(sum/d.length)>THR)s.last=now;
-      if(now-s.last<HANG_MS){if(s.prev){rec.acceptWaveformFloat(s.prev,ctx.sampleRate);s.prev=null;}rec.acceptWaveform(ev.inputBuffer);}
-      else s.prev=new Float32Array(d);
+      if(now-s.last<HANG_MS){
+        if(s.gap){s.gap=false;s.utt=newBuf(ctx.sampleRate);}
+        if(s.prev){keep(s.utt,s.prev);rec.acceptWaveformFloat(s.prev,ctx.sampleRate);s.prev=null;}
+        keep(s.utt,d);rec.acceptWaveform(ev.inputBuffer);}
+      else{s.gap=true;s.prev=new Float32Array(d);}
     }catch(e){}
   };
   src.connect(proc);proc.connect(ctx.destination);
@@ -401,6 +526,8 @@ async function listen(){
   if(starting||!comp())return;
   css();
   if(sess){if(sess.always)arm(LISTEN_MS);return;}
+  if(!(await gate()))return;
+  if(starting||sess)return;
   starting=true;
   try{
     bubbleLive(model?'Listening':'Waking my ears');document.body.classList.add('lvoice');
@@ -420,6 +547,10 @@ async function startAlways(first){
 }
 async function setAlways(v){
   v=!!v;lsSet(v);css();document.body.classList.toggle('lvalways',v);
+  if(v&&B.earsStatus&&!(await earsCheck())&&!earsBusy){
+    if(choice()==='yes')earsWant();
+    else if(!choice()){earsAsk(function(){startAlways(true);});return;} /* from the small window, it starts again after the reload */
+  }
   if(v)await startAlways(true);
   else{if(sess&&sess.always)endSession(sess);say('Always listening is off, {n}.');}
 }
@@ -427,6 +558,8 @@ function always(){return lsGet();}
 /* Atlas tab "Hold to talk": the same offline ears, but open speech instead of the command list */
 var dic=null;
 async function dicStart(){
+  if(starting||dic)throw new Error('busy');
+  if(!(await gate()))throw new Error(earsBusy?'earsbusy':'ears');
   if(starting||dic)throw new Error('busy');
   starting=true;
   var stream=null,ctx=null;
@@ -436,9 +569,9 @@ async function dicStart(){
     if(await B.voiceMic()===false)throw new Error('nomic');
     stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});
     var AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();
-    var d={stream:stream,ctx:ctx,src:ctx.createMediaStreamSource(stream),rec:new m.KaldiRecognizer(ctx.sampleRate),proc:ctx.createScriptProcessor(4096,1,1),parts:[],hit:null};
+    var d={stream:stream,ctx:ctx,src:ctx.createMediaStreamSource(stream),rec:new m.KaldiRecognizer(ctx.sampleRate),proc:ctx.createScriptProcessor(4096,1,1),parts:[],hit:null,pcm:{parts:[],n:0,max:ctx.sampleRate*120,rate:ctx.sampleRate}};
     d.rec.on('result',function(e){var t=clean(e&&e.result&&e.result.text);if(t)d.parts.push(t);if(d.hit)d.hit();});
-    d.proc.onaudioprocess=function(ev){try{d.rec.acceptWaveform(ev.inputBuffer);}catch(x){}};
+    d.proc.onaudioprocess=function(ev){try{keep(d.pcm,ev.inputBuffer.getChannelData(0));d.rec.acceptWaveform(ev.inputBuffer);}catch(x){}};
     d.src.connect(d.proc);d.proc.connect(ctx.destination);
     dic=d;
   }catch(e){
@@ -460,14 +593,18 @@ async function dicStop(){
   try{d.ctx.close();}catch(e){}
   try{d.rec.remove();}catch(e){}
   dicDone();
+  var best=await heardBy(d.pcm);if(best)return best;
   var t=d.parts.join(' ').trim();
   return (VL==='zh-CN'||VL==='ja')?t.replace(/\s+/g,''):t;
 }
-window.LAYVOICE={dictate:{start:dicStart,stop:dicStop},listen:listen,match:match,grammar:GRAM_PTT,setAlways:setAlways,always:always,help:help,report:report};
+window.LAYVOICE={dictate:{start:dicStart,stop:dicStop},ears:{check:earsCheck,get:function(){setChoice('yes');earsWant();},ready:function(){return ears;},busy:function(){return earsBusy;}},listen:listen,match:match,grammar:GRAM_PTT,setAlways:setAlways,always:always,help:help,report:report};
 window.dispatchEvent(new Event('layvoice'));
 try{B.on('gs',function(a){if(a==='Alt+Shift+L')listen();});Promise.resolve(B.gsRegister('Alt+Shift+L')).then(function(ok){var e=document.getElementById('stKey3');if(ok&&e){e.textContent='ON';e.className='ok';if(window.dfSummary)dfSummary();}}).catch(function(){});}catch(e){}
 /* privacy: the always-on microphone only runs while Laylaps is visible on screen */
 try{B.on('win-vis',function(vis){if(!lsGet())return;if(!vis){if(sess&&sess.always)endSession(sess);}else setTimeout(function(){startAlways(false);},400);});}catch(e){}
 try{new MutationObserver(function(){if(!lsGet())return;if(!comp()&&sess&&sess.always)endSession(sess);}).observe(document.body,{attributes:true,attributeFilter:['class']});}catch(e){}
-if(lsGet()){document.body.classList.add('lvalways');setTimeout(function(){css();startAlways(false);},4500);}
+earsCheck().then(function(ok){if(!ok&&choice()==='yes')setTimeout(earsWant,8000);}); /* finish a download that was interrupted */
+if(lsGet()){document.body.classList.add('lvalways');setTimeout(async function(){css();
+  if(comp()&&B.earsStatus&&!choice()&&!(await earsCheck())){earsAsk(function(){startAlways(false);});return;}
+  startAlways(false);},4500);}
 })();

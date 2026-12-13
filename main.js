@@ -1,4 +1,4 @@
-const {app,BrowserWindow,Menu,Tray,Notification,globalShortcut,ipcMain,nativeImage,shell,screen,systemPreferences,session}=require('electron');
+const {app,BrowserWindow,Menu,Tray,Notification,globalShortcut,ipcMain,nativeImage,shell,screen,systemPreferences,session,utilityProcess}=require('electron');
 const path=require('path'),fs=require('fs'),os=require('os'),{fileURLToPath}=require('url');
 app.setAppUserModelId('app.nomansskyhub.companion');
 // Electron 38+ starts natively on Wayland, where apps may not position windows or stay on top (float mode needs both): ask for X11/XWayland instead. NMSC_WAYLAND=1 opts out.
@@ -91,18 +91,18 @@ let vSrv=null,vPort=0;const vMap={};
 const VBASE='https://github.com/elegra1965-source/nms-companion/releases/download/voice-models/voice-';
 const VLANGS=['pt-BR','es','de','nl','pl','fr','it','ru','uk','zh-CN','ja','ko'];
 const vFile=l=>path.join(app.getPath('userData'),'voice',l+'.tar.gz');
-const vDl=(url,dest,prog,hops)=>new Promise((ok,no)=>{
+const vDl=(url,dest,prog,hops,min)=>new Promise((ok,no)=>{
   if((hops||0)>6)return no(new Error('redirects'));
   const https=require('https');
   const rq=https.get(url,{headers:{'user-agent':'nms-companion'}},res=>{
-    if(res.statusCode>=300&&res.statusCode<400&&res.headers.location){res.resume();return vDl(new URL(res.headers.location,url).toString(),dest,prog,(hops||0)+1).then(ok,no);}
+    if(res.statusCode>=300&&res.statusCode<400&&res.headers.location){res.resume();return vDl(new URL(res.headers.location,url).toString(),dest,prog,(hops||0)+1,min).then(ok,no);}
     if(res.statusCode!==200){res.resume();return no(new Error('http '+res.statusCode));}
     const tot=+res.headers['content-length']||0;let got=0,last=-1;
     fs.mkdirSync(path.dirname(dest),{recursive:true});
     const part=dest+'.part',out=fs.createWriteStream(part);
     res.on('data',c=>{got+=c.length;if(tot){const pc=Math.floor(got*100/tot);if(pc!==last&&pc%2===0){last=pc;try{prog(pc);}catch(e){}}}});
     res.pipe(out);
-    out.on('finish',()=>{try{if(fs.statSync(part).size<1e6){fs.unlinkSync(part);return no(new Error('small'));}fs.renameSync(part,dest);ok();}catch(e){no(e);}});
+    out.on('finish',()=>{try{if(fs.statSync(part).size<(min||1e6)){fs.unlinkSync(part);return no(new Error('small'));}fs.renameSync(part,dest);ok();}catch(e){no(e);}});
     out.on('error',no);res.on('error',no);
   });
   rq.setTimeout(30000,()=>rq.destroy(new Error('timeout')));rq.on('error',no);
@@ -131,6 +131,50 @@ handle('voice-model-url',async(_e,lang)=>{try{
   }
   return 'http://127.0.0.1:'+vPort+'/'+key+'.tar.gz';
 }catch(e){return null;}});
+// ---- Better ears: Whisper on this computer (ears.js). The model is one download of about 150 MB, checked by SHA-256 ----
+const EARS=[ // [file, bytes, sha256, name at the source]
+  ['whisper-encoder.onnx',29120534,'0b8fb1304b6109976038efff5ace81720e00386f3ff6b54ee8c75291ca0a1e11','base-encoder.int8.onnx'],
+  ['whisper-decoder.onnx',130672026,'9759d217388a01b3a4c7c15533201067b48ae819c4daafc8624e64b9409dc02d','base-decoder.int8.onnx']];
+const EBASE='https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base/resolve/main/';
+const ELANGS=['en','pt','es','de','nl','pl','fr','it','ru','uk','zh','ja','ko'];
+const eDir=()=>path.join(app.getPath('userData'),'voice','ears');
+const earsReady=()=>EARS.every(([n,size])=>{try{return fs.statSync(path.join(eDir(),n)).size===size;}catch(e){return false;}});
+const sha=f=>new Promise((ok,no)=>{const h=require('crypto').createHash('sha256');fs.createReadStream(f).on('data',c=>h.update(c)).on('error',no).on('end',()=>ok(h.digest('hex')));});
+let eGetting=null,eProc=null,eSeq=0,eIdle=0;const eWait=new Map();
+async function earsDownload(){
+  const total=EARS.reduce((a,e)=>a+e[1],0);let done=0,last=-1;
+  for(const [n,size,hash,remote] of EARS){
+    const dest=path.join(eDir(),n);
+    if(!(fs.existsSync(dest)&&fs.statSync(dest).size===size)){
+      await vDl(EBASE+remote,dest,pc=>{const all=Math.floor((done+size*pc/100)*100/total);if(all!==last){last=all;send('ears-dl',{pct:all});}},0,1e5);
+      if(await sha(dest)!==hash){fs.unlinkSync(dest);throw new Error('hash');}
+    }
+    done+=size;
+  }
+  return true;
+}
+handle('ears-status',async()=>earsReady());
+handle('ears-get',async()=>{if(earsReady())return true;if(!eGetting)eGetting=earsDownload().catch(()=>false).finally(()=>{eGetting=null;});return eGetting;});
+const earsStop=()=>{clearTimeout(eIdle);if(eProc){try{eProc.kill();}catch(e){}eProc=null;}};
+function earsChild(){
+  if(eProc)return eProc;
+  const p=eProc=utilityProcess.fork(path.join(__dirname,'ears.js'),[],{serviceName:'NMS Companion ears'});
+  p.on('message',m=>{const w=eWait.get(m.id);if(w){eWait.delete(m.id);w(m);}});
+  p.on('exit',()=>{if(eProc===p)eProc=null;eWait.forEach(w=>w({error:'exit'}));eWait.clear();});
+  return p;
+}
+// samples in, text out. null means "could not", so the page falls back to the small speech model
+handle('ears-text',async(_e,o)=>{
+  o=(o&&typeof o==='object')?o:{};
+  const s=o.samples,rate=Math.round(+o.rate),lang=String(o.lang||'en');
+  if(!(s instanceof Float32Array)||!s.length||s.length>rate*130||!(rate>=8000&&rate<=192000)||!ELANGS.includes(lang)||!earsReady())return null;
+  clearTimeout(eIdle);
+  const id=++eSeq;
+  const m=await new Promise(ok=>{const t=setTimeout(()=>{eWait.delete(id);ok({error:'timeout'});earsStop();},45000);eWait.set(id,r=>{clearTimeout(t);ok(r);});
+    try{earsChild().postMessage({id,dir:eDir(),lang,samples:s,rate});}catch(e){eWait.delete(id);clearTimeout(t);ok({error:'fork'});}});
+  eIdle=setTimeout(earsStop,180000); // give the memory back when voice is not in use
+  return m.error?null:String(m.text||'').slice(0,2000);
+});
 handle('voice-mic',async()=>{try{if(process.platform==='darwin'&&systemPreferences.askForMediaAccess)return await systemPreferences.askForMediaAccess('microphone');}catch(e){}return true;});
 handle('app-quit',async()=>{app.quitting=true;try{if(tray)tray.destroy();}catch(_){}app.quit();return true;});
 handle('win-ignore',async(_e,on)=>{if(!win||process.platform==='linux')return false;try{win.setIgnoreMouseEvents(!!on,on?{forward:true}:undefined);}catch(_){}return true;});

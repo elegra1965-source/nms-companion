@@ -18,6 +18,7 @@
     "files": [
       "main.js",
       "preload.js",
+      "ears.js",
       "app/**/*",
       "build/icon.png",
       "package.json",
@@ -75,13 +76,19 @@
         "owner": "elegra1965-source",
         "repo": "nms-companion"
       }
-    ]
+    ],
+    "asarUnpack": [
+      "node_modules/sherpa-onnx-*/**",
+      "app/whisper-tokens.txt"
+    ],
+    "beforePack": "scripts/before-pack.js"
   },
   "devDependencies": {
     "electron": "^45.6.1",
     "electron-builder": "^26.18.0"
   },
   "dependencies": {
-    "electron-updater": "^6.8.11"
+    "electron-updater": "^6.8.11",
+    "sherpa-onnx-node": "2.0.4"
   }
 }
