@@ -7,7 +7,7 @@ const problems = [];
 const bad = m => problems.push(m);
 
 // 1. every shipped script parses
-for (const f of ['main.js', 'preload.js', 'ears.js', 'app/laylaps-voice.js', 'src/shim.js']) {
+for (const f of ['main.js', 'preload.js', 'ears.js', 'app/laylaps-voice.js', 'app/laylaps-extras.js', 'src/shim.js']) {
   try { new vm.Script(rd(f), { filename: f }); } catch (e) { bad(`${f}: syntax error: ${e.message}`); }
 }
 const page = rd('app/index.html');
@@ -22,7 +22,7 @@ const pre = rd('preload.js'), main = rd('main.js');
 if (/\binvoke\s*:/.test(pre)) bad('preload.js exposes a generic invoke');
 const methods = new Set([...pre.matchAll(/(\w+):inv\('([\w-]+)'\)/g)].map(m => m[1])); methods.add('on');
 const channels = [...pre.matchAll(/inv\('([\w-]+)'\)/g)].map(m => m[1]);
-for (const f of ['app/index.html', 'app/laylaps-voice.js', 'src/shim.js']) {
+for (const f of ['app/index.html', 'app/laylaps-voice.js', 'app/laylaps-extras.js', 'src/shim.js']) {
   const s = rd(f);
   if (/(?:\bB|nmscBridge)\.invoke\(/.test(s)) bad(`${f}: still calls the generic bridge invoke()`);
   for (const m of s.matchAll(/(?:\bB|nmscBridge)\.([A-Za-z]+)\(/g)) if (!methods.has(m[1])) bad(`${f}: bridge method ${m[1]}() is not in preload.js`);
