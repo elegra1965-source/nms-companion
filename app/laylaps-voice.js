@@ -214,7 +214,7 @@ function lsSet(v){try{localStorage.setItem(KEY,JSON.stringify(!!v));}catch(e){}}
 function nm(){try{var s=JSON.parse(localStorage.getItem('nmsc_lay')||'{}');return (s.name||'').trim()||'Traveller';}catch(e){return 'Traveller';}}
 function rnd(a){return a[Math.random()*a.length|0];}
 function comp(){return document.body.classList.contains('comp');}
-function say(t,v){try{window.__stick=false;sentBubble('',tr(t,Object.assign({n:nm()},v||{})));}catch(e){}}
+function say(t,v){try{window.__stick=false;var x=tr(t,Object.assign({n:nm()},v||{}));sentBubble('',x);if(window.LAYSPEAK)LAYSPEAK(x);}catch(e){}}
 function clean(t){return String(t||'').replace(/\[unk\]/g,' ').replace(/\s+/g,' ').trim();}
 function css(){if(document.getElementById('lvCss'))return;var s=document.createElement('style');s.id='lvCss';
   s.textContent='@keyframes lvPulse{0%,100%{filter:drop-shadow(0 0 4px rgba(89,227,255,.35));}50%{filter:drop-shadow(0 0 16px rgba(89,227,255,.95));}}'+
@@ -268,14 +268,39 @@ function arm(ms){
     },900);
   },ms);
 }
+/* A command is only a command when it is the whole of what was said (plus polite little words).
+   "How do I stop sentinels" is a question, not "stop". */
+var FILL={en:'please laylaps lay laps hey ok okay now then can could would will you just me for so um uh mate the a an my to',
+'pt-BR':'por favor agora pode poderia você me o a os as um uma então aí laylaps',es:'por favor ahora puedes podrías me el la los las un una pues laylaps',
+de:'bitte jetzt mal kannst könntest du mir mich doch der die das den ein eine einen laylaps',nl:'alsjeblieft alstublieft nu even eens kun je jij me de het een laylaps',
+pl:'proszę teraz możesz mógłbyś mi mnie no laylaps',fr:"s'il te plaît stp maintenant peux tu moi le la les un une donc laylaps",it:'per favore adesso ora puoi potresti mi il lo la i le un una dai laylaps',
+ru:'пожалуйста сейчас можешь ты мне ну лайлапс',uk:'будь ласка зараз можеш ти мені ну лайлапс',ko:'좀 지금 부탁해 제발 레이랩스 줘 주세요',
+'zh-CN':'请 帮我 一下 吧 啊 呢 现在 给我',ja:'ください 下さい お願いします お願い ね よ 今 して'};
+var MORE_EN={exp:["what's the expedition",'what is the current expedition','current expedition','what expedition is on','what expedition is it','how long is left on the expedition','when does it end'],
+  note:['open the catalog'],stop:['stop it','be quiet','quiet'],sleep:['go sleep','sleep now'],thx:['thank you very much','thanks a lot'],help:['what can i ask','what can i ask you']};
+var ORDER=['help','stop','sleep','wake','dial','atlas','note','exp','tip','lore','thx','hi'];
+function cjk(){return VL==='zh-CN'||VL==='ja';}
+function bare(t){
+  var f=(FILL[VL]||'').split(' ');
+  if(cjk()){var x=t.replace(/\s+/g,'');f.sort(function(a,b){return b.length-a.length;}).forEach(function(w){if(w)x=x.split(w).join('');});return x;}
+  return t.split(' ').filter(function(w){return w&&f.indexOf(w)<0;}).join(' ');
+}
 function match(text){
-  var t=(' '+clean(text)+' ');
-  if(!t.trim())return null;
-  if(VL==='zh-CN'||VL==='ja'){var t2=t.replace(/\s+/g,'');var ord=['help','stop','sleep','wake','dial','atlas','note','exp','tip','lore','thx','hi'];for(var a=0;a<ord.length;a++){var q=PHRASES[ord[a]];for(var b=0;b<q.length;b++){if(t2.indexOf(q[b].replace(/\s+/g,''))>-1)return ord[a];}}return null;}
-  var order=['help','stop','sleep','wake','dial','atlas','note','exp','tip','lore','thx','hi'];
-  for(var i=0;i<order.length;i++){var ps=PHRASES[order[i]];for(var j=0;j<ps.length;j++){if(t.indexOf(' '+ps[j]+' ')>-1)return order[i];}}
+  var raw=String(text||'');
+  /* the small ears mark words they do not know: two or more means this was a sentence, not a command */
+  if((raw.match(/\[unk\]/g)||[]).length>=2)return null;
+  var t=clean(raw).toLowerCase().replace(/’/g,"'").replace(/[.,!?;:"。，！？、¿¡]/g,' ').replace(/\s+/g,' ').trim();
+  if(!t)return null;
+  var join=function(x){return cjk()?x.replace(/\s+/g,''):x;},T1=join(t),T2=bare(t);
+  var list=function(k){return PHRASES[k].concat(VL==='en'?MORE_EN[k]||[]:[]);};
+  var i,j,ps;
+  for(i=0;i<ORDER.length;i++){ps=list(ORDER[i]);for(j=0;j<ps.length;j++)if(join(ps[j])===T1)return ORDER[i];}
+  if(!T2)return null;
+  for(i=0;i<ORDER.length;i++){ps=list(ORDER[i]);for(j=0;j<ps.length;j++){var b=bare(ps[j]);if(b&&b===T2)return ORDER[i];}}
   return null;
 }
+/* the small model may only fill in for the better ears when what they heard is about as short as a command */
+function shortSaid(h){h=String(h||'').trim();return !h||(cjk()?h.replace(/\s+/g,'').length<=8:h.split(' ').length<=4);}
 function expText(){
   try{var l=data&&data.live;if(!l)return tr('No expedition is live right now, {n}.',{n:nm()});
     var ms=l.end-nowMs();if(ms<=0)return tr('{x} has ended, {n}.',{x:l.name,n:nm()});
@@ -444,7 +469,7 @@ async function wakeDecide(s,voskText,buf,woke){
   if(!woke){clearTimeout(armT);clearTimeout(armT2);bubbleLive('Thinking');}
   var h=plain(await heardBy(buf));
   if(s.dead||id!==s.turn||!armed)return;
-  var said=woke?stripName(h):h,v=clean(voskText),c=match(said),cmd=c||match(v),txt=c?said:(said||v);
+  var said=woke?stripName(h):h,v=clean(voskText),c=match(said),cmd=c||(shortSaid(said)?match(v):null),txt=c?said:(said||v);
   /* only the name (the better ears often spell it oddly): stay armed for what comes next */
   if(woke&&!cmd&&said.split(' ').length<(v?2:4))return;
   LAST.heard=txt;LAST.cmd=cmd||'';
@@ -459,7 +484,7 @@ async function decide(s,voskText){
   var h=plain(await heardBy(s.pcm)),v=clean(voskText);
   if(s.dead)return;
   var cmd=match(h),txt=h;
-  if(!cmd){var c2=match(v);if(c2){cmd=c2;txt=h||v;}}
+  if(!cmd&&shortSaid(h)){var c2=match(v);if(c2){cmd=c2;txt=h||v;}}
   txt=txt||h||v;LAST.heard=txt;LAST.cmd=cmd||'';
   if(cmd){finish(s,txt,cmd);return;}
   notACommand(txt);
@@ -472,11 +497,11 @@ function onResult(s,raw){
   var buf=s.utt;if(s.always){s.utt=newBuf(s.pcm.rate);}
   if(w){var rest=clean(raw.slice(w[0].length));
     if(ears&&buf.n){arm(LISTEN_MS);wakeDecide(s,rest,buf,true);return;}
-    var c=match(rest);LAST.heard=rest;LAST.cmd=c||'';if(c)finish(s,rest,c);else arm(LISTEN_MS);return;}
+    var c=match(raw.slice(w[0].length));LAST.heard=rest;LAST.cmd=c||'';if(c)finish(s,rest,c);else arm(LISTEN_MS);return;}
   if(!armed)return;
   if(ears&&s.always&&buf.n){wakeDecide(s,raw,buf,false);return;}
   var t=clean(raw);if(!t)return;
-  var cmd=match(t);LAST.heard=t;LAST.cmd=cmd||'';
+  var cmd=match(raw);LAST.heard=t;LAST.cmd=cmd||'';
   if(cmd)finish(s,t,cmd);
   else{disarm();say(rnd(['I did not catch that, {n}.','Say that again, {n}?']));if(!s.always)endSession(s);}
 }
@@ -500,6 +525,7 @@ async function startSession(always){
   proc.onaudioprocess=function(ev){
     if(s.dead)return;
     try{
+      if(window.__speaking&&always)return;
       if(!always){keep(s.pcm,ev.inputBuffer.getChannelData(0));rec.acceptWaveform(ev.inputBuffer);return;}
       /* always-on: only feed the recogniser while there is sound (plus a short tail), so silence costs almost nothing */
       var d=ev.inputBuffer.getChannelData(0),sum=0,i;for(i=0;i<d.length;i++)sum+=d[i]*d[i];
@@ -597,7 +623,7 @@ async function dicStop(){
   var t=d.parts.join(' ').trim();
   return (VL==='zh-CN'||VL==='ja')?t.replace(/\s+/g,''):t;
 }
-window.LAYVOICE={dictate:{start:dicStart,stop:dicStop},ears:{check:earsCheck,get:function(){setChoice('yes');earsWant();},ready:function(){return ears;},busy:function(){return earsBusy;}},listen:listen,match:match,grammar:GRAM_PTT,setAlways:setAlways,always:always,help:help,report:report};
+window.LAYVOICE={dictate:{start:dicStart,stop:dicStop},ears:{check:earsCheck,get:function(){setChoice('yes');earsWant();},ready:function(){return ears;},busy:function(){return earsBusy;}},listen:listen,match:function(t){applyLang(vlang());return match(t);},run:function(c){applyLang(vlang());act(c);},grammar:GRAM_PTT,setAlways:setAlways,always:always,help:help,report:report};
 window.dispatchEvent(new Event('layvoice'));
 try{B.on('gs',function(a){if(a==='Alt+Shift+L')listen();});Promise.resolve(B.gsRegister('Alt+Shift+L')).then(function(ok){var e=document.getElementById('stKey3');if(ok&&e){e.textContent='ON';e.className='ok';if(window.dfSummary)dfSummary();}}).catch(function(){});}catch(e){}
 /* privacy: the always-on microphone only runs while Laylaps is visible on screen */

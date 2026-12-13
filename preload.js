@@ -4,6 +4,7 @@ const inv=(c)=>(...a)=>ipcRenderer.invoke(c,...a);
 const EVENTS=new Set(['menu-click','gs','win-vis','voice-dl','ears-dl','app-upd']);
 contextBridge.exposeInMainWorld('nmscBridge',Object.freeze({
   winSet:inv('win-set'),winPlace:inv('win-place'),winGet:inv('win-get'),winAreas:inv('win-areas'),winSetB:inv('win-setb'),winHide:inv('win-hide'),winShow:inv('win-show'),winIgnore:inv('win-ignore'),cursorPos:inv('cursor-pos'),
+  gameRunning:inv('game-running'),clipPortal:inv('clip-portal'),startupGet:inv('startup-get'),startupSet:inv('startup-set'),
   sysIdle:inv('sys-idle'),appQuit:inv('app-quit'),appUpdate:inv('app-update'),appDownload:inv('app-download'),appUninstall:inv('app-uninstall'),petsData:inv('pets-data'),
   voiceModelUrl:inv('voice-model-url'),voiceMic:inv('voice-mic'),earsStatus:inv('ears-status'),earsGet:inv('ears-get'),earsText:inv('ears-text'),
   menuPopup:inv('menu-popup'),traySet:inv('tray-set'),gsRegister:inv('gs-register'),notify:inv('notify'),ai:inv('ai'),

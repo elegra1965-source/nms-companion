@@ -51,7 +51,7 @@
     Promise.resolve().then(function(){return window.THREE?0:load('vendor/three.min.js');})
       .then(function(){return THREE.GLTFLoader?0:load('vendor/GLTFLoader.js');})
       .then(function(){return window.LAYLAPS_GLB?0:load('vendor/laylaps-glb.js');})
-      .then(build).catch(function(){loading=false;});
+      .then(build).catch(function(){}); /* no 3D on this computer: stay with the picture, do not retry */
   }
   function frame(t){
     requestAnimationFrame(frame);

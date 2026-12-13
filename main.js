@@ -1,4 +1,4 @@
-const {app,BrowserWindow,Menu,Tray,Notification,globalShortcut,ipcMain,nativeImage,shell,screen,systemPreferences,session,utilityProcess}=require('electron');
+const {app,BrowserWindow,Menu,Tray,Notification,globalShortcut,ipcMain,nativeImage,shell,screen,systemPreferences,session,utilityProcess,clipboard}=require('electron');
 const path=require('path'),fs=require('fs'),os=require('os'),{fileURLToPath}=require('url');
 app.setAppUserModelId('app.nomansskyhub.companion');
 // Electron 38+ starts natively on Wayland, where apps may not position windows or stay on top (float mode needs both): ask for X11/XWayland instead. NMSC_WAYLAND=1 opts out.
@@ -84,6 +84,30 @@ handle('win-place',async(_e,o)=>{o=winOpts(o);const b=win.getBounds();const w=o.
 handle('win-get',async()=>win.getBounds());
 handle('win-areas',async()=>screen.getAllDisplays().map(d=>d.workArea));
 handle('win-setb',async(_e,b)=>{b=winOpts(b);const c=win.getBounds();win.setBounds(fitB({x:b.x!==undefined?b.x:c.x,y:b.y!==undefined?b.y:c.y,width:b.width||c.width,height:b.height||c.height},opts));return true;});
+// is No Man's Sky running? Only the list of running programs is checked, on this computer
+handle('game-running',async()=>new Promise(ok=>{const {execFile}=require('child_process'),o={windowsHide:true,timeout:8000};
+  try{
+    if(process.platform==='win32')execFile(path.join(process.env.SystemRoot||'C:\\Windows','System32','tasklist.exe'),['/FI','IMAGENAME eq NMS.exe','/NH','/FO','CSV'],o,(e,out)=>ok(!e&&/"NMS\.exe"/i.test(out||'')));
+    else if(process.platform==='darwin')execFile('/usr/bin/pgrep',['-f',"No Man's Sky.app/Contents/MacOS"],o,e=>ok(!e));
+    else execFile('pgrep',['-f','[\\\\/]NMS\\.exe'],o,e=>ok(!e)); // Proton
+  }catch(_){ok(false);}
+}));
+// a portal address on the clipboard (only when switched on): nothing but the 12 characters ever reaches the page
+handle('clip-portal',async()=>{try{const t=String((await clipboard.readText())||'').trim();if(!t||t.length>300)return '';
+  const m=t.match(/(?<![0-9A-Za-z-])[0-6][0-9A-Fa-f]{11}(?![0-9A-Za-z-])/);if(!m)return '';
+  return(/[A-Fa-f]/.test(m[0])||t===m[0])?m[0].toUpperCase():'';}catch(_){return '';}});
+// start with the computer (off until the Traveller switches it on)
+const loginOpts=()=>process.platform==='win32'?{path:process.env.PORTABLE_EXECUTABLE_FILE||process.execPath,args:app.isPackaged?[]:[__dirname]}:{};
+const deskF=()=>path.join(process.env.XDG_CONFIG_HOME||path.join(os.homedir(),'.config'),'autostart','nms-companion.desktop');
+const startGet=()=>{try{return process.platform==='linux'?fs.existsSync(deskF()):app.getLoginItemSettings(loginOpts()).openAtLogin===true;}catch(_){return null;}};
+handle('startup-get',async()=>startGet());
+handle('startup-set',async(_e,on)=>{try{
+  if(process.platform==='linux'){
+    if(on){const q=x=>'"'+String(x).replace(/(["\\`$])/g,'\\$1')+'"';const exe=process.env.APPIMAGE||process.execPath;
+      fs.mkdirSync(path.dirname(deskF()),{recursive:true});fs.writeFileSync(deskF(),'[Desktop Entry]\nType=Application\nName=NMS Companion\nExec='+q(exe)+(app.isPackaged?'':' '+q(__dirname))+'\nTerminal=false\n');}
+    else if(fs.existsSync(deskF()))fs.unlinkSync(deskF());
+  }else app.setLoginItemSettings({...loginOpts(),openAtLogin:!!on});
+}catch(_){}return startGet();});
 handle('sys-idle',async()=>require('electron').powerMonitor.getSystemIdleTime());
 const centerWin=()=>{try{if(!win||win.isDestroyed()||win.isVisible())return;const b=win.getBounds();const d=screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;win.setBounds({x:Math.round(d.x+(d.width-b.width)/2),y:Math.round(d.y+(d.height-b.height)/2),width:b.width,height:b.height});}catch(_){}};
 // ---- Laylaps voice: serve the bundled offline speech model to the page on localhost only ----
@@ -177,7 +201,7 @@ handle('ears-text',async(_e,o)=>{
 });
 handle('voice-mic',async()=>{try{if(process.platform==='darwin'&&systemPreferences.askForMediaAccess)return await systemPreferences.askForMediaAccess('microphone');}catch(e){}return true;});
 handle('app-quit',async()=>{app.quitting=true;try{if(tray)tray.destroy();}catch(_){}app.quit();return true;});
-handle('win-ignore',async(_e,on)=>{if(!win||process.platform==='linux')return false;try{win.setIgnoreMouseEvents(!!on,on?{forward:true}:undefined);}catch(_){}return true;});
+handle('win-ignore',async(_e,on)=>{if(!win)return false;try{win.setIgnoreMouseEvents(!!on,on&&process.platform!=='linux'?{forward:true}:undefined);}catch(_){}return true;}); // Linux cannot forward mouse moves: the page watches the pointer instead
 handle('cursor-pos',async()=>screen.getCursorScreenPoint());
 handle('win-hide',async()=>{win.hide();return true;});
 handle('win-show',async()=>{if(!win.isVisible())centerWin();win.show();win.focus();return true;});
@@ -231,7 +255,8 @@ const REL='https://github.com/elegra1965-source/nms-companion/releases/latest/do
 const dlName=()=>process.platform==='win32'?'NMS-Companion-Setup.exe':process.platform==='darwin'?('NMS-Companion-Mac-'+(process.arch==='arm64'?'arm64':'x64')+'.dmg'):'NMS-Companion-Linux.AppImage';
 const pendF=()=>path.join(app.getPath('userData'),'pending-update.json');
 const pendRead=()=>{try{const o=JSON.parse(fs.readFileSync(pendF(),'utf8'));return o;}catch(_){return null;}};
-handle('app-update',async()=>{const version=app.getVersion();let blocked=null;const pd=pendRead();
+handle('app-update',async()=>{const version=app.getVersion();let blocked=null;
+  if(!app.isPackaged)return{version,latest:version,blocked:null}; // run from source: never offer to updateconst pd=pendRead();
   if(pd&&pd.to){const cmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)?1:-1;}return 0;};
     if(cmp(version,pd.to)>=0){try{fs.unlinkSync(pendF());}catch(_){}}else if(Date.now()-pd.at<14*864e5)blocked=pd.to;}
   try{const r=await fetch('https://api.github.com/repos/elegra1965-source/nms-companion/releases/latest',{headers:{'user-agent':'nms-companion'}});if(!r.ok){try{const q=await fetch('https://github.com/elegra1965-source/nms-companion/releases/latest',{redirect:'manual',headers:{'user-agent':'nms-companion'}});const loc=q.headers.get('location')||'';const m=loc.match(/\/tag\/v?([0-9.]+)$/);if(m)return {version,blocked,latest:m[1],major:''};}catch(_){}return {version,blocked,error:r.status};}const j=await r.json();return {version,blocked,latest:String(j.tag_name||'').replace(/^v/,''),major:((String(j.body||'').match(/^MAJOR:\s*(.+)$/m)||[])[1]||'').trim()};}catch(e){return {version,blocked,error:1};}});
