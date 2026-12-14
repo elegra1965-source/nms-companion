@@ -92,7 +92,7 @@ Laylaps is a real 3D model now. He turns to face the middle of your screen as he
 ![3D Laylaps floating with his jets lit](screenshots/laylaps-3d.jpg)
 
 ### Made for playing No Man's Sky
-- **Knows when you are in the game.** While No Man's Sky is running he stops chatting and wandering, never dozes off (controller play can look like you are away), and welcomes you back with how long you were out, and your total for the week. Alerts and reminders still arrive. He only checks the list of running programs, on your computer. Switch it off, or use **Quiet mode** for anything else, in his menu.
+- **Knows when you are in the game.** While No Man's Sky is running he glides to the top right corner (or one you choose, or stays put) and returns afterwards, stops chatting and wandering, never dozes off (controller play can look like you are away), and welcomes you back with how long you were out, and your total for the week. Alerts and reminders still arrive. He only checks the list of running programs, on your computer. Switch it off, or use **Quiet mode** for anything else, in his menu.
 - **Ask by typing.** Tap him and choose Ask me: a question or one of his commands.
 - **Spoken answers** (off until you switch it on): answers, replies and alerts, not his idle chatter, using your computer's own voice.
 - **Portal address spotter** (off until you switch it on): copy an address from Reddit, Discord or a website, or snip a picture of the glyphs, and he shows the glyphs and hex, with DIAL IT. Check pictures against what he read: small ones can fool him.

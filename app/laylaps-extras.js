@@ -18,13 +18,45 @@ function applyQuiet(){
   try{if(window.lsSnd){if(q)lsSnd.stop();else lsSnd.start();}}catch(e){}
 }
 function dur(ms){var m=Math.max(1,Math.round(ms/6e4)),h=Math.floor(m/60);m%=60;return h?T2('{h} h {m} min',{h:h,m:m}):T2('{m} min',{m:m});}
+/* out of the way while playing: glide to a corner of the screen he is on, and back again afterwards */
+function corner(){return get('nmsc_corner','tr');}
+function spotFor(b,area,c){var m=6;return {x:c.charAt(1)==='l'?area.x+m:area.x+area.width-b.width-m,y:c.charAt(0)==='t'?area.y+m:area.y+area.height-b.height-m,width:b.width,height:b.height};}
+async function glide(from,to){
+  var t0=performance.now(),dur=900;
+  await new Promise(function(done){var step=async function(){var k=Math.min(1,(performance.now()-t0)/dur),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+    var nb={x:Math.round(from.x+(to.x-from.x)*e),y:Math.round(from.y+(to.y-from.y)*e),width:from.width,height:from.height};
+    try{await desktop.window.setBounds(nb);if(window.compSet)window.compSet(nb);}catch(x){done();return;}if(k>=1)done();else setTimeout(step,30);};step();});
+  try{L3D&&L3D.aim(to.x+to.width/2<(screen.availLeft||0)+screen.availWidth/2?1:-1);}catch(e){}
+}
+async function settle(){
+  /* close anything open first, so it is him being moved and not a speech bubble */
+  try{window.__qClose&&window.__qClose(true);}catch(e){}closeCard();var bub=$('#bub');if(!bub.hidden){bub.hidden=true;window.__stick=false;}
+  if(window.compGrow)await window.compGrow(false);
+  return desktop.window.getBounds();
+}
+async function toCorner(){
+  var c=corner();if(!comp()||c==='stay')return null;
+  try{var b=await settle(),areas=await desktop.window.getAreas(),cx=b.x+b.width/2,cy=b.y+b.height/2;
+    var area=areas.filter(function(r){return cx>=r.x&&cx<r.x+r.width&&cy>=r.y&&cy<r.y+r.height;})[0]||areas[0];
+    var to=spotFor(b,area,c);await glide(b,to);return {from:{x:b.x,y:b.y},to:{x:to.x,y:to.y}};}catch(e){return null;}
+}
+async function goHome(move){
+  if(!move||!comp())return;
+  try{var b=await settle();if(Math.abs(b.x-move.to.x)>40||Math.abs(b.y-move.to.y)>40)return; /* you moved him: he stays */
+    await glide(b,{x:move.from.x,y:move.from.y,width:b.width,height:b.height});}catch(e){}
+}
+async function setCorner(c){
+  set('nmsc_corner',c);var rec=get(GAME,null);if(!game||!rec)return;
+  if(c==='stay'){await goHome(rec.move);rec.move=null;}else{var mv=await toCorner();if(mv)rec.move={from:rec.move?rec.move.from:mv.from,to:mv.to};}
+  set(GAME,rec);
+}
 async function poll(){
   if(polling)return;polling=true;
   try{
     var r=autoOn()?(await B.gameRunning())===true:false,now=Date.now(),rec=get(GAME,null);
-    game=r;
+    game=r;window.__inGame=r;
     if(r){
-      if(!rec||now-rec.last>18e4){rec={since:now,last:now,br:0};applyQuiet();try{if(LAY.asleep())LAY.wake();}catch(e){}setTimeout(function(){say("No Man's Sky is running, {n}. I will keep quiet. Good hunting.");},1200);}
+      if(!rec||now-rec.last>18e4){rec={since:now,last:now,br:0};applyQuiet();try{if(LAY.asleep())LAY.wake();}catch(e){}try{if(LAY.asleep())LAY.wake();}catch(e){}rec.move=await toCorner();set(GAME,rec);say("No Man's Sky is running, {n}. I will keep quiet. Good hunting.");}
       rec.last=now;
       var br=Math.floor((now-rec.since)/72e5);
       if(br>rec.br){rec.br=br;say('{t} in the cockpit, {n}. Stretch your legs.',{t:dur(br*72e5)});}
@@ -32,7 +64,7 @@ async function poll(){
     }else if(rec&&now-rec.last>18e4){set(GAME,null); /* stale: the app was closed when the game ended */
     }else if(rec){
       set(GAME,null);
-      var ms=rec.last-rec.since;applyQuiet();
+      var ms=rec.last-rec.since;applyQuiet();await goHome(rec.move);
       if(ms>=3e5&&autoOn()){
         var log=(get(LOG,[])||[]).filter(function(x){return now-x.end<6048e5;});log.push({end:now,ms:ms});set(LOG,log.slice(-60));
         var week=log.reduce(function(a,x){return a+x.ms;},0);
@@ -268,7 +300,7 @@ function paint(){SW.forEach(function(x){var e=document.getElementById(x[0]);if(e
 SW.forEach(function(x){var e=document.getElementById(x[0]);if(!e)return;e.setAttribute('role','switch');e.tabIndex=0;
   var go=function(){x[2]();paint();};e.onclick=go;e.onkeydown=function(k){if(k.key===' '||k.key==='Enter'){k.preventDefault();go();}};});
 
-window.LAYX={answered:answered,ask:ask,closeCard:closeCard,quiet:toggleQuiet,isManual:manual,auto:toggleAuto,autoOn:autoOn,speak:toggleSpeak,speakOn:speakOn,clip:toggleClip,clipOn:clipOn,start:toggleStart,startOn:function(){return startOn;},poll:poll,paint:paint,clipPoll:clipPoll,hush:hush};
+window.LAYX={corner:corner,setCorner:setCorner,answered:answered,ask:ask,closeCard:closeCard,quiet:toggleQuiet,isManual:manual,auto:toggleAuto,autoOn:autoOn,speak:toggleSpeak,speakOn:speakOn,clip:toggleClip,clipOn:clipOn,start:toggleStart,startOn:function(){return startOn;},poll:poll,paint:paint,clipPoll:clipPoll,hush:hush};
 applyQuiet();paint();readStart();applyDial();
 setTimeout(poll,4000);setInterval(poll,20000);setInterval(clipPoll,1500);
 })();

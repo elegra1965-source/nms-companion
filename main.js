@@ -17,7 +17,8 @@ const home=p=>{if(typeof p!=='string')return p;if(p.startsWith('~/Documents'))re
 const APPDIR=path.join(__dirname,'app');
 const ownUrl=u=>{try{if(typeof u!=='string'||u.indexOf('file:')!==0)return false;const f=path.resolve(fileURLToPath(u)),r=path.relative(APPDIR,f);return !r.startsWith('..')&&!path.isAbsolute(r);}catch(_){return false;}};
 const trusted=e=>{try{return !!win&&!win.isDestroyed()&&e.sender===win.webContents&&e.senderFrame===e.sender.mainFrame&&ownUrl(e.senderFrame.url);}catch(_){return false;}};
-const handle=(ch,fn)=>ipcMain.handle(ch,(e,...a)=>{if(!trusted(e))throw new Error('not allowed');return fn(e,...a);});
+const retired=new WeakSet();
+const handle=(ch,fn)=>ipcMain.handle(ch,(e,...a)=>{if(retired.has(e.sender))return new Promise(()=>{});if(!trusted(e))throw new Error('not allowed');return fn(e,...a);});
 const num=(v,lo,hi)=>{v=+v;return Number.isFinite(v)?Math.min(hi,Math.max(lo,Math.round(v))):undefined;};
 const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
 const winOpts=o=>{o=(o&&typeof o==='object')?o:{};const r={};
@@ -56,6 +57,7 @@ function create(o,bounds){
   w.webContents.on('context-menu',(_e,p)=>editMenu(w,p));
   w.webContents.setWindowOpenHandler(({url})=>{if(/^https:/.test(url))shell.openExternal(url);return {action:'deny'};});
   w.webContents.on('will-navigate',(e,url)=>{e.preventDefault();if(/^https:/.test(url))shell.openExternal(url);});
+  if(old&&!old.isDestroyed())retired.add(old.webContents);
   win=w;opts=o;
 }
 app.on('second-instance',()=>{if(win&&!win.isDestroyed()){centerWin();win.show();win.focus();}else if(app.isReady()){create(opts);}});
