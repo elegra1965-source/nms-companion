@@ -165,7 +165,7 @@ function css(){
   '#lcard .r{display:flex;gap:6px;margin-top:7px}'+
   '#lcard button{flex:1;background:none;border:1px solid rgba(0,229,255,.45);color:#eaf8ff;padding:8px 4px;font:600 10px/1 Orbitron,Rajdhani,sans-serif;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}'+
   '#lcard button:hover,#lcard button:focus-visible{background:rgba(0,229,255,.14)}'+
-  '#lcard .g{display:grid;grid-template-columns:repeat(12,1fr);gap:2px}#lcard .g img{width:100%;height:auto}'+
+  '#lcard .g{display:grid;grid-template-columns:repeat(12,1fr);gap:2px}#lcard .g img{width:100%;height:auto;aspect-ratio:1}'+
   '#lcard .n{font-size:11px;line-height:1.3;text-align:center;margin-top:5px;color:#9fd6e6}'+
   '#lcard .h{font:700 14px Orbitron,sans-serif;letter-spacing:.14em;text-align:center;margin-top:6px;color:#fff}';
   document.head.appendChild(s);
@@ -176,6 +176,7 @@ function closeCard(){
 }
 async function openCard(build){
   closeCard();try{window.__qClose&&window.__qClose(true);}catch(e){}
+  try{clearInterval(typT);clearTimeout(bubT);}catch(e){} /* the old bubble must not shrink the window later */
   var b=$('#bub');if(!b.hidden){b.hidden=true;window.__stick=false;}
   css();var c=document.createElement('div');c.id='lcard';c.setAttribute('role','dialog');build(c);
   /* measure first: some languages need more lines */
@@ -205,7 +206,7 @@ function clipOn(){return get(CL,false)===true;}
 function showAddr(hex,pic){
   openCard(function(c){
     c.appendChild(el('div','k',T2('Portal address spotted')));
-    if(pic){var p=new Image();p.src=pic.crop;p.alt=T2('Your picture');p.style.cssText='display:block;width:100%;margin-bottom:5px';c.appendChild(p);}
+    if(pic){var p=new Image();p.src=pic.crop;p.alt=T2('Your picture');p.style.cssText='display:block;width:100%;height:auto;margin-bottom:5px';p.style.aspectRatio=pic.ratio;c.appendChild(p);}
     var g=el('div','g');hex.split('').forEach(function(h){var im=new Image();im.src=A.g[h];im.alt='Glyph '+h;g.appendChild(im);});c.appendChild(g);
     c.appendChild(el('div','h',hex));
     if(pic){c.appendChild(el('div','n',pic.gal>=0?T2('Galaxy read from the picture: {g}.',{g:(pic.gal+1)+' · '+GN[pic.gal]}):T2('No galaxy name found in the picture.')));
@@ -297,7 +298,7 @@ async function readPicture(data){
   var hex=best.r.hex;
   var tall=best.r.boxes.map(function(q){return q[3]-q[1];}).sort(function(a,b){return a-b;})[6]/best.scale;
   if(tall<34&&best.r.boxes.length===12){try{hex=(await smallRead(im,best.r.boxes,best.scale))||hex;}catch(e){}}
-  return {hex:hex,crop:cr.toDataURL('image/png'),gal:gal};
+  return {hex:hex,crop:cr.toDataURL('image/png'),ratio:cr.width/cr.height,gal:gal};
 }
 async function picturePoll(){
   if(reading)return;reading=true;
