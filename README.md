@@ -6,7 +6,7 @@ Free desktop companion for No Man's Sky. No account, no ads.
 - Portal Dialer (glyphs + hex) with Alt+Shift+P hotkey, plus a screenshot reader: choose, drag or paste (Ctrl+V) a picture of a portal address and the 12 glyphs (and the galaxy name, when the picture shows it) are filled in (read on your computer, nothing uploaded)
 - Atlas desk: free answers about the expedition and your catalogue, plus game questions (recipes, resources, items) looked up on the [No Man's Sky Wiki](https://nomanssky.fandom.com/) (CC BY-SA, English, needs internet). Ask Laylaps the same way. Or add your own Claude key (optional) and ask it anything, with web search for things like the weather (Anthropic bills you). OPEN LOG shows past exchanges in the app, each with a COPY button. Right-click pastes into text boxes. ATLAS website users paste the same key in once: it is not copied across.
 - Discovery catalogue for systems, bases, creatures and pets. Add entry opens a pop-up with type buttons (System, Base, Discovery, Pet); it remembers the last type you used.
-- Laylaps mode plays a quiet hover hum with an occasional beep, recorded from the game (Hello Games' sound). Switch it off any time: click Laylaps, untick Laylaps sounds.
+- Laylaps beeps when he speaks, and can also play a quiet hover hum with random beeps (off until you switch it on), recorded from the game (Hello Games' sound). Both switches are in his right-click menu under Laylaps settings.
 - Alerts: new expedition, 24 h and 1 h reminders, Wednesday update day
 - Appearance switches (Alerts tab): turn the alien text effect off for plain English, or choose a calmer, flatter look. Both are off by default and remembered on your computer.
 - Laylaps, a floating sentinel that pops up alerts
@@ -41,17 +41,17 @@ After an update the app shows what is new: ![What is new pop-up after an update]
 
 Laylaps, the floating sentinel: ![Laylaps floating on the desktop](screenshots/01-float-laylaps.jpg)
 
-Laylaps asleep (sleep murmurs), waking with a dream line, and his menu (put him to sleep, setup, sounds):
+Laylaps asleep (sleep murmurs) and waking with a dream line:
 
-| | | |
-|---|---|---|
-| ![Laylaps asleep, murmuring in his sleep](screenshots/laylaps-sleep-murmur.jpg) | ![Laylaps waking up with a dream line](screenshots/laylaps-wake-dream.jpg) | ![Laylaps menu with Wander around the screen, Put Laylaps to sleep and Laylaps setup](screenshots/laylaps-menu.jpg) |
+| | |
+|---|---|
+| ![Laylaps asleep, murmuring in his sleep](screenshots/laylaps-sleep-murmur.jpg) | ![Laylaps waking up with a dream line](screenshots/laylaps-wake-dream.jpg) |
 
-Tap Laylaps and his eye beam opens a quick menu (right-click still opens the full menu above). Tap him three times to tickle him, or throw him around the screen: three throws and he gets dizzy.
+Tap Laylaps and his eye beam opens a quick menu. Right-click for the full menu: Ask me, Talk to me, sleep, Quiet mode, the app tabs, Laylaps settings and Help. Menus and speech bubbles open wherever there is room: below him at the top of the screen, beside him at the sides. Tap him three times to tickle him, or throw him around the screen: three throws and he gets dizzy.
 
 | Tap: beam and quick menu | Three taps: tickled, using the name you gave him | Dizzy after three throws |
 |---|---|---|
-| ![Laylaps with his eye beam and the quick menu: Set me up, Laylaps sounds, Put me to sleep, Size, More options](screenshots/laylaps-tap-menu.jpg) | ![Laylaps tickled, saying Careful, elegra1965. I am calibrated.](screenshots/laylaps-tickle.jpg) | ![Laylaps dizzy, saying Please stop. My sensors are spinning.](screenshots/laylaps-dizzy.jpg) |
+| ![Laylaps with his quick menu: Ask me, Talk to me, Always listening, Put me to sleep, Full window, More options](screenshots/laylaps-tap-menu.jpg) | ![Laylaps tickled, saying Careful, elegra1965. I am calibrated.](screenshots/laylaps-tickle.jpg) | ![Laylaps dizzy, saying Please stop. My sensors are spinning.](screenshots/laylaps-dizzy.jpg) |
 
 Screen recording of a real session (smaller copies here, full videos on [companion.nomansskyhub.app](https://companion.nomansskyhub.app)):
 
@@ -63,7 +63,7 @@ Screen recording of a real session (smaller copies here, full videos on [compani
 |---|---|
 | ![Laylaps going to sleep, then waking up with a greeting](screenshots/laylaps-sleep.webp) | ![An expedition alert popping up and decoding from the alien font](screenshots/laylaps-alert.webp) |
 
-**First run:** Laylaps gives you a short five-step tour (your name and language, the next expedition, the Portal Dialer, your Catalogue, alerts). Anything you skip keeps its default and can be changed later in the Alerts tab, or by running the tour again with SETUP AGAIN. In the Dialer and the Catalogue you can drag in or paste (Ctrl+V) a screenshot and Laylaps reads it.
+**First run:** Laylaps gives you a short six-step tour (your name and language, the next expedition, the Portal Dialer, your Catalogue, alerts, and playing: the portal address spotter and his voice). Anything you skip keeps its default and can be changed later in the Alerts tab, or by running the tour again with SETUP AGAIN. In the Dialer and the Catalogue you can drag in or paste (Ctrl+V) a screenshot and Laylaps reads it.
 
 | ![Tour step 1: your name and language](screenshots/intro-1-you.jpg) | ![Tour step 2: Expedition](screenshots/intro-2-expedition.jpg) | ![Tour step 3: Portal Dialer](screenshots/intro-3-dialer.jpg) |
 |---|---|---|
@@ -85,7 +85,7 @@ The app sends nothing about you anywhere. It only contacts: map.nomansskyhub.app
 Catalogue, FIND A RARE PET: pick a type and galaxy to see registered rare pets with their portal glyphs and hex address. DIAL IT loads the address in the Dialer, plays the portal opening and then takes you to the Galactic Map on that pet's planet (STAY HERE or CLEAR cancels). Each pet links to its card on Xenodex. Pet data: Xenodex, with the NMS Coordinate Exchange community; names can be wrong. Laylaps can also mention a rare pet now and then (off until you switch on Rare pet tips).
 
 ## Laylaps
-The floating sentinel chats while you wait (expedition news, update day, NMS lore, tips, dry Sentinel humour and time of day greetings, with expedition reminders that get more insistent near the end), remembers what you did last (a portal dialled or a Catalogue entry added) and may mention it later, uses the name you give him, falls asleep when you are away or when you put him to sleep from his menu (and wakes with a dream), speaks every 30 seconds to 15 minutes or at random, keeps reminders on any weekday, opens the Dialer or Atlas with Alt+Shift+P and Alt+Shift+A even from Laylaps mode, shows the update message until you click it, raises weather alerts for your city and keeps reminders. Set up under Alerts, Laylaps (including the Dry Sentinel humour and Time of day lines switches), or click him and choose Set me up. Hello Games usually post updates on Wednesdays at 14:00 UK, so his update day lines say usually, not always. A what's-new card shows once after each update. If a new version is waiting and you have not updated, Laylaps wobbles and pops up a reminder every 30 minutes until you do (not while he is asleep or Alerts are off).
+The floating sentinel chats while you wait (expedition news, update day, NMS lore, tips, dry Sentinel humour and time of day greetings, with expedition reminders that get more insistent near the end), remembers what you did last (a portal dialled or a Catalogue entry added) and may mention it later, uses the name you give him, falls asleep when you are away or when you put him to sleep from his menu (and wakes with a dream), speaks every 30 seconds to 15 minutes or at random, keeps reminders on any weekday, opens the Dialer or Atlas with Alt+Shift+P and Alt+Shift+A even from Laylaps mode, shows the update message until you click it, raises weather alerts for your city and keeps reminders. Set up under Alerts, Laylaps (including the Dry Sentinel humour and Time of day lines switches), or click him and choose Set me up (later: Laylaps setup, under Laylaps settings in his right-click menu). Hello Games usually post updates on Wednesdays at 14:00 UK, so his update day lines say usually, not always. A what's-new card shows once after each update. If a new version is waiting and you have not updated, Laylaps wobbles and pops up a reminder every 30 minutes until you do (not while he is asleep or Alerts are off).
 
 Laylaps is a real 3D model now. He turns to face the middle of your screen as he floats and wanders, and his three jets glow and flicker. If you prefer the flat picture (or your computer is slow), switch off **3D Laylaps** under Laylaps settings in his right-click menu.
 
@@ -113,9 +113,9 @@ Press Alt+Shift+L (or choose Talk to me in his tap menu or right-click menu) and
 **Voice commands: English, Portuguese (Brazil), Spanish, German, Dutch, Polish, French, Italian, Russian, Ukrainian, Chinese (Simplified), Japanese and Korean. A speech model for each language downloads the first time you pick it.** The app text, first-run tour and setup are available in all 13 languages (pick yours at the start of the tour, or later under Appearance in the Alerts tab). If a translation reads wrongly, right-click Laylaps and choose Send feedback. Say "what can I say" (or right-click Laylaps and choose What can I say?) to see the full list in the app.
 
 
-| Tap menu | Right-click menu | Listening |
-|---|---|---|
-| ![Laylaps tap menu with Talk to me](screenshots/laylaps-voice-tap-menu.jpg) | ![Laylaps right-click menu with Talk to Laylaps](screenshots/laylaps-voice-menu.jpg) | ![Laylaps glowing while he listens](screenshots/laylaps-voice-listening.jpg) |
+| Tap menu | Listening |
+|---|---|
+| ![Laylaps tap menu with Talk to me](screenshots/laylaps-voice-tap-menu.jpg) | ![Laylaps glowing while he listens](screenshots/laylaps-voice-listening.jpg) |
 
 | Heard: go to sleep | Hello | Tip |
 |---|---|---|
