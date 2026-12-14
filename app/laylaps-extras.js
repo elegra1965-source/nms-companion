@@ -180,7 +180,7 @@ async function openCard(build){
   css();var c=document.createElement('div');c.id='lcard';c.setAttribute('role','dialog');build(c);
   /* measure first: some languages need more lines */
   var at=$('#qm');c.style.visibility='hidden';at.parentNode.insertBefore(c,at);var h=c.offsetHeight+10;
-  card=c;window.__cardOpen=true;window.__bubH=h;window.__bubMax=h;
+  card=c;window.__cardOpen=true;window.__bubH=h;window.__bubMax=h;window.__panelW=284;
   if(window.compGrow)await window.compGrow(true);
   if(card!==c){c.remove();return;}c.style.visibility='';
 }
