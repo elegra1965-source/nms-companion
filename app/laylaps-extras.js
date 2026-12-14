@@ -324,23 +324,28 @@ var startOn=false,startOk=false;
 function readStart(){B.startupGet().then(function(v){startOk=v!==null;startOn=v===true;paint();}).catch(function(){});}
 function toggleStart(){B.startupSet(!startOn).then(function(v){startOn=v===true;paint();}).catch(function(){});}
 
-/* ---- back to Laylaps once an answer he sent you to the Atlas for has been read ---- */
-var backT=0,moved=0;
+/* ---- back to Laylaps once an answer he sent you to the Atlas for has been read (or read out) ---- */
+var backT=0,busyAt=0;
 function dropBack(){clearInterval(backT);backT=0;set('nmsc_back',null);}
 function answered(text){
   var at=get('nmsc_back',null);if(!at||comp()||Date.now()-at>3e5){set('nmsc_back',null);return;}
-  clearInterval(backT);var t0=Date.now(),need=Math.min(60000,Math.max(12000,String(text||'').length*65)),quietAt=0;
+  clearInterval(backT);var t0=Date.now(),len=String(text||'').length,read=Math.min(60000,Math.max(12000,len*65)),spoke=0,quietAt=0;busyAt=0;
   backT=setInterval(function(){
-    var busy=window.__speaking;try{busy=busy||speechSynthesis.speaking;}catch(e){}
-    if(busy&&Date.now()-t0<need+90000){quietAt=Date.now();return;} /* some computers never say speech has ended */
-    /* a mouse left resting on the window does not count, one that is moving does */
-    if(Date.now()-t0<need||Date.now()-quietAt<4000||Date.now()-moved<8000)return;
+    var now=Date.now(),talking=!!window.__speaking;try{talking=talking||speechSynthesis.speaking;}catch(e){}
+    /* some computers never say speech has ended: stop believing it after the time it could possibly take */
+    if(talking&&now-t0<15000+len*110){spoke=1;quietAt=now;return;}
+    /* read out loud: go a few seconds after he finishes. Silent: give time to read */
+    if(spoke?now-quietAt<6000:now-t0<read)return;
+    if(now-busyAt<8000)return; /* still scrolling or pointing: wait */
     dropBack();try{window.__setMode('comp');}catch(e){}
   },1000);
 }
-document.addEventListener('mousemove',function(e){if(e.movementX||e.movementY)moved=Date.now();},{passive:true});
-/* touching the window means you want to stay */
-['pointerdown','keydown','wheel'].forEach(function(n){document.addEventListener(n,function(){if(backT)dropBack();},{capture:true,passive:true});});
+/* reading keeps the window for a little longer */
+document.addEventListener('mousemove',function(e){if(e.movementX||e.movementY)busyAt=Date.now();},{passive:true});
+document.addEventListener('wheel',function(){busyAt=Date.now();},{capture:true,passive:true});
+/* typing, or using a button or list, means you want to stay. STOP VOICE only silences him */
+function stay(e){if(!backT)return;busyAt=Date.now();var t=e.target&&e.target.closest&&e.target.closest('button,input,textarea,select');if(t&&t.id!=='aStop')dropBack();}
+['pointerdown','keydown'].forEach(function(n){document.addEventListener(n,stay,{capture:true,passive:true});});
 
 /* ---- the switches in the full window ---- */
 var SW=[['layGame',autoOn,toggleAuto],['layQuiet',manual,toggleQuiet],['laySpeak',speakOn,toggleSpeak],['layClip',clipOn,toggleClip],

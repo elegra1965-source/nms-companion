@@ -96,7 +96,7 @@ Laylaps is a real 3D model now. He turns to face the middle of your screen as he
 - **Ask by typing.** Tap him and choose Ask me: a question or one of his commands.
 - **His own voice** (off until you switch it on): answers, replies and alerts, not his idle chatter. Choose Retro computer (default), Ship AI, Droid, Sentinel, Ship computer or your computer's own voice. It is made on your computer after a one-time download of about 65 MB, and speaks English; other languages use your computer's voice.
 - **Portal address spotter** (off until you switch it on): copy an address from Reddit, Discord or a website, or snip a picture of the glyphs, and he shows the glyphs and hex, with DIAL IT. Check pictures against what he read: small ones can fool him.
-- **Back to Laylaps.** When he sends you to the Atlas for a long answer, he returns once you have had time to read it. Click in the window to stay.
+- **Back to Laylaps.** When he sends you to the Atlas for a long answer, he returns a few seconds after reading it out, or once you have had time to read it. Type or press a button to stay.
 - **Start with my computer** (off until you switch it on).
 
 ![Laylaps: the type box, game mode message and a spotted portal address](screenshots/13-laylaps-companion.jpg)
