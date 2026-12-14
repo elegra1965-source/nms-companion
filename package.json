@@ -19,6 +19,7 @@
       "main.js",
       "preload.js",
       "ears.js",
+      "voice.js",
       "app/**/*",
       "build/icon.png",
       "package.json",
@@ -89,6 +90,7 @@
   },
   "dependencies": {
     "electron-updater": "^6.8.11",
+    "sherpa-onnx": "1.13.8",
     "sherpa-onnx-node": "2.0.4"
   }
 }

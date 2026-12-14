@@ -111,6 +111,43 @@ handle('clip-image',async(_e,last)=>{try{
   if(!buf.length||buf.length>25*1024*1024)return {id:''};
   const id=require('crypto').createHash('sha1').update(buf).digest('hex');
   return id===last?{id}:{id,data:'data:image/png;base64,'+buf.toString('base64')};}catch(_){return {id:''};}});
+// ---- Laylaps' own voice (voice.js). One download of about 65 MB from the sherpa-onnx project on GitHub, checked by SHA-256 ----
+const SAY_NAME='vits-piper-en_US-ljspeech-medium';
+const SAY_URL='https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/'+SAY_NAME+'.tar.bz2';
+const SAY_SHA='3dfb4b759d8be032a4903a9538d128b0fda2a06ab1de6cbc2d93a97e2dd83dba';
+const sayRoot=()=>path.join(app.getPath('userData'),'voice','say');
+const sayDir=()=>path.join(sayRoot(),SAY_NAME);
+const sayReady=()=>{try{return fs.statSync(path.join(sayDir(),'en_US-ljspeech-medium.onnx')).size===63531507&&fs.existsSync(path.join(sayDir(),'espeak-ng-data','phondata'));}catch(e){return false;}};
+let sGetting=null,sProc=null,sSeq=0,sIdle=0;const sWait=new Map();
+async function sayDownload(){
+  const file=path.join(sayRoot(),SAY_NAME+'.tar.bz2');
+  try{
+    await vDl(SAY_URL,file,pc=>send('say-dl',{pct:pc}),0,1e6);
+    if(await sha(file)!==SAY_SHA)throw new Error('hash');
+    const tar=process.platform==='win32'?path.join(process.env.SystemRoot||'C:\\Windows','System32','tar.exe'):'tar';
+    await new Promise((ok,no)=>require('child_process').execFile(tar,['-xjf',path.basename(file)],{cwd:sayRoot(),windowsHide:true,timeout:180000},e=>e?no(e):ok()));
+  }finally{try{fs.unlinkSync(file);}catch(e){}}
+  return sayReady();
+}
+handle('say-status',async()=>sayReady());
+handle('say-get',async()=>{if(sayReady())return true;if(!sGetting)sGetting=sayDownload().catch(()=>false).finally(()=>{sGetting=null;});return sGetting;});
+function sayChild(){
+  if(sProc)return sProc;
+  const p=sProc=utilityProcess.fork(path.join(__dirname,'voice.js'),[],{serviceName:'NMS Companion voice'});
+  p.on('message',m=>{const w=sWait.get(m.id);if(w){sWait.delete(m.id);w(m);}});
+  p.on('exit',()=>{if(sProc===p)sProc=null;sWait.forEach(w=>w({error:'exit'}));sWait.clear();});
+  return p;
+}
+const sayStop=()=>{clearTimeout(sIdle);if(sProc){try{sProc.kill();}catch(e){}sProc=null;}};
+handle('say-text',async(_e,o)=>{
+  o=(o&&typeof o==='object')?o:{};const text=str(o.text,600).trim(),style=str(o.style,20);
+  if(!text||!sayReady())return null;
+  clearTimeout(sIdle);const id=++sSeq;
+  const m=await new Promise(ok=>{const t=setTimeout(()=>{sWait.delete(id);ok({error:'timeout'});sayStop();},40000);sWait.set(id,r=>{clearTimeout(t);ok(r);});
+    try{sayChild().postMessage({id,dir:sayDir(),text,style});}catch(e){sWait.delete(id);clearTimeout(t);ok({error:'fork'});}});
+  sIdle=setTimeout(sayStop,180000); // give the memory back when he has been quiet for a while
+  return m.error?null:{samples:m.samples,rate:m.rate};
+});
 // start with the computer (off until the Traveller switches it on)
 const loginOpts=()=>process.platform==='win32'?{path:process.env.PORTABLE_EXECUTABLE_FILE||process.execPath,args:app.isPackaged?[]:[__dirname]}:{};
 const deskF=()=>path.join(process.env.XDG_CONFIG_HOME||path.join(os.homedir(),'.config'),'autostart','nms-companion.desktop');
@@ -271,7 +308,8 @@ const dlName=()=>process.platform==='win32'?'NMS-Companion-Setup.exe':process.pl
 const pendF=()=>path.join(app.getPath('userData'),'pending-update.json');
 const pendRead=()=>{try{const o=JSON.parse(fs.readFileSync(pendF(),'utf8'));return o;}catch(_){return null;}};
 handle('app-update',async()=>{const version=app.getVersion();let blocked=null;
-  if(!app.isPackaged)return{version,latest:version,blocked:null}; // run from source: never offer to updateconst pd=pendRead();
+  if(!app.isPackaged)return{version,latest:version,blocked:null}; // run from source: never offer to update
+  const pd=pendRead();
   if(pd&&pd.to){const cmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)?1:-1;}return 0;};
     if(cmp(version,pd.to)>=0){try{fs.unlinkSync(pendF());}catch(_){}}else if(Date.now()-pd.at<14*864e5)blocked=pd.to;}
   try{const r=await fetch('https://api.github.com/repos/elegra1965-source/nms-companion/releases/latest',{headers:{'user-agent':'nms-companion'}});if(!r.ok){try{const q=await fetch('https://github.com/elegra1965-source/nms-companion/releases/latest',{redirect:'manual',headers:{'user-agent':'nms-companion'}});const loc=q.headers.get('location')||'';const m=loc.match(/\/tag\/v?([0-9.]+)$/);if(m)return {version,blocked,latest:m[1],major:''};}catch(_){}return {version,blocked,error:r.status};}const j=await r.json();return {version,blocked,latest:String(j.tag_name||'').replace(/^v/,''),major:((String(j.body||'').match(/^MAJOR:\s*(.+)$/m)||[])[1]||'').trim()};}catch(e){return {version,blocked,error:1};}});
