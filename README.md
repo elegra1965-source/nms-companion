@@ -125,10 +125,17 @@ Press Alt+Shift+L (or choose Talk to me in his tap menu or right-click menu) and
 Laylaps' speaking voice is made with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0), which includes [eSpeak NG](https://github.com/espeak-ng/espeak-ng) (GPL 3.0), from the public-domain [LJ Speech](https://keithito.com/LJ-Speech-Dataset/) voice for [Piper](https://github.com/rhasspy/piper).
 
 ## Code signing policy
-Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org) (application pending; releases are unsigned until approved).
+Releases are not code-signed yet. SignPath Foundation, which signs open-source projects for free, did not accept the application in November 2026 because the project was not yet well enough known. It can be applied for again later.
+
+What this means when you install:
+- **Windows:** a blue "Windows protected your PC" or "unknown publisher" warning. Choose **More info**, then **Run anyway**.
+- **Windows 11 with Smart App Control switched on:** the installer is blocked and there is no "Run anyway". Smart App Control cannot allow a single app, so the app can only be installed with it turned off (Windows Security, App and browser control). Think about that before you turn it off, as it protects your whole computer.
+- **macOS:** right-click the app and choose Open the first time.
+
+How releases are made:
 - Licence: MIT. All code in this repository is open source.
-- Windows installers are built only by the GitHub Actions workflow in this repository, from the public source.
-- Maintainer, author and approver: elegra1965 (two-step login on GitHub and SignPath). Every signing request is approved by hand.
+- Installers are built only by the GitHub Actions workflow in this repository, from the public source. `SHA256SUMS.txt` in each release lists the checksum of every installer.
+- Maintainer: elegra1965.
 - Privacy: see the Privacy section above.
 
 ## Build
