@@ -6,7 +6,7 @@ var B=window.nmscBridge;if(!B||!B.gameRunning)return;
 var get=function(k,d){return LS.get(k,d);},set=function(k,v){LS.set(k,v);};
 function T2(s,v){try{if(window.NMSI)return NMSI.T(s,v);}catch(e){}return v?s.replace(/\{(\w+)\}/g,function(m,k){return v[k];}):s;}
 function comp(){return document.body.classList.contains('comp');}
-function say(s,v){if(!comp())return;try{window.__stick=false;var t=T2(s,Object.assign({n:LAY.nm()},v||{}));sentBubble('',t);}catch(e){}}
+function say(s,v){if(!comp())return;try{window.__stick=false;var t=T2(s,Object.assign({n:LAY.nm()},v||{}));sentBubble('',t);speak(t);}catch(e){}}
 
 /* ---- game companion ---- */
 var GAME='nmsc_game',LOG='nmsc_gamelog',game=false,polling=false;
@@ -67,7 +67,7 @@ function toggleSpeak(){
   if(!speakOn()){hush();return;}
   setTimeout(function(){
     if(!voiceFor()){say('Your computer has no offline voice for this language, {n}. I will keep writing.');return;}
-    var t=T2('I will speak my answers, {n}.',{n:LAY.nm()});say('I will speak my answers, {n}.');speak(t);
+    say('I will speak my answers, {n}.');
   },300);
 }
 try{speechSynthesis.getVoices();}catch(e){}
@@ -85,6 +85,7 @@ function css(){
   '#lcard button{flex:1;background:none;border:1px solid rgba(0,229,255,.45);color:#eaf8ff;padding:8px 4px;font:600 10px/1 Orbitron,Rajdhani,sans-serif;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}'+
   '#lcard button:hover,#lcard button:focus-visible{background:rgba(0,229,255,.14)}'+
   '#lcard .g{display:grid;grid-template-columns:repeat(12,1fr);gap:2px}#lcard .g img{width:100%;height:auto}'+
+  '#lcard .n{font-size:11px;line-height:1.3;text-align:center;margin-top:5px;color:#9fd6e6}'+
   '#lcard .h{font:700 14px Orbitron,sans-serif;letter-spacing:.14em;text-align:center;margin-top:6px;color:#fff}';
   document.head.appendChild(s);
 }
@@ -118,25 +119,121 @@ function ask(){
 window.addEventListener('blur',function(){var i=card&&card.querySelector('input');if(i&&!i.value)closeCard();});
 
 /* ---- portal addresses you copy (off until switched on) ---- */
-var CL='nmsc_clip',seen=null;
+var CL='nmsc_clip',seen=null,seenImg=null,reading=false,ticks=0;
 function clipOn(){return get(CL,false)===true;}
-function showAddr(hex){
+function showAddr(hex,pic){
   openCard(function(c){
     c.appendChild(el('div','k',T2('Portal address spotted')));
+    if(pic){var p=new Image();p.src=pic.crop;p.alt=T2('Your picture');p.style.cssText='display:block;width:100%;margin-bottom:5px';c.appendChild(p);}
     var g=el('div','g');hex.split('').forEach(function(h){var im=new Image();im.src=A.g[h];im.alt='Glyph '+h;g.appendChild(im);});c.appendChild(g);
     c.appendChild(el('div','h',hex));
+    if(pic){c.appendChild(el('div','n',pic.gal>=0?T2('Galaxy read from the picture: {g}.',{g:(pic.gal+1)+' · '+GN[pic.gal]}):T2('No galaxy name found in the picture.')));
+      c.appendChild(el('div','n',T2('Check the glyphs against your picture. Small pictures can fool me.')));}
     var r=el('div','r'),go=el('button',null,T2('DIAL IT')),no=el('button',null,T2('CLOSE'));r.appendChild(go);r.appendChild(no);c.appendChild(r);
-    go.onclick=function(){closeCard();dial(hex);};no.onclick=closeCard;
+    go.onclick=function(){closeCard();if(pic&&pic.gal>=0)set('nmsc_gal',pic.gal);dial(hex);};no.onclick=closeCard;
   });
-  cardT=setTimeout(closeCard,25000);
+  cardT=setTimeout(closeCard,pic?60000:25000);
+}
+/* Small glyphs (a snip of the corner of a screenshot) fool the main reader. Each one is checked again at its
+   real size against softened copies of the 16 glyphs. */
+var TPL=null;
+function canv(w,h){var c=document.createElement('canvas');c.width=Math.max(1,w);c.height=Math.max(1,h);return c;}
+function grey(c){var d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,o={w:c.width,h:c.height,a:new Float32Array(c.width*c.height)};for(var i=0;i<o.a.length;i++)o.a[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];return o;}
+function cut(g,x,y,w,h){var o={w:w,h:h,a:new Float32Array(w*h)};for(var j=0;j<h;j++)for(var i=0;i<w;i++)o.a[j*w+i]=g.a[(y+j)*g.w+x+i];return o;}
+function tight(g,t){var x0=g.w,y0=g.h,x1=-1,y1=-1;for(var y=0;y<g.h;y++)for(var x=0;x<g.w;x++)if(g.a[y*g.w+x]>t){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}return x1<0?null:cut(g,x0,y0,x1-x0+1,y1-y0+1);}
+/* shrink by averaging whole areas, stretch by blending neighbours */
+function line(n,m){var out=[],k=n/m,i,j;for(i=0;i<m;i++){var p=[];if(k>1){var lo=i*k,hi=lo+k;for(j=Math.floor(lo);j<Math.min(n,Math.ceil(hi));j++)p.push([j,(Math.min(hi,j+1)-Math.max(lo,j))/k]);}else{var c=Math.max(0,Math.min(n-1,(i+.5)*k-.5)),f=Math.floor(c),t=c-f;p.push([f,1-t]);if(t>0)p.push([f+1,t]);}out.push(p);}return out;}
+function size(g,w,h){var X=line(g.w,w),Y=line(g.h,h),o={w:w,h:h,a:new Float32Array(w*h)};for(var y=0;y<h;y++)for(var x=0;x<w;x++){var v=0;Y[y].forEach(function(q){X[x].forEach(function(p){v+=g.a[q[0]*g.w+p[0]]*p[1]*q[1];});});o.a[y*w+x]=v;}return o;}
+function soft(g,sg){var r=Math.ceil(sg*3),k=[],sum=0,i;for(i=-r;i<=r;i++){var v=Math.exp(-i*i/(2*sg*sg));k.push(v);sum+=v;}
+  var pass=function(src,dx,dy){var o={w:src.w,h:src.h,a:new Float32Array(src.a.length)};for(var y=0;y<src.h;y++)for(var x=0;x<src.w;x++){var s=0;for(var n=-r;n<=r;n++){var xx=Math.max(0,Math.min(src.w-1,x+n*dx)),yy=Math.max(0,Math.min(src.h-1,y+n*dy));s+=src.a[yy*src.w+xx]*k[n+r];}o.a[y*src.w+x]=s/sum;}return o;};
+  return pass(pass(g,1,0),0,1);}
+function unit(g){var v=size(g,24,24).a,m=0,n=0,i;for(i=0;i<v.length;i++)m+=v[i];m/=v.length;for(i=0;i<v.length;i++){v[i]-=m;n+=v[i]*v[i];}n=Math.sqrt(n)||1;for(i=0;i<v.length;i++)v[i]/=n;return v;}
+async function templates(){
+  if(TPL)return TPL;var out=[];
+  for(var i=0;i<16;i++){var k='0123456789ABCDEF'[i],im=new Image();im.src=A.g[k];await im.decode();
+    var c=canv(im.naturalWidth,im.naturalHeight),x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0);
+    out.push({k:k,g:tight(grey(c),60)});}
+  TPL=out;return out;
+}
+async function smallRead(im,boxes,scale){
+  var tpl=await templates(),W=im.naturalWidth,H=im.naturalHeight;
+  var full=canv(W,H);full.getContext('2d').drawImage(im,0,0);
+  var nb=boxes.map(function(q){return [q[0]/scale,q[1]/scale,q[2]/scale,q[3]/scale];}).sort(function(a,b){return a[0]-b[0];});
+  /* the middle top and bottom of the row: text under the glyphs must not stretch it */
+  var mid=function(k){return nb.map(function(b){return b[k];}).sort(function(a,b){return a-b;})[6];};
+  /* the glyphs are evenly spaced: a box that came out as a speck (scenery behind the row) is put back where it belongs */
+  var wd=nb.map(function(b){return b[2]-b[0];}).sort(function(a,b){return a-b;})[6],ok=[];
+  nb.forEach(function(b,n){if(b[2]-b[0]>wd*.55)ok.push([n,(b[0]+b[2])/2]);});
+  if(ok.length<8)return null;
+  var mn=0,mc=0;ok.forEach(function(q){mn+=q[0];mc+=q[1];});mn/=ok.length;mc/=ok.length;var a1=0,a2=0;ok.forEach(function(q){a1+=(q[0]-mn)*(q[1]-mc);a2+=(q[0]-mn)*(q[0]-mn);});var step=a1/a2;
+  nb=nb.map(function(b,n){if(b[2]-b[0]>wd*.55)return b;var c=mc+step*(n-mn);return [c-wd/2-1,mid(1),c+wd/2+1,mid(3)];});
+  var pad=Math.max(1,Math.round((mid(3)-mid(1))*.12));
+  var rx=Math.max(0,Math.floor(nb[0][0])-2),ry=Math.max(0,Math.floor(mid(1))-pad);
+  var rw=Math.min(W,Math.ceil(nb[11][2])+2)-rx,rh=Math.min(H,Math.ceil(mid(3))+pad)-ry;
+  var part=canv(rw,rh);part.getContext('2d').drawImage(full,rx,ry,rw,rh,0,0,rw,rh);
+  var row=grey(part),srt=Array.from(row.a).sort(function(a,b){return a-b;}),bg=srt[srt.length>>1],top=srt[Math.floor(srt.length*.995)],i;
+  if(top-bg<=40)return null;
+  for(i=0;i<row.a.length;i++)row.a[i]=Math.max(0,Math.min(1,(row.a[i]-bg)/(top-bg)))*255;
+  var hex='';
+  for(i=0;i<12;i++){
+    /* a few slightly different cuts round each glyph vote together: one pixel matters at this size */
+    var total={},done=0;
+    [[0,1,0],[0,0,0],[1,1,0],[0,1,1],[1,0,1]].forEach(function(v){
+      var x0=Math.max(0,Math.round(nb[i][0]-rx)-v[0]),x1=Math.min(rw,Math.round(nb[i][2]-rx)+v[1]),y0=v[2];
+      var cell=tight(cut(row,x0,y0,x1-x0,rh-2*y0),60);if(!cell)return;done++;
+      var cv=unit(cell),score={};
+      tpl.forEach(function(t){var small=size(t.g,cell.w,cell.h),bend=Math.abs(Math.log((t.g.w/t.g.h)/(cell.w/cell.h)))*.25;
+        [.36,.6,.9].forEach(function(sg){var tv=unit(soft(small,sg)),sc=-bend,j;for(j=0;j<cv.length;j++)sc+=cv[j]*tv[j];if(score[t.k]==null||sc>score[t.k])score[t.k]=sc;});});
+      for(var k in score)total[k]=(total[k]||0)+score[k];
+    });
+    if(!done)return null;
+    hex+=Object.keys(total).sort(function(a,b){return total[b]-total[a];})[0];
+  }
+  return hex;
+}
+
+/* look for 12 glyphs in a picture, on this computer. Small snips are enlarged first */
+async function readPicture(data){
+  var R=window.NMSGlyphReader;if(!R)return null;
+  var im=new Image();im.src=data;await im.decode();await R.loadTemplates('');
+  var W=im.naturalWidth,H=im.naturalHeight,tries=[];
+  var big=function(k){var c=document.createElement('canvas');c.width=W*k;c.height=H*k;var x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);return c;};
+  if(W<700){var k=Math.min(6,Math.max(2,Math.round(1400/W)));tries.push([big(k),3000]);}
+  tries.push([big(1),1400],[big(1),2000]);
+  var best=null;
+  for(var i=0;i<tries.length;i++){
+    var bm=await createImageBitmap(tries[i][0]),src=R.imageToData(bm,tries[i][1]),r=R.read(src.data,{});
+    if(!r||r.score<0.68||!r.hex||r.hex.length!==12)continue;
+    var low=r.glyphs.filter(function(g){return g.conf<0.5;}).length;
+    if(!best||low<best.low||(low===best.low&&r.score>best.r.score))best={r:r,low:low,canvas:src.canvas,scale:src.canvas.width/W};
+    if(!best.low&&best.r.score>0.85)break;
+  }
+  if(!best)return null;
+  var b=[1e9,1e9,-1,-1];best.r.boxes.forEach(function(q){b=[Math.min(b[0],q[0]),Math.min(b[1],q[1]),Math.max(b[2],q[2]),Math.max(b[3],q[3])];});
+  var m=Math.round((b[3]-b[1])*.4),x0=Math.max(0,b[0]-m),y0=Math.max(0,b[1]-m),w=Math.min(best.canvas.width,b[2]+m)-x0,h=Math.min(best.canvas.height,b[3]+m)-y0;
+  var cr=document.createElement('canvas');cr.width=504;cr.height=Math.max(1,Math.round(504*h/w));cr.getContext('2d').drawImage(best.canvas,x0,y0,w,h,0,0,cr.width,cr.height);
+  var gal=-1;try{gal=await Promise.race([R.readGalaxy(best.canvas,b,GN),new Promise(function(o){setTimeout(function(){o(-1);},15000);})]);}catch(e){}
+  var hex=best.r.hex;
+  var tall=best.r.boxes.map(function(q){return q[3]-q[1];}).sort(function(a,b){return a-b;})[6]/best.scale;
+  if(tall<34&&best.r.boxes.length===12){try{hex=(await smallRead(im,best.r.boxes,best.scale))||hex;}catch(e){}}
+  return {hex:hex,crop:cr.toDataURL('image/png'),gal:gal};
+}
+async function picturePoll(){
+  if(reading)return;reading=true;
+  try{
+    var r=await B.clipImage(seenImg||'');
+    if(seenImg===null){seenImg=r.id;}
+    else if(r.id!==seenImg){seenImg=r.id;if(r.data){var p=await readPicture(r.data);if(p&&clipOn()&&!card)showAddr(p.hex,p);}}
+  }catch(e){}finally{reading=false;}
 }
 async function clipPoll(){
   if(!clipOn()||!comp())return;
+  if(B.clipImage&&(ticks++%2===0||seenImg===null))picturePoll();
   try{var h=await B.clipPortal();if(seen===null){seen=h;return;}if(h===seen)return;seen=h;if(h&&!card)showAddr(h);}catch(e){}
 }
 function toggleClip(){
-  set(CL,!clipOn());seen=null;
-  if(clipOn()){clipPoll();say('Copy a portal address anywhere, {n}, and I will show you its glyphs.');}else closeCard();
+  set(CL,!clipOn());seen=null;seenImg=null;
+  if(clipOn()){clipPoll();say('Copy a portal address, or snip a picture of its glyphs, {n}, and I will show you the address.');}else closeCard();
 }
 function dial(hex){set('nmsc_dialpend',hex);if(comp()&&window.__openView)window.__openView('dial');setTimeout(applyDial,700);}
 function applyDial(){var h=get('nmsc_dialpend',null);if(!h||comp())return;set('nmsc_dialpend',null);try{tab('dial');setAddr(h);}catch(e){}}
@@ -146,6 +243,24 @@ var startOn=false,startOk=false;
 function readStart(){B.startupGet().then(function(v){startOk=v!==null;startOn=v===true;paint();}).catch(function(){});}
 function toggleStart(){B.startupSet(!startOn).then(function(v){startOn=v===true;paint();}).catch(function(){});}
 
+/* ---- back to Laylaps once an answer he sent you to the Atlas for has been read ---- */
+var backT=0,moved=0;
+function dropBack(){clearInterval(backT);backT=0;set('nmsc_back',null);}
+function answered(text){
+  var at=get('nmsc_back',null);if(!at||comp()||Date.now()-at>3e5){set('nmsc_back',null);return;}
+  clearInterval(backT);var t0=Date.now(),need=Math.min(60000,Math.max(12000,String(text||'').length*65)),quietAt=0;
+  backT=setInterval(function(){
+    var busy=window.__speaking;try{busy=busy||speechSynthesis.speaking;}catch(e){}
+    if(busy&&Date.now()-t0<need+90000){quietAt=Date.now();return;} /* some computers never say speech has ended */
+    /* a mouse left resting on the window does not count, one that is moving does */
+    if(Date.now()-t0<need||Date.now()-quietAt<4000||Date.now()-moved<8000)return;
+    dropBack();try{window.__setMode('comp');}catch(e){}
+  },1000);
+}
+document.addEventListener('mousemove',function(e){if(e.movementX||e.movementY)moved=Date.now();},{passive:true});
+/* touching the window means you want to stay */
+['pointerdown','keydown','wheel'].forEach(function(n){document.addEventListener(n,function(){if(backT)dropBack();},{capture:true,passive:true});});
+
 /* ---- the switches in the full window ---- */
 var SW=[['layGame',autoOn,toggleAuto],['layQuiet',manual,toggleQuiet],['laySpeak',speakOn,toggleSpeak],['layClip',clipOn,toggleClip],
   ['layStart',function(){return startOn;},toggleStart],['layHum',function(){return get('nmsc_lhum',false)===true;},function(){set('nmsc_lhum',!(get('nmsc_lhum',false)===true));try{lsSnd.stop();if(!window.__quiet)lsSnd.start();}catch(e){}}]];
@@ -153,7 +268,7 @@ function paint(){SW.forEach(function(x){var e=document.getElementById(x[0]);if(e
 SW.forEach(function(x){var e=document.getElementById(x[0]);if(!e)return;e.setAttribute('role','switch');e.tabIndex=0;
   var go=function(){x[2]();paint();};e.onclick=go;e.onkeydown=function(k){if(k.key===' '||k.key==='Enter'){k.preventDefault();go();}};});
 
-window.LAYX={ask:ask,closeCard:closeCard,quiet:toggleQuiet,isManual:manual,auto:toggleAuto,autoOn:autoOn,speak:toggleSpeak,speakOn:speakOn,clip:toggleClip,clipOn:clipOn,start:toggleStart,startOn:function(){return startOn;},poll:poll,paint:paint,clipPoll:clipPoll,hush:hush};
+window.LAYX={answered:answered,ask:ask,closeCard:closeCard,quiet:toggleQuiet,isManual:manual,auto:toggleAuto,autoOn:autoOn,speak:toggleSpeak,speakOn:speakOn,clip:toggleClip,clipOn:clipOn,start:toggleStart,startOn:function(){return startOn;},poll:poll,paint:paint,clipPoll:clipPoll,hush:hush};
 applyQuiet();paint();readStart();applyDial();
 setTimeout(poll,4000);setInterval(poll,20000);setInterval(clipPoll,1500);
 })();

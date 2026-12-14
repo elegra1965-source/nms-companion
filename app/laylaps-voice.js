@@ -259,11 +259,11 @@ function arm(ms){
   clearTimeout(armT);clearTimeout(armT2);
   armT=setTimeout(function(){
     if(!armed)return;
-    if(sess&&!sess.always&&ears){decide(sess,'');return;}
+    if(sess&&!sess.always&&ears){var s0=sess;if(s0.wait)return;whenQuiet(s0,function(){decide(s0,'');});return;}
     try{if(sess&&sess.rec)sess.rec.retrieveFinalResult();}catch(e){}
     armT2=setTimeout(function(){
       if(!armed)return;
-      var s=sess;disarm();say('I heard nothing, {n}.');
+      var s=sess;if(s&&s.wait)return;disarm();say('I heard nothing, {n}.');
       if(s&&!s.always)endSession(s);
     },900);
   },ms);
@@ -463,6 +463,15 @@ function notACommand(txt){
   if(txt){bubbleHeard(txt);setTimeout(function(){window.__layAsk(txt);},1600);}
   else say('I heard nothing, {n}.');
 }
+/* a short pause is not the end of a question: wait until it has been quiet for a moment */
+function whenQuiet(s,fn){
+  if(s.wait)return;var t0=performance.now();
+  s.wait=setInterval(function(){
+    if(s.dead){clearInterval(s.wait);s.wait=0;return;}
+    var now=performance.now();
+    if(now-s.last>1100||now-t0>9000){clearInterval(s.wait);s.wait=0;fn();}
+  },100);
+}
 /* always listening: woke = this utterance started with the name */
 async function wakeDecide(s,voskText,buf,woke){
   var id=s.turn=(s.turn||0)+1;
@@ -492,14 +501,15 @@ async function decide(s,voskText){
 }
 function onResult(s,raw){
   raw=String(raw||'').trim();if(!raw||s.dead)return;
-  if(!s.always&&ears){if(armed)decide(s,raw);return;}
+  if(!s.always&&ears){if(armed)whenQuiet(s,function(){decide(s,raw);});return;}
   var w=s.always?WAKE_RE.exec(raw):null;
+  if(s.wait)return; /* still talking: the words are being kept */
+  if(ears&&s.always&&s.utt.n&&(w||armed)){var heard=w?clean(raw.slice(w[0].length)):raw;if(w)arm(LISTEN_MS);
+    whenQuiet(s,function(){var b=s.utt;s.utt=newBuf(s.pcm.rate);wakeDecide(s,heard,b,!!w);});return;}
   var buf=s.utt;if(s.always){s.utt=newBuf(s.pcm.rate);}
   if(w){var rest=clean(raw.slice(w[0].length));
-    if(ears&&buf.n){arm(LISTEN_MS);wakeDecide(s,rest,buf,true);return;}
     var c=match(raw.slice(w[0].length));LAST.heard=rest;LAST.cmd=c||'';if(c)finish(s,rest,c);else arm(LISTEN_MS);return;}
   if(!armed)return;
-  if(ears&&s.always&&buf.n){wakeDecide(s,raw,buf,false);return;}
   var t=clean(raw);if(!t)return;
   var cmd=match(raw);LAST.heard=t;LAST.cmd=cmd||'';
   if(cmd)finish(s,t,cmd);
@@ -526,7 +536,7 @@ async function startSession(always){
     if(s.dead)return;
     try{
       if(window.__speaking&&always)return;
-      if(!always){keep(s.pcm,ev.inputBuffer.getChannelData(0));rec.acceptWaveform(ev.inputBuffer);return;}
+      if(!always){var c=ev.inputBuffer.getChannelData(0),q=0,j;for(j=0;j<c.length;j++)q+=c[j]*c[j];if(Math.sqrt(q/c.length)>THR)s.last=performance.now();keep(s.pcm,c);rec.acceptWaveform(ev.inputBuffer);return;}
       /* always-on: only feed the recogniser while there is sound (plus a short tail), so silence costs almost nothing */
       var d=ev.inputBuffer.getChannelData(0),sum=0,i;for(i=0;i<d.length;i++)sum+=d[i]*d[i];
       var now=performance.now();if(Math.sqrt(sum/d.length)>THR)s.last=now;

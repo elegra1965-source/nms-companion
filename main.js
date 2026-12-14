@@ -72,6 +72,11 @@ function setupPermissions(){
 }
 app.whenReady().then(()=>{setupPermissions();create(opts);['display-removed','display-metrics-changed','display-added'].forEach(e=>screen.on(e,()=>setTimeout(refit,400)));});
 app.on('window-all-closed',()=>{});
+// Windows can quietly drop a window from "always on top": put it back. Not while it has focus (it is already in front,
+// and raising it would cover its own drop-down lists) or while its menu is open.
+let menuOpen=false;
+const keepTop=()=>{try{if(win&&!win.isDestroyed()&&opts.alwaysOnTop&&win.isVisible()&&!win.isMinimized()&&!win.isFocused()&&!menuOpen){win.setAlwaysOnTop(true,'screen-saver');win.moveTop();}}catch(_){}};
+app.whenReady().then(()=>setInterval(keepTop,1000));
 app.on('will-quit',()=>globalShortcut.unregisterAll());
 
 // ---- desktop API shim backends ----
@@ -96,6 +101,14 @@ handle('game-running',async()=>new Promise(ok=>{const {execFile}=require('child_
 handle('clip-portal',async()=>{try{const t=String((await clipboard.readText())||'').trim();if(!t||t.length>300)return '';
   const m=t.match(/(?<![0-9A-Za-z-])[0-6][0-9A-Fa-f]{11}(?![0-9A-Za-z-])/);if(!m)return '';
   return(/[A-Fa-f]/.test(m[0])||t===m[0])?m[0].toUpperCase():'';}catch(_){return '';}});
+// a copied or snipped picture (only when the spotter is switched on): handed to our own page, which looks for glyphs
+handle('clip-image',async(_e,last)=>{try{
+  if(!(await clipboard.has('image/png')))return {id:''};
+  const item=(await clipboard.read()).find(i=>i.types.includes('image/png'));if(!item)return {id:''};
+  const buf=Buffer.from(await (await item.getType('image/png')).arrayBuffer());
+  if(!buf.length||buf.length>25*1024*1024)return {id:''};
+  const id=require('crypto').createHash('sha1').update(buf).digest('hex');
+  return id===last?{id}:{id,data:'data:image/png;base64,'+buf.toString('base64')};}catch(_){return {id:''};}});
 // start with the computer (off until the Traveller switches it on)
 const loginOpts=()=>process.platform==='win32'?{path:process.env.PORTABLE_EXECUTABLE_FILE||process.execPath,args:app.isPackaged?[]:[__dirname]}:{};
 const deskF=()=>path.join(process.env.XDG_CONFIG_HOME||path.join(os.homedir(),'.config'),'autostart','nms-companion.desktop');
@@ -205,7 +218,7 @@ handle('win-ignore',async(_e,on)=>{if(!win)return false;try{win.setIgnoreMouseEv
 handle('cursor-pos',async()=>screen.getCursorScreenPoint());
 handle('win-hide',async()=>{win.hide();return true;});
 handle('win-show',async()=>{if(!win.isVisible())centerWin();win.show();win.focus();return true;});
-handle('menu-popup',async(_e,items)=>{mkMenu(cleanMenu(items)).popup({window:win});return true;});
+handle('menu-popup',async(_e,items)=>{menuOpen=true;mkMenu(cleanMenu(items)).popup({window:win,callback:()=>{menuOpen=false;}});return true;});
 handle('tray-set',async(_e,o)=>{o=(o&&typeof o==='object')?o:{};o={title:str(o.title,100),toolTip:str(o.toolTip,100),menu:cleanMenu(o.menu)};
   const img=nativeImage.createFromPath(path.join(__dirname,'build','tray.png'));
   if(!tray){tray=new Tray(img);tray.on('click',()=>{if(win){centerWin();win.show();win.focus();}});}else tray.setImage(img);
