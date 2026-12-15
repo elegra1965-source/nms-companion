@@ -1,0 +1,230 @@
+/* NMS Companion desktop widgets: the phone widgets' art cards, drawn the same way (same layout rules as the Android app). One window per widget. */
+(function(){
+'use strict';
+var Q=new URLSearchParams(location.search),ID=Q.get('w')||'status';
+var LW=260,LH=280;                                  // logical card size; the window scales it
+var cv=document.getElementById('c'),ctx=cv.getContext('2d');
+var AMBER='#e6a817',CYAN='#00e5ff',WHITE='#eaf4ff',DIM='rgba(234,244,255,.8)';
+function ls(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}}
+function lss(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+var imgs={};function img(src){if(imgs[src])return imgs[src];return imgs[src]=new Promise(function(ok){var i=new Image();i.onload=function(){ok(i);};i.onerror=function(){ok(null);};i.src=src;});}
+function fit(){var r=window.devicePixelRatio||1,w=window.innerWidth,h=window.innerHeight;cv.width=Math.max(1,Math.round(w*r));cv.height=Math.max(1,Math.round(h*r));}
+function chamfer(c,l,t,r,b,k){c.beginPath();c.moveTo(l+k,t);c.lineTo(r,t);c.lineTo(r,b-k);c.lineTo(r-k,b);c.lineTo(l,b);c.lineTo(l,t+k);c.closePath();}
+function cover(c,im,w,h){if(!im)return;var k=Math.max(w/im.width,h/im.height),aw=im.width*k,ah=im.height*k;c.drawImage(im,(w-aw)/2,(h-ah)/2,aw,ah);}
+
+/* the card: art, dark shade, cut corners, cyan brackets. Same as Card.java. */
+function Card(art,bottom){
+  var w=LW,h=LH,r=(cv.width/LW);
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.setTransform(r,0,0,cv.height/LH,0,0);
+  this.w=w;this.h=h;
+  ctx.save();chamfer(ctx,1,1,w-1,h-1,18);ctx.clip();
+  ctx.fillStyle='#050b12';ctx.fillRect(0,0,w,h);
+  cover(ctx,art,w,h);
+  var g=bottom?ctx.createLinearGradient(0,h*.22,0,h*.72):ctx.createLinearGradient(w*.32,0,w*.8,0);
+  g.addColorStop(0,bottom?'rgba(3,8,16,0)':'rgba(3,8,16,.9)');g.addColorStop(1,bottom?'rgba(3,8,16,.95)':'rgba(3,8,16,0)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  ctx.restore();
+  Card.edge(1,1,w-1,h-1,18);
+}
+Card.edge=function(l,t,r,b,k){
+  ctx.lineWidth=1;ctx.strokeStyle='rgba(0,229,255,.47)';chamfer(ctx,l,t,r,b,k);ctx.stroke();
+  ctx.lineWidth=3;ctx.strokeStyle='#00e5ff';var n=k*2.2;ctx.beginPath();
+  ctx.moveTo(l,t+k);ctx.lineTo(l+k,t);ctx.lineTo(l+n,t);ctx.moveTo(r,b-k);ctx.lineTo(r-k,b);ctx.lineTo(r-n,b);ctx.stroke();
+};
+Card.prototype.text=function(t,x,y,size,col,al,maxW){
+  ctx.font='700 '+size+'px Orbitron,sans-serif';ctx.letterSpacing=(size*.1)+'px';ctx.textBaseline='alphabetic';ctx.textAlign='left';
+  var tw=ctx.measureText(t).width;
+  if(tw>maxW){size=size*maxW/tw;ctx.font='700 '+size+'px Orbitron,sans-serif';ctx.letterSpacing=(size*.1)+'px';tw=ctx.measureText(t).width;}
+  ctx.shadowColor='#000';ctx.shadowBlur=4;ctx.shadowOffsetY=1;ctx.fillStyle=col;
+  ctx.fillText(t,al==='r'?x-tw:x,y);ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;return tw;
+};
+Card.prototype.box=function(l,t,r,b,col){ctx.fillStyle=col;ctx.fillRect(l,t,r-l,b-t);};
+Card.prototype.cell=function(l,t,cw,ht,col){var s=ht*.22;ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(l+s,t);ctx.lineTo(l+cw+s,t);ctx.lineTo(l+cw,t+ht);ctx.lineTo(l,t+ht);ctx.closePath();ctx.fill();};
+Card.prototype.glyphs=function(hex,x,y,span,max){var s=Math.min(max,span/12);var self=this;
+  return Promise.all(hex.split('').map(function(c){return img('widgets/g_'+c.toLowerCase()+'.png');})).then(function(a){a.forEach(function(g,i){if(g)ctx.drawImage(g,x+i*s,y,s*.96,s*.96);});});};
+
+function act(url){try{if(url)window.nmscW.open(url);}catch(e){}}
+var current=null; // {draw:fn, dbl:fn}
+function every(ms,fn){return setInterval(function(){if(!document.hidden)fn();},ms);}
+
+/* ---------- EXOSUIT: the computer's battery and connection ---------- */
+var bat=null;
+function exoInit(){
+  if(navigator.getBattery)navigator.getBattery().then(function(b){bat=b;['levelchange','chargingchange'].forEach(function(e){b.addEventListener(e,exoDraw);});exoDraw();}).catch(function(){});
+  every(15000,exoDraw);window.addEventListener('online',exoDraw);window.addEventListener('offline',exoDraw);
+}
+async function exoDraw(){
+  var art=await img('widgets/art_exo.jpg');var k=new Card(art,false);
+  var pc=bat?Math.round(bat.level*100):100,ch=bat?bat.charging:false,w=k.w,h=k.h,inn=16,u=Math.min(h,w*.72),top=(h-u)/2,span=w-2*inn;
+  var low=pc<=20&&!ch,main=low?'#ff5a4f':CYAN;
+  var now=new Date(),hm=('0'+now.getHours()).slice(-2)+':'+('0'+now.getMinutes()).slice(-2);
+  k.text('EXOSUIT',inn,top+u*.2,u*.085,AMBER,'l',w*.35);
+  k.text(navigator.onLine?'ONLINE':'OFFLINE',w-inn,top+u*.2,u*.075,WHITE,'r',w*.5);
+  k.text(hm,w-inn,top+u*.69,u*.08,WHITE,'r',w*.25);
+  k.text(pc+'%',inn-2,top+u*.55,u*.31,WHITE,'l',span);
+  k.text(ch?'CHARGING':low?'LOW POWER':'LIFE SUPPORT',inn,top+u*.69,u*.08,main,'l',span);
+  var n=14,lit=Math.max(pc>0?1:0,Math.round(pc*n/100)),step=span/n,ct=top+u*.75,cht=u*.14;
+  for(var i=0;i<n;i++)k.cell(inn+i*step,ct,step*.8,cht,i<lit?main:'rgba(255,255,255,.2)');
+}
+
+/* ---------- EXPEDITION: same live schedule as the Hub family ---------- */
+var EXP_SRC='https://map.nomansskyhub.app/.netlify/functions/expedition',expPatch=null,expPatchUrl='';
+async function expLoad(force){
+  var c=ls('nmsw_exp',null),stale=!c||Date.now()-c.at>=3600000;
+  if(stale||force){try{var r=await fetch(EXP_SRC,{cache:'no-store'});if(r.ok){var j=await r.json();if(j&&j.ok&&j.runs&&j.runs.length){c={json:j,at:Date.now()};lss('nmsw_exp',c);}}}catch(e){}}
+  expDraw();
+}
+async function expDraw(){
+  var c=ls('nmsw_exp',null),now=Date.now(),live=null,next=null,old=!c||now-c.at>48*3600000;
+  if(c&&!old)c.json.runs.forEach(function(r){var s=r.start,e=r.end||0;if(s<=now&&(!e||now<e)){if(!live||s>live.start)live=r;}else if(s>now){if(!next||s<next.start)next=r;}});
+  var show=live||next,target=show?(live?show.end:show.start)||0:0,on=show&&target>now,left=on?target-now:0,days=Math.floor(left/864e5),hours=Math.floor(left%864e5/36e5);
+  var patch=null;if(on&&show.art&&/^https:/.test(show.art)){if(expPatchUrl!==show.art){expPatchUrl=show.art;expPatch=await img(show.art);}patch=expPatch;}
+  var art=await img('widgets/art_exp.jpg');var k=new Card(art,false),w=k.w,h=k.h,inn=16,square=true;
+  var u=Math.min(h,w*.8),top=(h-u)/2;if(patch){u=Math.min(h*.78,w*.8);top=Math.max(2,h*.02);}
+  var mw=w-2*inn;
+  if(on){
+    var sub=(show.num>0?'EXPEDITION '+show.num:'EXPEDITION')+(show.redux?' · REDUX':'')+(!live?' · NEXT':'');
+    k.text(sub,inn,top+u*.175,u*.068,AMBER,'l',mw);
+    k.text(String(show.title||'').toUpperCase(),inn,top+u*.37,u*.155,WHITE,'l',mw);
+    k.text(days+'d '+('0'+hours).slice(-2)+'h',inn-1,top+u*.66,u*.21,WHITE,'l',mw);
+    var barT=top+u*.73,barH=Math.max(4,u*.03),full=w-2*inn;
+    if(live&&show.end>show.start){var gone=Math.max(.03,Math.min(1,(now-show.start)/(show.end-show.start)));k.box(inn,barT,inn+full,barT+barH,'rgba(255,255,255,.22)');k.box(inn,barT,inn+full*gone,barT+barH,AMBER);}
+    var low=barT+barH,room=h-low-8,ps=patch?Math.min(room,w*.36):0;
+    var until=(live?'ENDS ':'STARTS ')+new Date(target).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(/,/g,'').toUpperCase();
+    if(ps>24){var px=inn,py=low+(h-low-ps)/2,sc=ps/Math.max(patch.width,patch.height),pw=patch.width*sc,ph=patch.height*sc;ctx.drawImage(patch,px+(ps-pw)/2,py+(ps-ph)/2,pw,ph);
+      var tx=inn+ps+8,tw=w-tx-inn,ty=low+(h-low)/2,cut=until.indexOf(' ');
+      k.text(until.slice(0,cut),tx,ty-u*.02,u*.065,AMBER,'l',tw);k.text(until.slice(cut+1),tx,ty+u*.1,u*.085,CYAN,'l',tw);}
+    else{k.text(until,inn,top+u*.86,u*.068,CYAN,'l',mw);}
+  }else{
+    k.text('EXPEDITION',inn,top+u*.175,u*.068,AMBER,'l',mw);
+    k.text(old?'CHECKING...':'NO DATES YET',inn,top+u*.5,u*.12,WHITE,'l',mw);
+    if(old)k.text('NEEDS INTERNET',inn,top+u*.68,u*.065,CYAN,'l',mw);
+  }
+  current.url=on?show.url:'';
+}
+function expInit(){expLoad(false);every(60000,expDraw);every(30*60000,function(){expLoad(true);});}
+
+/* ---------- WEATHER SCAN: the town set in Laylaps setup, with the Weather Station's planet types ---------- */
+function wxPlace(){var s=ls('nmsc_lay',{});return s&&s.place&&s.place.lat!=null?s.place:null;}
+async function wxLoad(){
+  var p=wxPlace();if(!p){wxDraw();return;}
+  var c=ls('nmsw_wx',null);
+  if(!c||c.key!==p.lat+','+p.lon||Date.now()-c.at>=1800000){
+    try{var u='https://api.open-meteo.com/v1/forecast?latitude='+p.lat+'&longitude='+p.lon+'&current=temperature_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,wind_gusts_10m&daily=uv_index_max&forecast_days=1&timezone=auto';
+      var r=await fetch(u);var j=await r.json(),cur=j.current;try{cur.uv=j.daily.uv_index_max[0]||0;}catch(e){cur.uv=0;}
+      var aq=0;try{var a=await(await fetch('https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+p.lat+'&longitude='+p.lon+'&current=european_aqi')).json();aq=Math.round(a.current.european_aqi)||0;}catch(e){}
+      cur.aqi=aq;c={key:p.lat+','+p.lon,cur:cur,at:Date.now()};lss('nmsw_wx',c);}catch(e){}
+  }
+  wxDraw();
+}
+function wxBiome(w){var code=w.weather_code,temp=Math.round(w.temperature_2m),day=w.is_day===1,storm=code>=95,snow=(code>=71&&code<=77)||code===85||code===86,rain=(code>=51&&code<=67)||(code>=80&&code<=82),fog=code===45||code===48;
+  if(storm||w.wind_gusts_10m>=75)return['volcanic','EXTREME','#ff5a4f'];
+  if(snow||temp<=0)return['frozen','COLD','#7fd4ff'];
+  if(w.aqi>=60)return['toxic','TOXIC','#b6f04a'];
+  if(rain||fog)return['marsh','LOW',CYAN];
+  if(temp>=30)return['scorched','HEAT','#ff9a3c'];
+  if(day&&w.uv>=8)return['radioactive','RADIATION',AMBER];
+  if(!day)return['dead','CALM',CYAN];
+  return['lush','LOW',CYAN];}
+async function wxDraw(){
+  var p=wxPlace(),c=ls('nmsw_wx',null),w=null,town=p?String(p.name||'').split(',')[0]:null;
+  if(p&&c&&c.key===p.lat+','+p.lon&&Date.now()-c.at<3*3600000)w=c.cur;
+  var b=w?wxBiome(w):['lush','',CYAN],art=await img('widgets/bio_'+b[0]+'.jpg'),k=new Card(art,false);
+  var wd=k.w,h=k.h,inn=16,u=Math.min(h,wd*.72),top=(h-u)/2,span=wd-2*inn,temp=w?Math.round(w.temperature_2m):0,code=w?w.weather_code:0,fog=code===45||code===48;
+  var cond=!w?'':code===0?'CLEAR SKIES':code<=2?'LIGHT CLOUD':code===3?'OVERCAST':fog?'DENSE FOG':code<=57?'DRIZZLE':code<=67?'RAINSTORMS':code<=77?'SNOWFALL':code<=82?'HEAVY SHOWERS':code<=86?'SNOWSTORM':'ELECTRICAL STORM';
+  k.text('WEATHER SCAN',inn,top+u*.18,u*.08,AMBER,'l',wd-2*inn);
+  if(town)k.text(town.toUpperCase(),inn,top+u*.30,u*.07,WHITE,'l',wd-2*inn);
+  k.text(w?temp+'°':!town?'SET TOWN':'NO SCAN',inn-1,top+u*.57,u*(w?.28:.17),WHITE,'l',span);
+  k.text(w?cond:!town?'SET IT IN LAYLAPS SETUP':'CHECKING...',inn,top+u*.69,u*.08,WHITE,'l',span);
+  if(w){k.text('HAZARD: '+b[1],inn,top+u*.84,u*.09,b[2],'l',span);
+    var d=new Date(c.at);k.text('SCANNED '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2),wd-inn,top+u*.95,u*.055,DIM,'r',wd*.4);}
+}
+function wxInit(){wxLoad();every(5*60000,wxLoad);window.addEventListener('storage',wxLoad);}
+
+/* ---------- HOME PLANET: the glyphs and name the user enters ---------- */
+var GAL=['Euclid','Hilbert Dimension','Calypso','Hesperius Dimension','Hyades','Ickjamatew','Budullangr','Kikolgallr','Eltiensleen','Eissentam'];
+var BIOMES=['lush','volcanic','frozen','toxic','marsh','scorched','radioactive','dead'];
+async function homeDraw(){
+  var s=ls('nmsw_home',{}),hex=String(s.hex||'').toUpperCase(),set=/^[0-9A-F]{12}$/.test(hex),name=String(s.name||'HOME'),bio=BIOMES.indexOf(s.biome)>=0?s.biome:'lush',gal=GAL[Math.max(0,Math.min(GAL.length-1,s.galaxy|0))];
+  var art=await img('widgets/bio_'+bio+'.jpg'),k=new Card(art,false),w=k.w,h=k.h,inn=16,u=Math.min(h,w*.8),top=(h-u)/2,span=w-2*inn;
+  if(set)k.box(0,top+u*.46,w,top+u*.93,'rgba(3,8,16,.65)');
+  k.text('HOME PLANET',inn,top+u*.17,u*.075,AMBER,'l',span);
+  k.text(set?name.toUpperCase():'SET HOME',inn,top+u*.38,u*.14,WHITE,'l',span);
+  if(set){await k.glyphs(hex,inn,top+u*.5,span,u*.2);k.text(hex,inn,top+u*.87,u*.1,CYAN,'l',span*.55);k.text(gal.toUpperCase(),w-inn,top+u*.87,u*.065,WHITE,'r',span*.4);}
+  else k.text('DOUBLE-CLICK TO ENTER YOUR GLYPHS',inn,top+u*.6,u*.065,CYAN,'l',span);
+}
+function homeForm(){
+  var f=document.getElementById('form'),s=ls('nmsw_home',{});
+  f.innerHTML='<div style="color:#00e5ff">HOME PLANET</div><label>NAME</label><input id="hn" maxlength="24"><label>PORTAL ADDRESS (12 HEX)</label><input id="hx" maxlength="12"><label>PLANET TYPE</label><select id="hb"></select><label>GALAXY</label><select id="hg"></select><div class="err" id="he"></div><button id="hs">SAVE</button><button id="hc">CANCEL</button>';
+  var hb=f.querySelector('#hb'),hg=f.querySelector('#hg');BIOMES.forEach(function(b){var o=document.createElement('option');o.value=b;o.textContent=b.toUpperCase();hb.appendChild(o);});GAL.forEach(function(g,i){var o=document.createElement('option');o.value=i;o.textContent=g.toUpperCase();hg.appendChild(o);});
+  f.querySelector('#hn').value=s.name||'';f.querySelector('#hx').value=s.hex||'';hb.value=s.biome||'lush';hg.value=s.galaxy|0;
+  f.style.display='block';
+  f.querySelector('#hc').onclick=function(){f.style.display='none';};
+  f.querySelector('#hs').onclick=function(){var hx=f.querySelector('#hx').value.trim().toUpperCase();if(!/^[0-9A-F]{12}$/.test(hx)){f.querySelector('#he').textContent='12 characters, 0-9 and A-F';return;}
+    lss('nmsw_home',{name:f.querySelector('#hn').value.trim()||'HOME',hex:hx,biome:hb.value,galaxy:+hg.value});f.style.display='none';homeDraw();};
+}
+
+/* ---------- COMPANION OF THE DAY: one rare Xenodex pet, same pick as the Theme site ---------- */
+var petRow=null;
+async function petLoad(){
+  try{var c=ls('nmsw_pets',null);var j=null;
+    if(!c||Date.now()-c.at>864e5){var r=await fetch('https://atlas.nomansskyhub.app/assets/nms-pets.json');if(r.ok){j=await r.json();if(j&&j.p&&j.p.length){c={p:j.p,at:Date.now()};lss('nmsw_pets',c);}}}
+    if(c&&c.p){var o=c.p.slice().sort(function(a,b){return((a[0]*2654435761)%4294967296)-((b[0]*2654435761)%4294967296);});petRow=o[Math.floor(Date.now()/864e5)%o.length];}
+  }catch(e){}
+  petDraw();
+}
+async function petDraw(){
+  if(!petRow){var k0=new Card(null,true);k0.text('COMPANION OF THE DAY',16,40,13,AMBER,'l',228);k0.text('NEEDS INTERNET',16,70,14,CYAN,'l',228);return;}
+  var num=petRow[0],name=String(petRow[1]),type=String(petRow[2]),hex=String(petRow[3]).toUpperCase(),g=petRow[4]|0,robo=type==='Mechanical';
+  var photo=await img('https://map.nomansskyhub.app/pets/'+num+'.webp'),k=new Card(photo,true),w=k.w,h=k.h,inn=12,span=w-2*inn,u=Math.min(h,w*.95),y=h-inn;
+  k.text('PHOTO: XENODEX',w-inn,y,u*.046,DIM,'r',span*.5);k.text(hex,inn,y,u*.06,CYAN,'l',span*.46);y-=u*.085;
+  await k.glyphs(hex,inn,y-u*.08,span,u*.09);y-=u*.12;
+  k.text('BRING '+(robo?'ION BATTERY':'CREATURE PELLETS'),inn,y,u*.058,WHITE,'l',span);y-=u*.12;
+  k.text('SSS · '+type.toUpperCase()+' · '+String(GAL[g]||'Euclid').toUpperCase(),inn,y,u*.06,AMBER,'l',span);y-=u*.09;
+  k.text(name.toUpperCase(),inn,y,u*.11,'#fff','l',span);
+  k.text('COMPANION OF THE DAY',inn,inn+u*.07,u*.055,AMBER,'l',span);k.text('DOUBLE-CLICK FOR XENODEX',inn,inn+u*.14,u*.042,CYAN,'l',span);
+  current.url='https://xenodexnomanssky.fun/?tab=pets&id='+num+'&ref=nmshub-map';
+}
+function petInit(){petLoad();every(30*60000,petLoad);}
+
+/* ---------- PORTAL CLOCK: the phone's glyph ring with lit hour and minute glyphs and moving hands ---------- */
+function clockInit(){
+  cv.style.display='none';var e=document.getElementById('clk');e.style.display='block';
+  e.innerHTML='<img class="sw" src="widgets/clock/swirl.png" alt=""><img src="widgets/clock/ring.png" alt="NMS portal clock"><img id="lh" alt="Hour glyph"><img id="lm" alt="Minute glyph"><img id="hh" src="widgets/clock/clock_hour.png" alt=""><img id="hm" src="widgets/clock/clock_min.png" alt=""><img id="hs" src="widgets/clock/clock_sec.png" alt="">';
+  var lh=document.getElementById('lh'),lm=document.getElementById('lm'),hh=document.getElementById('hh'),hm=document.getElementById('hm'),hs=document.getElementById('hs'),lastH=-1,lastM=-1;
+  function tick(){var d=new Date(),h=d.getHours()%12,m=d.getMinutes(),s=d.getSeconds()+d.getMilliseconds()/1000,mi=Math.floor(((m+2)/5))%12;
+    if(h!==lastH){lh.src='widgets/clock/lit_h'+h+'.png';lastH=h;}if(mi!==lastM){lm.src='widgets/clock/lit_m'+mi+'.png';lastM=mi;}
+    hh.style.transform='rotate('+((h+m/60)*30)+'deg)';hm.style.transform='rotate('+((m+s/60)*6)+'deg)';hs.style.transform='rotate('+(s*6)+'deg)';}
+  tick();setInterval(function(){if(!document.hidden)tick();},250);
+}
+
+/* ---------- PORTAL TIMER: countdown with the portal ring, same buttons as the Dialer widget ---------- */
+function timerInit(){
+  cv.style.display='none';var t=document.getElementById('tm');t.style.display='block';
+  var st=ls('nmsw_tm',{dur:300,run:false,end:0,left:300}),tt=document.getElementById('tmt'),tn=document.getElementById('tmn'),go=document.getElementById('tmgo'),sw=document.getElementById('tmswirl');
+  function save(){lss('nmsw_tm',st);}
+  function left(){return st.run?Math.max(0,Math.round((st.end-Date.now())/1000)):st.left;}
+  function fmt(s){var m=Math.floor(s/60);return('0'+m).slice(-2)+':'+('0'+(s%60)).slice(-2);}
+  function draw(){var s=left();if(st.run&&s<=0){st.run=false;st.left=0;st.done=true;save();}
+    tt.textContent=fmt(s);tt.style.color=st.run&&s<=5?'#ff5a45':st.run&&s<=16?'#ffb830':WHITE;
+    tn.textContent=st.done&&!st.run?'ARRIVED':st.run?(s<=16?'PORTAL OPENING':'COUNTDOWN'):'PORTAL READY';go.textContent=st.run?'PAUSE':'START';sw.style.animation=st.run?'spin 4s linear infinite':'none';}
+  t.querySelectorAll('.b div[data-a]').forEach(function(b){b.onclick=function(){var a=+b.dataset.a;if(st.run)st.end+=a*1000;else{st.left+=a;st.done=false;}save();draw();};});
+  go.onclick=function(){if(st.run){st.left=left();st.run=false;}else{if(st.left<=0)st.left=st.dur;st.end=Date.now()+st.left*1000;st.run=true;st.done=false;}save();draw();};
+  document.getElementById('tmrs').onclick=function(){st.run=false;st.left=0;st.done=false;save();draw();};
+  draw();setInterval(draw,250);
+}
+
+/* ---------- start ---------- */
+document.getElementById('x').onclick=function(){try{window.nmscW.close();}catch(e){}};
+window.addEventListener('resize',function(){fit();if(current&&current.draw)current.draw();});
+document.body.addEventListener('dblclick',function(e){if(e.target.closest('#form,.x,.tm .b'))return;if(ID==='home')homeForm();else if(current&&current.url)act(current.url);});
+(function(){var dg=null;
+  document.addEventListener('pointerdown',function(e){if(e.button!==0||e.target.closest('#form,.x,.tm .b'))return;dg={ox:e.screenX-window.screenX,oy:e.screenY-window.screenY};try{document.body.setPointerCapture(e.pointerId);}catch(x){}});
+  document.addEventListener('pointermove',function(e){if(!dg)return;try{window.nmscW.moveTo(e.screenX-dg.ox,e.screenY-dg.oy);}catch(x){}});
+  document.addEventListener('pointerup',function(){if(dg){dg=null;try{window.nmscW.dropped();}catch(x){}}});
+})();
+fit();
+var defs={status:[exoInit,exoDraw],exp:[expInit,expDraw],weather:[wxInit,wxDraw],home:[function(){homeDraw();},homeDraw],pet:[petInit,petDraw],clock:[clockInit,null],timer:[timerInit,null]};
+var d=defs[ID]||defs.status;current={draw:d[1],url:''};
+(document.fonts&&document.fonts.load?document.fonts.load('700 20px Orbitron'):Promise.resolve()).catch(function(){}).then(function(){d[0]();});
+})();

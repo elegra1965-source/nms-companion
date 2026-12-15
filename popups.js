@@ -24,6 +24,49 @@ const cleanRich=(items,d)=>(Array.isArray(items)?items.slice(0,80):[]).map(i=>{
   if(Array.isArray(sub)&&(d||0)<4)o.items=cleanRich(sub,(d||0)+1);
   return o;}).filter(Boolean);
 
+
+// ---------- desktop widgets: one small frameless window each, remembered position, on/off from the menu ----------
+const fs=require('fs');
+const WSIZE={status:[260,280],exp:[260,280],weather:[260,280],home:[260,280],pet:[260,280],clock:[260,260],timer:[260,300]};
+const WORDER=['status','exp','weather','home','pet','clock','timer'];
+function widgets(ctx,electron){
+  const {app,shell}=electron;
+  const file=()=>path.join(app.getPath('userData'),'widgets.json');
+  let st={on:{},pos:{},scale:1};
+  try{const j=JSON.parse(fs.readFileSync(file(),'utf8'));if(j&&typeof j==='object'){st.on=j.on||{};st.pos=j.pos||{};st.scale=[.8,1,1.3].includes(j.scale)?j.scale:1;}}catch(_){}
+  const save=()=>{try{fs.writeFileSync(file(),JSON.stringify(st));}catch(_){}};
+  const wins={};
+  const byContents=wc=>WORDER.find(id=>wins[id]&&!wins[id].isDestroyed()&&wins[id].webContents===wc);
+  const okUrl=e=>{try{return typeof e.senderFrame.url==='string'&&e.senderFrame.url.indexOf('file:')===0&&path.basename(fileURLToPath(e.senderFrame.url))==='widget.html';}catch(_){return false;}};
+  const open=id=>{
+    if(!WSIZE[id]||(wins[id]&&!wins[id].isDestroyed()))return;
+    const [bw,bh]=WSIZE[id],w=Math.round(bw*st.scale),h=Math.round(bh*st.scale);
+    let p=st.pos[id];
+    if(!p||typeof p.x!=='number'){const wa=screen.getPrimaryDisplay().workArea,i=Math.max(0,WORDER.indexOf(id));p={x:wa.x+wa.width-w-24-(Math.floor(i/3)*(w+14)),y:wa.y+40+(i%3)*(h+14)};}
+    const d=screen.getDisplayMatching({x:p.x,y:p.y,width:w,height:h}).workArea;
+    const x=Math.max(d.x,Math.min(p.x,d.x+d.width-w)),y=Math.max(d.y,Math.min(p.y,d.y+d.height-h));
+    const b=new BrowserWindow({width:w,height:h,x,y,show:false,frame:false,transparent:true,resizable:false,skipTaskbar:true,alwaysOnTop:true,hasShadow:false,fullscreenable:false,minimizable:false,maximizable:false,backgroundColor:'#00000000',
+      webPreferences:{preload:path.join(__dirname,'widget-preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:true}});
+    b.setAlwaysOnTop(true,'floating');b.setMenuBarVisibility(false);
+    b.webContents.setWindowOpenHandler(()=>({action:'deny'}));b.webContents.on('will-navigate',e=>e.preventDefault());b.webContents.on('context-menu',e=>e.preventDefault());
+    b.once('ready-to-show',()=>{try{b.showInactive();}catch(_){}});
+    b.on('closed',()=>{delete wins[id];});
+    wins[id]=b;b.loadFile(path.join(APPDIR,'widget.html'),{query:{w:id}});
+  };
+  const close=id=>{const b=wins[id];if(b&&!b.isDestroyed())b.destroy();delete wins[id];};
+  const setOn=(id,on)=>{if(!WSIZE[id])return;st.on[id]=!!on;save();if(on)open(id);else close(id);};
+  const stateOut=()=>({on:Object.assign({},st.on),scale:st.scale});
+  ctx.handle('widgets-get',async()=>stateOut());
+  ctx.handle('widget-set',async(_e,id,on)=>{setOn(String(id),!!on);return stateOut();});
+  ctx.handle('widgets-all',async(_e,on)=>{WORDER.forEach(id=>setOn(id,!!on));return stateOut();});
+  ctx.handle('widgets-scale',async(_e,s)=>{s=+s;if(![.8,1,1.3].includes(s))return stateOut();st.scale=s;save();WORDER.forEach(id=>{if(st.on[id]){close(id);open(id);}});return stateOut();});
+  ipcMain.handle('widget-close',e=>{if(!okUrl(e))return false;const id=byContents(e.sender);if(id)setOn(id,false);return true;});
+  ipcMain.handle('widget-open',(e,u)=>{if(!okUrl(e))return false;if(typeof u==='string'&&/^https:\/\//.test(u))shell.openExternal(u);return true;});
+  ipcMain.on('widget-move',(e,x,y)=>{if(!okUrl(e))return;const id=byContents(e.sender);if(id)try{wins[id].setPosition(x,y);}catch(_){}});
+  ipcMain.on('widget-dropped',e=>{if(!okUrl(e))return;const id=byContents(e.sender);if(!id)return;try{const b=wins[id].getBounds();st.pos[id]={x:b.x,y:b.y};save();}catch(_){}});
+  return{restore:()=>WORDER.forEach(id=>{if(st.on[id])open(id);})};
+}
+
 module.exports=function setup(ctx){
   // ctx: {getWin:()=>BrowserWindow, send:(ch,data)=>void, trusted:e=>bool, setMenuOpen:b=>void}
   let mw=null,ready=false,isOpen=false,closedAt=0,pending=null,anchor=null,wh={w:240,h:200};
@@ -62,7 +105,9 @@ module.exports=function setup(ctx){
   ipcMain.handle('menu-pick',(e,id,keep)=>{if(!guard(e))return false;ctx.send('menu-click',id);if(!keep)close();return true;});
   ipcMain.handle('menu-close',e=>{if(!guard(e))return false;close();return true;});
 
+  const wd=ctx.handle?widgets(ctx,require('electron')):null;
   return{
+    widgets:wd,
     isOpen:()=>isOpen,
     close,
     // returns true when it opened (or toggled closed)

@@ -72,12 +72,12 @@ function setupPermissions(){
   ses.setPermissionRequestHandler((wc,perm,cb,det)=>{let u='';try{u=(det&&det.requestingUrl)||wc.getURL();}catch(_){}cb(ok(perm,u,det));});
   ses.setPermissionCheckHandler((wc,perm,origin,det)=>{let u=origin;try{u=(det&&det.requestingUrl)||(wc&&wc.getURL())||origin;}catch(_){}return ok(perm,u,det);});
 }
-app.whenReady().then(()=>{setupPermissions();create(opts);['display-removed','display-metrics-changed','display-added'].forEach(e=>screen.on(e,()=>setTimeout(refit,400)));});
+app.whenReady().then(()=>{setupPermissions();create(opts);try{popups.widgets.restore();}catch(_){}['display-removed','display-metrics-changed','display-added'].forEach(e=>screen.on(e,()=>setTimeout(refit,400)));});
 app.on('window-all-closed',()=>{});
 // Windows can quietly drop a window from "always on top": put it back. Not while it has focus (it is already in front,
 // and raising it would cover its own drop-down lists) or while its menu is open.
 let menuOpen=false;
-const popups=require('./popups')({getWin:()=>win,send,setMenuOpen:v=>{menuOpen=!!v;}});
+const popups=require('./popups')({getWin:()=>win,send,handle,setMenuOpen:v=>{menuOpen=!!v;}});
 const keepTop=()=>{try{if(win&&!win.isDestroyed()&&opts.alwaysOnTop&&win.isVisible()&&!win.isMinimized()&&!win.isFocused()&&!menuOpen){win.setAlwaysOnTop(true,'screen-saver');win.moveTop();}}catch(_){}};
 app.whenReady().then(()=>setInterval(keepTop,1000));
 app.on('will-quit',()=>globalShortcut.unregisterAll());

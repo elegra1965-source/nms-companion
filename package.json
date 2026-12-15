@@ -19,6 +19,7 @@
       "main.js",
       "popups.js",
       "menu-preload.js",
+      "widget-preload.js",
       "preload.js",
       "ears.js",
       "voice.js",

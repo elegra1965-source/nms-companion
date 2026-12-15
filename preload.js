@@ -7,7 +7,7 @@ contextBridge.exposeInMainWorld('nmscBridge',Object.freeze({
   gameRunning:inv('game-running'),clipPortal:inv('clip-portal'),clipImage:inv('clip-image'),startupGet:inv('startup-get'),startupSet:inv('startup-set'),
   sysIdle:inv('sys-idle'),appQuit:inv('app-quit'),appUpdate:inv('app-update'),appDownload:inv('app-download'),appUninstall:inv('app-uninstall'),petsData:inv('pets-data'),
   voiceModelUrl:inv('voice-model-url'),voiceMic:inv('voice-mic'),earsStatus:inv('ears-status'),earsGet:inv('ears-get'),earsText:inv('ears-text'),sayStatus:inv('say-status'),sayGet:inv('say-get'),sayText:inv('say-text'),
-  menuPopup:inv('menu-popup'),traySet:inv('tray-set'),gsRegister:inv('gs-register'),notify:inv('notify'),ai:inv('ai'),
+  menuPopup:inv('menu-popup'),widgetsGet:inv('widgets-get'),widgetSet:inv('widget-set'),widgetsAll:inv('widgets-all'),widgetsScale:inv('widgets-scale'),traySet:inv('tray-set'),gsRegister:inv('gs-register'),notify:inv('notify'),ai:inv('ai'),
   fsMkdir:inv('fs-mkdir'),fsWrite:inv('fs-write'),fsAppend:inv('fs-append'),fsRead:inv('fs-read'),openPath:inv('open-path'),
   on:(c,f)=>{if(typeof c!=='string'||!EVENTS.has(c)||typeof f!=='function')return;ipcRenderer.on(c,(_e,d)=>f(d));}
 }));
