@@ -34,8 +34,8 @@ const WORDER=['status','exp','weather','home','pet','planet','clock','timer'];
 function widgets(ctx,electron){
   const {app,shell}=electron;
   const file=()=>path.join(app.getPath('userData'),'widgets.json');
-  let st={on:{},pos:{},size:{},scale:1,shape:'square',arrange:'free',onTop:false,fade:false,hideGame:false};let hiddenMan=false,gameOn=false,gameTimer=null;
-  try{const j=JSON.parse(fs.readFileSync(file(),'utf8'));if(j&&typeof j==='object'){st.on=j.on||{};st.pos=j.pos||{};st.size=j.size||{};st.shape=['square','wide','tall'].includes(j.shape)?j.shape:'square';st.arrange=['free','right','left','top','bottom'].includes(j.arrange)?j.arrange:'free';st.onTop=!!j.onTop;st.fade=!!j.fade;st.hideGame=!!j.hideGame;st.scale=[.8,1,1.3].includes(j.scale)?j.scale:1;}}catch(_){}
+  let st={on:{},pos:{},size:{},scale:1,shape:'square',arrange:'free',foldLayout:'stack',fpos:null,onTop:false,fade:false,hideGame:false};let hiddenMan=false,gameOn=false,gameTimer=null,foldOpen=false,lw=null,animT=null;
+  try{const j=JSON.parse(fs.readFileSync(file(),'utf8'));if(j&&typeof j==='object'){st.on=j.on||{};st.pos=j.pos||{};st.size=j.size||{};st.shape=['square','wide','tall'].includes(j.shape)?j.shape:'square';st.arrange=['free','right','left','top','bottom','folder'].includes(j.arrange)?j.arrange:'free';st.foldLayout=['stack','radial','arc','grid'].includes(j.foldLayout)?j.foldLayout:'stack';st.fpos=j.fpos&&typeof j.fpos.x==='number'?{x:j.fpos.x,y:j.fpos.y}:null;st.onTop=!!j.onTop;st.fade=!!j.fade;st.hideGame=!!j.hideGame;st.scale=[.8,1,1.3].includes(j.scale)?j.scale:1;}}catch(_){}
   const save=()=>{try{fs.writeFileSync(file(),JSON.stringify(st));}catch(_){}};
   const wins={};
   const byContents=wc=>WORDER.find(id=>wins[id]&&!wins[id].isDestroyed()&&wins[id].webContents===wc);
@@ -51,18 +51,19 @@ function widgets(ctx,electron){
       webPreferences:{preload:path.join(__dirname,'widget-preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:true}});
     if(st.onTop)b.setAlwaysOnTop(true,'floating');b.setMenuBarVisibility(false);
     b.webContents.setWindowOpenHandler(()=>({action:'deny'}));b.webContents.on('will-navigate',e=>e.preventDefault());b.webContents.on('context-menu',e=>e.preventDefault());
-    b.once('ready-to-show',()=>{try{if(!(hiddenMan||gameOn))b.showInactive();}catch(_){}});
+    b.once('ready-to-show',()=>{try{if(!hideAll())b.showInactive();}catch(_){}});
     b.on('closed',()=>{delete wins[id];});
     b.__sz=[w,h];
     wins[id]=b;b.loadFile(path.join(APPDIR,'widget.html'),{query:{w:id,fade:st.fade?'1':'0'}});
   };
   const close=id=>{const b=wins[id];if(b&&!b.isDestroyed())b.destroy();delete wins[id];};
-  const SMALLSZ={status:[170,182],exp:[170,182],weather:[170,182],home:[170,182],pet:[170,182],planet:[170,182],clock:[170,170],timer:[170,196]};
+  const SMALLSZ={status:[140,150],exp:[140,150],weather:[140,150],home:[140,150],pet:[140,150],planet:[140,150],clock:[140,140],timer:[140,164]};
+  const hideAll=()=>hiddenMan||gameOn||(st.arrange==='folder'&&!foldOpen);
   // line the switched-on widgets up along one screen edge at the small size, wrapping to a second line when the edge is full
   const arrangeNow=()=>{
-    const mode=st.arrange;if(mode==='free')return;
+    const mode=st.arrange;if(mode==='free'||mode==='folder')return;
     const ids=WORDER.filter(id=>st.on[id]);if(!ids.length)return;
-    const wa=screen.getPrimaryDisplay().workArea,M=16,G=10,W0=170,H0=196;
+    const wa=screen.getPrimaryDisplay().workArea,M=16,G=10,W0=140,H0=164;
     let line=0,pos=0;
     ids.forEach(id=>{const [w,h]=SMALLSZ[id];let x,y;
       if(mode==='right'||mode==='left'){
@@ -76,18 +77,66 @@ function widgets(ctx,electron){
       const b=wins[id];if(b&&!b.isDestroyed()){b.__sz=[w,h];try{b.setBounds({x:Math.round(x),y:Math.round(y),width:w,height:h});}catch(_){}}
     });
   };
-  const vis=()=>{const hide=hiddenMan||gameOn;WORDER.forEach(id=>{const b=wins[id];if(b&&!b.isDestroyed()){try{if(hide)b.hide();else b.showInactive();}catch(_){}}});};
+  const vis=()=>{const hide=hideAll();WORDER.forEach(id=>{const b=wins[id];if(b&&!b.isDestroyed()){try{if(hide)b.hide();else b.showInactive();}catch(_){}}});refreshLauncher();};
+  // ---- folder mode: every switched-on widget folds into one small button; a click fans them out ----
+  const onIds=()=>WORDER.filter(id=>st.on[id]);
+  const refreshLauncher=()=>{
+    const n=onIds().length,want=st.arrange==='folder'&&n>0&&!hiddenMan&&!gameOn;
+    if(!want){if(lw&&!lw.isDestroyed())lw.destroy();lw=null;return;}
+    if(lw&&!lw.isDestroyed()){if(lw.__n!==n){lw.__n=n;lw.loadFile(path.join(APPDIR,'launcher.html'),{query:{n:String(n)}});}return;}
+    const S=58,wa=screen.getPrimaryDisplay().workArea,p=st.fpos||{x:wa.x+wa.width-S-30,y:wa.y+wa.height-S-30},d=screen.getDisplayMatching({x:p.x,y:p.y,width:S,height:S}).workArea;
+    lw=new BrowserWindow({width:S,height:S,x:Math.max(d.x,Math.min(p.x,d.x+d.width-S)),y:Math.max(d.y,Math.min(p.y,d.y+d.height-S)),show:false,frame:false,transparent:true,resizable:false,skipTaskbar:true,alwaysOnTop:true,hasShadow:false,fullscreenable:false,minimizable:false,maximizable:false,backgroundColor:'#00000000',
+      webPreferences:{preload:path.join(__dirname,'widget-preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true,backgroundThrottling:true}});
+    lw.setAlwaysOnTop(true,'floating');lw.setMenuBarVisibility(false);lw.__n=n;
+    lw.webContents.setWindowOpenHandler(()=>({action:'deny'}));lw.webContents.on('will-navigate',e=>e.preventDefault());lw.webContents.on('context-menu',e=>e.preventDefault());
+    lw.once('ready-to-show',()=>{try{lw.showInactive();}catch(_){}});
+    lw.on('closed',()=>{lw=null;});
+    lw.loadFile(path.join(APPDIR,'launcher.html'),{query:{n:String(n)}});
+  };
+  const fanTargets=ids=>{
+    const lb=lw.getBounds(),c={x:lb.x+lb.width/2,y:lb.y+lb.height/2},wa=screen.getDisplayMatching(lb).workArea,mx=wa.x+wa.width/2,my=wa.y+wa.height/2,sx=c.x<=mx?1:-1,sy=c.y<=my?1:-1,n=ids.length,out={};
+    const put=(id,x,y)=>{const [w,h]=SMALLSZ[id];out[id]={x:Math.round(Math.max(wa.x+6,Math.min(x,wa.x+wa.width-w-6))),y:Math.round(Math.max(wa.y+6,Math.min(y,wa.y+wa.height-h-6)))};};
+    const L=st.foldLayout;
+    if(L==='grid'){const cols=Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/cols),cw=150,ch=174,x0=sx>0?c.x+36:c.x-36-cols*cw,y0=sy>0?c.y-28:c.y+28-rows*ch;ids.forEach((id,i)=>put(id,x0+(i%cols)*cw,y0+Math.floor(i/cols)*ch));}
+    else if(L==='stack'){ids.forEach((id,i)=>{const [w,h]=SMALLSZ[id];put(id,sx>0?c.x+36:c.x-36-w,sy>0?c.y-28+i*34:c.y+28-h-i*34);});}
+    else{const toC=Math.atan2(my-c.y,mx-c.x),edge=Math.min(c.x-wa.x,wa.x+wa.width-c.x,c.y-wa.y,wa.y+wa.height-c.y);
+      let span=L==='arc'?Math.PI*.9:(edge>330?Math.PI*2:Math.PI*1.15),R=Math.max(125,Math.min(300,n*104/span));
+      ids.forEach((id,i)=>{const [w,h]=SMALLSZ[id],a=span>=Math.PI*2-.01?toC+Math.PI*2*i/n:toC-span/2+span*(i+.5)/n;put(id,c.x+R*Math.cos(a)-w/2,c.y+R*Math.sin(a)-h/2);});}
+    return out;};
+  const moveAll=(targets,done)=>{
+    if(animT)clearInterval(animT);const ids=Object.keys(targets),from={};ids.forEach(id=>{const b=wins[id];if(b&&!b.isDestroyed())from[id]=b.getBounds();});
+    let f=0;const N=9;animT=setInterval(()=>{f++;const t=1-Math.pow(1-f/N,3);
+      ids.forEach(id=>{const b=wins[id];if(!b||b.isDestroyed()||!from[id])return;const a=from[id],g=targets[id];try{b.setBounds({x:Math.round(a.x+(g.x-a.x)*t),y:Math.round(a.y+(g.y-a.y)*t),width:b.__sz[0],height:b.__sz[1]});}catch(_){}});
+      if(f>=N){clearInterval(animT);animT=null;if(done)done();}},16);};
+  const openFan=()=>{
+    if(!lw||lw.isDestroyed())return;foldOpen=true;const ids=onIds(),lb=lw.getBounds(),cx=lb.x+lb.width/2,cy=lb.y+lb.height/2;
+    ids.forEach(id=>{const b=wins[id];if(!b||b.isDestroyed())return;const [w,h]=SMALLSZ[id];b.__sz=[w,h];b.setBounds({x:Math.round(cx-w/2),y:Math.round(cy-h/2),width:w,height:h});});
+    vis();ids.forEach(id=>{try{wins[id]&&wins[id].moveTop();}catch(_){}});moveAll(fanTargets(ids));try{lw.moveTop();}catch(_){}};
+  const closeFan=snap=>{
+    if(!foldOpen)return;foldOpen=false;if(snap){if(animT){clearInterval(animT);animT=null;}vis();return;}
+    const lb=lw.getBounds(),cx=lb.x+lb.width/2,cy=lb.y+lb.height/2,tg={};
+    onIds().forEach(id=>{const b=wins[id];if(!b||b.isDestroyed())return;tg[id]={x:Math.round(cx-b.__sz[0]/2),y:Math.round(cy-b.__sz[1]/2)};});moveAll(tg,vis);};
+  const okLaunch=e=>{try{return lw&&!lw.isDestroyed()&&e.sender===lw.webContents&&path.basename(fileURLToPath(e.senderFrame.url))==='launcher.html';}catch(_){return false;}};
+  ipcMain.on('launcher-toggle',e=>{if(!okLaunch(e))return;if(foldOpen)closeFan();else openFan();});
+  ipcMain.on('launcher-dragstart',e=>{if(!okLaunch(e))return;closeFan(true);});
+  ipcMain.on('launcher-move',(e,x,y)=>{if(!okLaunch(e))return;try{lw.setBounds({x,y,width:58,height:58});}catch(_){}});
+  ipcMain.on('launcher-drop',e=>{if(!okLaunch(e))return;try{const b=lw.getBounds();st.fpos={x:b.x,y:b.y};save();}catch(_){}});
   const checkGame=()=>{const {execFile}=require('child_process'),o={windowsHide:true,timeout:8000},done=r=>{if(r!==gameOn){gameOn=r;vis();}};
     try{if(process.platform==='win32')execFile(path.join(process.env.SystemRoot||'C:\\Windows','System32','tasklist.exe'),['/FI','IMAGENAME eq NMS.exe','/NH','/FO','CSV'],o,(e,out)=>done(!e&&/"NMS\.exe"/i.test(out||'')));
       else if(process.platform==='darwin')execFile('/usr/bin/pgrep',['-f',"No Man's Sky.app/Contents/MacOS"],o,e=>done(!e));
       else execFile('pgrep',['-f','[\\\\/]NMS\\.exe'],o,e=>done(!e));}catch(_){}};
   const gameWatch=()=>{if(gameTimer){clearInterval(gameTimer);gameTimer=null;}if(st.hideGame){checkGame();gameTimer=setInterval(checkGame,20000);}else if(gameOn){gameOn=false;vis();}};
-  const setOn=(id,on,quiet)=>{if(!WSIZE[id])return;st.on[id]=!!on;if(!quiet){arrangeNow();save();}if(on)open(id);else close(id);};
-  const stateOut=()=>({on:Object.assign({},st.on),scale:st.scale,shape:st.shape,arrange:st.arrange,onTop:st.onTop,fade:st.fade,hideGame:st.hideGame,hidden:hiddenMan});
+  const setOn=(id,on,quiet)=>{if(!WSIZE[id])return;st.on[id]=!!on;if(!quiet){arrangeNow();save();}if(on)open(id);else close(id);if(st.arrange==='folder'&&!quiet){if(foldOpen){foldOpen=false;openFan();}else vis();}};
+  const stateOut=()=>({on:Object.assign({},st.on),scale:st.scale,shape:st.shape,arrange:st.arrange,foldLayout:st.foldLayout,onTop:st.onTop,fade:st.fade,hideGame:st.hideGame,hidden:hiddenMan});
   ctx.handle('widgets-get',async()=>stateOut());
   ctx.handle('widget-set',async(_e,id,on)=>{setOn(String(id),!!on);return stateOut();});
-  ctx.handle('widgets-all',async(_e,on)=>{if(on&&st.arrange==='free')st.arrange='right';WORDER.forEach(id=>{st.on[id]=!!on;});arrangeNow();save();WORDER.forEach(id=>{if(on)open(id);else close(id);});return stateOut();});
-  ctx.handle('widgets-arrange',async(_e,m)=>{if(!['free','right','left','top','bottom'].includes(m))return stateOut();st.arrange=m;arrangeNow();save();return stateOut();});
+  ctx.handle('widgets-all',async(_e,on)=>{if(on&&st.arrange==='free')st.arrange='right';WORDER.forEach(id=>{st.on[id]=!!on;});arrangeNow();save();WORDER.forEach(id=>{if(on)open(id);else close(id);});if(st.arrange==='folder'){if(foldOpen){foldOpen=false;openFan();}else vis();}return stateOut();});
+  ctx.handle('widgets-arrange',async(_e,m)=>{if(!['free','right','left','top','bottom','folder'].includes(m))return stateOut();
+    if(animT){clearInterval(animT);animT=null;}foldOpen=false;st.arrange=m;
+    if(m==='folder'){onIds().forEach(id=>{const [w,h]=SMALLSZ[id],b=wins[id];st.size[id]={w,h};if(b&&!b.isDestroyed()){b.__sz=[w,h];try{const o=b.getBounds();b.setBounds({x:o.x,y:o.y,width:w,height:h});}catch(_){}}});}
+    else arrangeNow();
+    save();vis();return stateOut();});
+  ctx.handle('widgets-foldlayout',async(_e,l)=>{if(!['stack','radial','arc','grid'].includes(l))return stateOut();st.foldLayout=l;save();if(foldOpen){foldOpen=false;openFan();}return stateOut();});
   ctx.handle('widgets-pref',async(_e,k,v)=>{v=!!v;
     if(k==='onTop'){st.onTop=v;WORDER.forEach(id=>{const b=wins[id];if(b&&!b.isDestroyed()){try{b.setAlwaysOnTop(v,'floating');}catch(_){}}});}
     else if(k==='fade'){st.fade=v;WORDER.forEach(id=>{if(wins[id]){close(id);open(id);}});}
@@ -102,8 +151,8 @@ function widgets(ctx,electron){
   ipcMain.on('widget-resize',(e,sx,sy)=>{if(!okUrl(e))return;const id=byContents(e.sender);if(!id)return;try{const b=wins[id].getBounds(),[bw,bh]=WSIZE[id];let w=Math.max(130,Math.min(900,sx-b.x)),h;
     if(FREE.includes(id)){h=Math.max(130,Math.min(900,sy-b.y));const asp=w/h;if(asp>2.4)h=Math.round(w/2.4);else if(asp<.6)w=Math.round(h*.6);}else h=Math.round(w*bh/bw);
     wins[id].__sz=[w,h];wins[id].setBounds({x:b.x,y:b.y,width:w,height:h});}catch(_){}});
-  ipcMain.on('widget-dropped',e=>{if(!okUrl(e))return;const id=byContents(e.sender);if(!id)return;try{const b=wins[id].getBounds(),sz=wins[id].__sz,pp=st.pos[id];wins[id].setBounds({x:b.x,y:b.y,width:sz[0],height:sz[1]});if(pp&&(Math.abs(pp.x-b.x)>3||Math.abs(pp.y-b.y)>3))st.arrange='free';st.pos[id]={x:b.x,y:b.y};st.size[id]={w:sz[0],h:sz[1]};save();}catch(_){}});
-  return{restore:()=>{WORDER.forEach(id=>{if(st.on[id])open(id);});try{globalShortcut.register('Alt+Shift+W',()=>{hiddenMan=!hiddenMan;vis();});}catch(_){}gameWatch();}};
+  ipcMain.on('widget-dropped',e=>{if(!okUrl(e))return;const id=byContents(e.sender);if(!id)return;try{const b=wins[id].getBounds(),sz=wins[id].__sz,pp=st.pos[id];wins[id].setBounds({x:b.x,y:b.y,width:sz[0],height:sz[1]});if(st.arrange!=='folder'&&pp&&(Math.abs(pp.x-b.x)>3||Math.abs(pp.y-b.y)>3))st.arrange='free';st.pos[id]={x:b.x,y:b.y};st.size[id]={w:sz[0],h:sz[1]};save();}catch(_){}});
+  return{restore:()=>{WORDER.forEach(id=>{if(st.on[id])open(id);});refreshLauncher();try{globalShortcut.register('Alt+Shift+W',()=>{hiddenMan=!hiddenMan;vis();});}catch(_){}gameWatch();}};
 }
 
 module.exports=function setup(ctx){

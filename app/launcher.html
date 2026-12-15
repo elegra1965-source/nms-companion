@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'">
+<title>NMS widgets</title>
+<style>
+@font-face{font-family:Orbitron;src:url(widgets/orbitron.ttf);font-weight:100 900}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:transparent;user-select:none;-webkit-user-select:none}
+.b{position:absolute;inset:0;cursor:pointer}
+.b img{position:absolute;pointer-events:none;-webkit-user-drag:none}
+.sw{inset:9px;width:calc(100% - 18px);height:calc(100% - 18px);animation:spin 14s linear infinite}
+.rg{inset:0;width:100%;height:100%}
+@keyframes spin{to{transform:rotate(360deg)}}
+.n{position:absolute;right:0;bottom:0;min-width:18px;height:18px;padding:0 4px;background:#050b12;border:1px solid #e6a817;color:#e6a817;font:700 10px/16px Orbitron,sans-serif;letter-spacing:.1em;text-align:center}
+.b:hover .rg{filter:brightness(1.25)}
+</style></head><body>
+<div class="b" id="b" title="NMS widgets: click to open or fold"><img class="sw" src="widgets/timer/pt_swirl.png" alt=""><img class="rg" src="widgets/timer/pt_ring.png" alt="NMS widgets button"><div class="n" id="n"></div></div>
+<script src="launcher.js"></script>
+</body></html>
