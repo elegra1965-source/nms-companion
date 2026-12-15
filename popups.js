@@ -99,9 +99,14 @@ function widgets(ctx,electron){
     const L=st.foldLayout;
     if(L==='grid'){const cols=Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/cols),cw=150,ch=174,x0=sx>0?c.x+36:c.x-36-cols*cw,y0=sy>0?c.y-28:c.y+28-rows*ch;ids.forEach((id,i)=>put(id,x0+(i%cols)*cw,y0+Math.floor(i/cols)*ch));}
     else if(L==='stack'){ids.forEach((id,i)=>{const [w,h]=SMALLSZ[id];put(id,sx>0?c.x+36:c.x-36-w,sy>0?c.y-28+i*34:c.y+28-h-i*34);});}
-    else{const toC=Math.atan2(my-c.y,mx-c.x),edge=Math.min(c.x-wa.x,wa.x+wa.width-c.x,c.y-wa.y,wa.y+wa.height-c.y);
-      let span=L==='arc'?Math.PI*.9:(edge>330?Math.PI*2:Math.PI*1.15),R=Math.max(125,Math.min(300,n*104/span));
-      ids.forEach((id,i)=>{const [w,h]=SMALLSZ[id],a=span>=Math.PI*2-.01?toC+Math.PI*2*i/n:toC-span/2+span*(i+.5)/n;put(id,c.x+R*Math.cos(a)-w/2,c.y+R*Math.sin(a)-h/2);});}
+    else{const toC=Math.atan2(my-c.y,mx-c.x),lim=L==='arc'?1.3:Math.PI-.05,pos=[];
+      // concentric rings: cards sit at least ~165px apart along each ring, only where the whole card fits on screen
+      for(let k=0;k<8&&pos.length<n;k++){const R=140+k*160,ring=[];
+        for(let a0=-lim;a0<=lim;a0+=.015){const a=toC+a0,w=140,h=150,x=c.x+R*Math.cos(a)-w/2,y=c.y+R*Math.sin(a)-h/2;
+          if(x<wa.x+6||y<wa.y+6||x+w>wa.x+wa.width-6||y+h>wa.y+wa.height-6)continue;
+          if(pos.concat(ring).some(p=>Math.abs(p.x-x)<w+8&&Math.abs(p.y-y)<h+8))continue;ring.push({x:x,y:y,a:a0});}
+        ring.forEach(p=>pos.push(p));}
+      ids.forEach((id,i)=>{const p=pos[i];if(p)put(id,p.x,p.y);else{const [w,h]=SMALLSZ[id];put(id,sx>0?c.x+36:c.x-36-w,sy>0?c.y-28+i*34:c.y+28-h-i*34);}});}
     return out;};
   const moveAll=(targets,done)=>{
     if(animT)clearInterval(animT);const ids=Object.keys(targets),from={};ids.forEach(id=>{const b=wins[id];if(b&&!b.isDestroyed())from[id]=b.getBounds();});
