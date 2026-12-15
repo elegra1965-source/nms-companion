@@ -7,7 +7,7 @@
 const B=window.nmscBridge;if(!B)return;window.NMSC_STANDALONE=true;
 const cbs={};let cid=0;
 const TT=t=>{try{return window.NMSI?window.NMSI.T(t):t;}catch(e){return t;}};
-const ser=items=>(items||[]).map(i=>{const o={...i};if(typeof o.label==='string')o.label=TT(o.label);if(typeof i.click==='function'){const id='c'+(++cid);cbs[id]=i.click;o.id=id;}delete o.click;if(Array.isArray(i.submenu))o.submenu=ser(i.submenu);return o;});
+const ser=items=>(items||[]).map(i=>{const o={...i};if(typeof o.label==='string')o.label=TT(o.label);if(typeof i.click==='function'){const id='c'+(++cid);cbs[id]=i.click;o.id=id;}delete o.click;if(Array.isArray(i.submenu))o.submenu=ser(i.submenu);if(Array.isArray(i.items))o.items=ser(i.items);return o;});
 B.on('menu-click',id=>{const f=cbs[id];if(f)try{f();}catch(e){}});
 const gs={};B.on('gs',a=>{const f=gs[a];if(f)try{f();}catch(e){}});
 const ALL={'full-access':'granted','shortcuts':'granted','notifications':'granted','menu-bar':'granted','overlay':'granted'};
@@ -1819,30 +1819,28 @@ renderRules();renderRecent();renderDial();renderExp();renderLog();LAY.init();
     window.__openView=openView;
    const tick=(label,checked,click)=>({label,type:'checkbox',checked:!!checked,click});
    const menu=async()=>{const X=window.LAYX||{},V=window.LAYVOICE;try{await desktop.Menu.popup([
-     ...(window.__nmscUpd?[{label:T('Update now (v{v})',{v:window.__nmscUpd.latest}),click:()=>{try{window.nmscBridge.appDownload();}catch(e){}sentBubble(T('Updating'),T('Downloading the update. The installer opens when it is ready.'));}},{type:'separator'}]:[]),
-     {label:'Ask me',click:()=>{try{X.ask();}catch(e){}}},{label:'Talk to me  (Alt+Shift+L)',click:()=>{try{V.listen();}catch(e){}}},{label:'Put me to sleep',click:()=>LAY.sleepNow()},tick('Quiet mode',X.isManual&&X.isManual(),()=>X.quiet()),{type:'separator'},
-     {label:'Expedition',click:()=>openView('exp')},{label:'Dialer',click:()=>openView('dial')},{label:'Atlas',click:()=>openView('atlas')},{label:'Catalogue',click:()=>openView('note')},{type:'separator'},
-     {label:'Laylaps settings',submenu:[
-       tick("Quiet while No Man's Sky runs",X.autoOn&&X.autoOn(),()=>X.auto()),
-       {label:'While playing, sit in',submenu:[['tr','Top right'],['tl','Top left'],['br','Bottom right'],['bl','Bottom left'],['stay','Stay where I am']].map(c=>({label:c[1],type:'radio',checked:!!X.corner&&X.corner()===c[0],click:()=>X.setCorner(c[0])}))},
-       tick('Speak answers out loud',X.speakOn&&X.speakOn(),()=>X.speak()),
-       {label:'His voice',submenu:(X.styles||[]).map(c=>({label:c[1],type:'radio',checked:X.style()===c[0],click:()=>X.setStyle(c[0])}))},
-       tick('Always listening  (Hey Laylaps)',V&&V.always(),()=>{try{V.setAlways(!V.always());}catch(e){}}),
-       tick('Spot portal addresses I copy',X.clipOn&&X.clipOn(),()=>X.clip()),
-       {type:'separator'},
-       tick('Laylaps sounds',SND.on(),()=>{LS.set('nmsc_lsound',!SND.on());if(SND.on())startSnd();else stopSnd();}),
-       tick('Hover hum and random beeps',LS.get('nmsc_lhum',false)===true,()=>{LS.set('nmsc_lhum',LS.get('nmsc_lhum',false)!==true);stopSnd();startSnd();}),
-       tick('Alerts on',!LS.get('nmsc_mute',false),()=>LS.set('nmsc_mute',!LS.get('nmsc_mute',false))),
-       {type:'separator'},
+     ...(window.__nmscUpd?[{kind:'banner',label:T('Update now (v{v})',{v:window.__nmscUpd.latest}),click:()=>{try{window.nmscBridge.appDownload();}catch(e){}sentBubble(T('Updating'),T('Downloading the update. The installer opens when it is ready.'));}}]:[]),
+     {kind:'sec',label:'Laylaps',tone:'aq',open:true,items:[
+       {label:'Ask me',click:()=>{try{X.ask();}catch(e){}}},{label:'Talk to me  (Alt+Shift+L)',click:()=>{try{V.listen();}catch(e){}}},{label:'Put me to sleep',click:()=>LAY.sleepNow()},tick('Quiet mode',X.isManual&&X.isManual(),()=>X.quiet()),
+       {kind:'seg',items:[{label:'Small',type:'radio',checked:csz==='s',click:()=>applySize('s')},{label:'Medium',type:'radio',checked:csz==='m',click:()=>applySize('m')},{label:'Large',type:'radio',checked:csz==='l',click:()=>applySize('l')}]},
        tick('3D Laylaps',LS.get('nmsc_3d',true)!==false,()=>{LS.set('nmsc_3d',LS.get('nmsc_3d',true)===false);try{L3D.sync();}catch(e){}}),
-       tick('Wander around the screen',wanderOn(),()=>LS.set(WN,!wanderOn())),
-       tick('Step aside from my mouse',dodgeOn(),()=>LS.set(DK,!dodgeOn())),
-       {label:'Size',submenu:[{label:'Small',type:'radio',checked:csz==='s',click:()=>applySize('s')},{label:'Medium',type:'radio',checked:csz==='m',click:()=>applySize('m')},{label:'Large',type:'radio',checked:csz==='l',click:()=>applySize('l')}]},
-       {type:'separator'},
-       tick('Start with my computer',X.startOn&&X.startOn(),()=>X.start()),
-       {label:'Laylaps setup...',click:()=>{LS.set('nmsc_openlay',true);setMode('full');}}]},
-     {label:'Help',submenu:[{label:'What can I say?',click:()=>{try{V.help();}catch(e){}}},{label:'Report a voice problem',click:()=>{try{V.report();}catch(e){}}},{label:'Send feedback',click:()=>{try{window.open('https://companion.nomansskyhub.app/?feedback=1','_blank');}catch(e){}}}]},
-     {label:'Full window',click:()=>setMode('full')},{label:'Hide',click:()=>desktop.window.hide()},{label:'Quit NMS Companion',click:()=>{try{window.nmscBridge.appQuit();}catch(e){}}}]);}catch(e){}};
+       tick('Laylaps sounds',SND.on(),()=>{LS.set('nmsc_lsound',!SND.on());if(SND.on())startSnd();else stopSnd();}),
+       {kind:'sub',label:'More Laylaps settings',items:[
+         tick("Quiet while No Man's Sky runs",X.autoOn&&X.autoOn(),()=>X.auto()),
+         {kind:'sub',label:'While playing, sit in',items:[['tr','Top right'],['tl','Top left'],['br','Bottom right'],['bl','Bottom left'],['stay','Stay where I am']].map(c=>({label:c[1],type:'radio',checked:!!X.corner&&X.corner()===c[0],click:()=>X.setCorner(c[0])}))},
+         tick('Speak answers out loud',X.speakOn&&X.speakOn(),()=>X.speak()),
+         {kind:'sub',label:'His voice',items:(X.styles||[]).map(c=>({label:c[1],type:'radio',checked:X.style()===c[0],click:()=>X.setStyle(c[0])}))},
+         tick('Always listening  (Hey Laylaps)',V&&V.always(),()=>{try{V.setAlways(!V.always());}catch(e){}}),
+         tick('Spot portal addresses I copy',X.clipOn&&X.clipOn(),()=>X.clip()),
+         tick('Hover hum and random beeps',LS.get('nmsc_lhum',false)===true,()=>{LS.set('nmsc_lhum',LS.get('nmsc_lhum',false)!==true);stopSnd();startSnd();}),
+         tick('Wander around the screen',wanderOn(),()=>LS.set(WN,!wanderOn())),
+         tick('Step aside from my mouse',dodgeOn(),()=>LS.set(DK,!dodgeOn())),
+         tick('Start with my computer',X.startOn&&X.startOn(),()=>X.start()),
+         {label:'Laylaps setup...',click:()=>{LS.set('nmsc_openlay',true);setMode('full');}}]}]},
+     {kind:'sec',label:'Tools',tone:'st',open:true,items:[{kind:'grid',items:[{label:'Expedition',click:()=>openView('exp')},{label:'Dialer',click:()=>openView('dial')},{label:'Atlas',click:()=>openView('atlas')},{label:'Catalogue',click:()=>openView('note')}]}]},
+     {kind:'sec',label:'Alerts',tone:'gr',open:false,items:[tick('Alerts on',!LS.get('nmsc_mute',false),()=>LS.set('nmsc_mute',!LS.get('nmsc_mute',false)))]},
+     {kind:'sec',label:'Help',tone:'gy',open:false,items:[{label:'What can I say?',click:()=>{try{V.help();}catch(e){}}},{label:'Report a voice problem',click:()=>{try{V.report();}catch(e){}}},{label:'Send feedback',click:()=>{try{window.open('https://companion.nomansskyhub.app/?feedback=1','_blank');}catch(e){}}}]},
+     {kind:'foot',items:[{label:'Full window',click:()=>setMode('full')},{label:'Hide',click:()=>desktop.window.hide()},{label:'Quit',click:()=>{try{window.nmscBridge.appQuit();}catch(e){}}}]}]);}catch(e){}};
    // the picture is the drag handle: manual drag so a plain click still opens the menu
    const sw=$('#sw');let dg=null;
    // face the middle of the screen: on the left half look right, on the right half look left

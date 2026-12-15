@@ -17,6 +17,8 @@
     "productName": "NMS Companion",
     "files": [
       "main.js",
+      "popups.js",
+      "menu-preload.js",
       "preload.js",
       "ears.js",
       "voice.js",

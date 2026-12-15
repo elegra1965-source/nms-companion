@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:">
+<title>Laylaps menu</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Rajdhani:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--pan:#0a131c;--line:#1d3446;--tx:#d6e6f0;--dim:#7f98aa;--aq:60,200,220;--am:240,160,48;--st:110,150,225;--gr:110,190,140;--gy:150,162,175}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:transparent;overflow:hidden;user-select:none;-webkit-user-select:none}
+body{padding:6px;font:600 14px/1.3 Rajdhani,"Segoe UI",system-ui,sans-serif;color:var(--tx)}
+#m{position:relative;background:var(--pan);border:1px solid var(--line);padding:6px;width:236px;overflow-y:auto;overflow-x:hidden;max-height:var(--mh,900px)}
+#m::-webkit-scrollbar{width:6px}#m::-webkit-scrollbar-thumb{background:#274459}
+.cr{position:fixed;width:12px;height:12px;border:2px solid rgb(var(--aq));pointer-events:none;z-index:5}
+.cr.a{left:6px;top:6px;border-right:0;border-bottom:0}.cr.b{right:6px;bottom:6px;border-left:0;border-top:0}
+.upd{display:flex;justify-content:space-between;align-items:center;padding:7px 9px;margin-bottom:5px;border:1px solid rgba(var(--am),.55);background:rgba(var(--am),.12);color:#f4dcaa;cursor:pointer}
+.upd:hover{background:rgba(var(--am),.22)}
+.sec{--c:var(--aq);margin-bottom:5px;border-left:3px solid rgba(var(--c),.55);background:rgba(var(--c),.09)}
+.sec.am{--c:var(--am)}.sec.st{--c:var(--st)}.sec.gr{--c:var(--gr)}.sec.gy{--c:var(--gy)}
+.hd{display:flex;align-items:center;justify-content:space-between;padding:6px 9px;cursor:pointer;font:700 9.5px Orbitron,"Segoe UI",sans-serif;letter-spacing:.16em;color:rgb(var(--c));text-transform:uppercase}
+.hd .h{color:var(--dim);font:600 11px Rajdhani,sans-serif;letter-spacing:0;text-transform:none;margin-left:auto;margin-right:8px}
+.hd:after{content:"+";color:var(--dim);font:600 14px Rajdhani,sans-serif}.sec.open>.hd:after{content:"\2212"}
+.bd{display:none;padding:2px 6px 7px}.sec.open>.bd{display:block}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px;cursor:pointer}
+.row:hover,.hd:hover{background:rgba(var(--c),.16)}
+.row .lb{flex:1}.row .ht{color:var(--dim);font-size:11px}
+.row.dis{opacity:.45;cursor:default}
+.sw{width:30px;height:15px;border:1px solid #35546a;background:#0b1a26;position:relative;flex:none}
+.sw:after{content:"";position:absolute;top:2px;left:2px;width:9px;height:9px;background:#5d7a8d}
+.row.on .sw{border-color:rgb(var(--c))}.row.on .sw:after{left:17px;background:rgb(var(--c));box-shadow:0 0 6px rgba(var(--c),.8)}
+.rd{width:12px;height:12px;border:1px solid #35546a;background:#0b1a26;flex:none}
+.row.sel .rd{border-color:rgb(var(--c));background:rgb(var(--c));box-shadow:0 0 6px rgba(var(--c),.8)}
+.row.sub>.lb:after{content:"";}
+.chev{color:var(--dim);font:600 13px Rajdhani,sans-serif}
+.subbd{display:none;margin-left:8px;border-left:1px solid rgba(var(--c),.4);padding-left:4px}.subw.open>.subbd{display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px}
+.seg{display:flex;gap:3px;padding:4px 3px}
+.chip{flex:1;padding:6px 8px;border:1px solid #274459;background:#0b1a26;cursor:pointer;font-size:13px;text-align:left}
+.seg .chip{text-align:center}
+.chip:hover{background:rgba(var(--c),.18)}
+.chip.on,.chip.sel{border-color:rgb(var(--c));background:rgba(var(--c),.18);color:#fff}
+.chip.on:before{content:"";display:inline-block;width:6px;height:6px;margin-right:6px;background:rgb(var(--c));box-shadow:0 0 5px rgba(var(--c),.9)}
+.foot{display:flex;gap:4px;margin-top:2px}.foot .chip{text-align:center;color:var(--dim);padding:6px 4px;--c:var(--gy)}
+.foot .chip:hover{color:#fff}
+.sep{height:1px;background:#1d3446;margin:4px 6px}
+</style></head><body>
+<div id="m"></div><div class="cr a"></div><div class="cr b"></div>
+<script src="menu.js"></script>
+</body></html>

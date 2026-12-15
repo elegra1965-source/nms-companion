@@ -4,7 +4,7 @@ app.setAppUserModelId('app.nomansskyhub.companion');
 // Electron 38+ starts natively on Wayland, where apps may not position windows or stay on top (float mode needs both): ask for X11/XWayland instead. NMSC_WAYLAND=1 opts out.
 if(process.platform==='linux'&&!process.env.NMSC_WAYLAND)app.commandLine.appendSwitch('ozone-platform-hint','x11');
 if(!app.requestSingleInstanceLock()){app.quit();}
-let win=null,tray=null,opts={width:460,height:760,minWidth:380,minHeight:560,frame:true,alwaysOnTop:false,transparent:false,resizable:true,hasShadow:true};
+let trayItems=[];let win=null,tray=null,opts={width:460,height:760,minWidth:380,minHeight:560,frame:true,alwaysOnTop:false,transparent:false,resizable:true,hasShadow:true};
 const send=(c,d)=>{if(win&&!win.isDestroyed())win.webContents.send(c,d);};
 const fitB=(b,o)=>{try{const d=screen.getDisplayMatching(b).workArea;let{x,y,width,height}=b;const ov=o&&o.transparent&&o.frame===false;
   if(ov){x=Math.max(Math.round(d.x-width/2),Math.min(x,Math.round(d.x+d.width-width/2)));y=Math.max(Math.round(d.y-height/2),Math.min(y,Math.round(d.y+d.height-height/2)));}
@@ -77,6 +77,7 @@ app.on('window-all-closed',()=>{});
 // Windows can quietly drop a window from "always on top": put it back. Not while it has focus (it is already in front,
 // and raising it would cover its own drop-down lists) or while its menu is open.
 let menuOpen=false;
+const popups=require('./popups')({getWin:()=>win,send,setMenuOpen:v=>{menuOpen=!!v;}});
 const keepTop=()=>{try{if(win&&!win.isDestroyed()&&opts.alwaysOnTop&&win.isVisible()&&!win.isMinimized()&&!win.isFocused()&&!menuOpen){win.setAlwaysOnTop(true,'screen-saver');win.moveTop();}}catch(_){}};
 app.whenReady().then(()=>setInterval(keepTop,1000));
 app.on('will-quit',()=>globalShortcut.unregisterAll());
@@ -257,11 +258,11 @@ handle('win-ignore',async(_e,on)=>{if(!win)return false;try{win.setIgnoreMouseEv
 handle('cursor-pos',async()=>screen.getCursorScreenPoint());
 handle('win-hide',async()=>{win.hide();return true;});
 handle('win-show',async()=>{if(!win.isVisible())centerWin();win.show();win.focus();return true;});
-handle('menu-popup',async(_e,items)=>{menuOpen=true;mkMenu(cleanMenu(items)).popup({window:win,callback:()=>{menuOpen=false;}});return true;});
+handle('menu-popup',async(_e,items)=>popups.open(items));
 handle('tray-set',async(_e,o)=>{o=(o&&typeof o==='object')?o:{};o={title:str(o.title,100),toolTip:str(o.toolTip,100),menu:cleanMenu(o.menu)};
   const img=nativeImage.createFromPath(path.join(__dirname,'build','tray.png'));
-  if(!tray){tray=new Tray(img);tray.on('click',()=>{if(win){centerWin();win.show();win.focus();}});}else tray.setImage(img);
-  tray.setToolTip((o.toolTip||'NMS Companion')+(o.title?'  ·  '+o.title:''));tray.setContextMenu(mkMenu(o.menu));return true;});
+  if(!tray){tray=new Tray(img);tray.on('click',()=>{if(win){centerWin();win.show();win.focus();}});tray.on('right-click',()=>{try{const b=tray.getBounds();popups.open([{kind:'sec',label:'NMS Companion',tone:'aq',open:true,items:trayItems}],b&&b.width?{x:b.x,y:b.y,w:b.width,h:b.height}:null);}catch(_){}});}else tray.setImage(img);
+  tray.setToolTip((o.toolTip||'NMS Companion')+(o.title?'  ·  '+o.title:''));trayItems=o.menu;return true;});
 handle('gs-register',async(_e,acc)=>{if(typeof acc!=='string'||!ACCEL.test(acc))return false;try{globalShortcut.unregister(acc);return globalShortcut.register(acc,()=>send('gs',acc));}catch(e){return false;}});
 handle('notify',async(_e,o)=>{o=(o&&typeof o==='object')?o:{};try{const n=new Notification({title:str(o.title,120)||'NMS Companion',body:str(o.body,400),silent:false});
     // unsigned macOS builds can be refused by the system: the alert is already in the app's log, so just get the user's attention
