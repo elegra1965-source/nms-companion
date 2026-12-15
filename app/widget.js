@@ -168,24 +168,26 @@ function homeForm(){
 }
 
 /* ---------- COMPANION OF THE DAY: one rare Xenodex pet, same pick as the Theme site ---------- */
-var petRow=null;
+var petRow=null,petT=[],petG={};
 async function petLoad(){
   try{var c=ls('nmsw_pets',null);var j=null;
-    if(!c||Date.now()-c.at>864e5){var r=await fetch('https://atlas.nomansskyhub.app/assets/nms-pets.json');if(r.ok){j=await r.json();if(j&&j.p&&j.p.length){c={p:j.p,at:Date.now()};lss('nmsw_pets',c);}}}
-    if(c&&c.p){var o=c.p.slice().sort(function(a,b){return((a[0]*2654435761)%4294967296)-((b[0]*2654435761)%4294967296);});petRow=o[Math.floor(Date.now()/864e5)%o.length];}
+    if(!c||!c.t||Date.now()-c.at>864e5){var r=await fetch('https://atlas.nomansskyhub.app/assets/nms-pets.json');if(r.ok){j=await r.json();if(j&&j.p&&j.p.length){c={p:j.p,t:j.t||[],g:j.g||{},at:Date.now()};lss('nmsw_pets',c);}}}
+    if(c&&c.p){petT=c.t||[];petG=c.g||{};var o=c.p.slice().sort(function(a,b){return((a[0]*2654435761)%4294967296)-((b[0]*2654435761)%4294967296);});petRow=o[Math.floor(Date.now()/864e5)%o.length];}
   }catch(e){}
   petDraw();
 }
 async function petDraw(){
   if(!petRow){var k0=new Card(null,true);k0.text('COMPANION OF THE DAY',16,40,13,AMBER,'l',228);k0.text('NEEDS INTERNET',16,70,14,CYAN,'l',228);return;}
-  var num=petRow[0],name=String(petRow[1]),type=String(petRow[2]),hex=String(petRow[3]).toUpperCase(),g=petRow[4]|0,robo=type==='Mechanical';
+  var num=petRow[0],name=String(petRow[1]),type=String(petT[petRow[2]]||''),hex=String(petRow[4]).toUpperCase(),gname=String(petG[petRow[3]]||'Euclid'),robo=type==='Mechanical';
   var photo=await img('https://map.nomansskyhub.app/pets/'+num+'.webp'),k=new Card(photo,true),w=k.w,h=k.h,inn=12,span=w-2*inn,u=Math.min(h,w*.95),y=h-inn;
   k.text('PHOTO: XENODEX',w-inn,y,u*.046,DIM,'r',span*.5);k.text(hex,inn,y,u*.06,CYAN,'l',span*.46);y-=u*.085;
   await k.glyphs(hex,inn,y-u*.08,span,u*.09);y-=u*.12;
   k.text('BRING '+(robo?'ION BATTERY':'CREATURE PELLETS'),inn,y,u*.058,WHITE,'l',span);y-=u*.12;
-  k.text('SSS · '+type.toUpperCase()+' · '+String(GAL[g]||'Euclid').toUpperCase(),inn,y,u*.06,AMBER,'l',span);y-=u*.09;
+  k.text('SSS · '+type.toUpperCase()+' · '+gname.toUpperCase(),inn,y,u*.06,AMBER,'l',span);y-=u*.09;
   k.text(name.toUpperCase(),inn,y,u*.11,'#fff','l',span);
-  k.text('COMPANION OF THE DAY',inn,inn+u*.07,u*.055,AMBER,'l',span);k.text('DOUBLE-CLICK FOR XENODEX',inn,inn+u*.14,u*.042,CYAN,'l',span);
+  var s1=u*.055,s2=u*.042;ctx.font='700 '+s1+'px Orbitron,sans-serif';ctx.letterSpacing=(s1*.1)+'px';var m1=ctx.measureText('COMPANION OF THE DAY').width;ctx.font='700 '+s2+'px Orbitron,sans-serif';ctx.letterSpacing=(s2*.1)+'px';var m2=ctx.measureText('DOUBLE-CLICK FOR XENODEX').width;
+  var bw=Math.min(span,Math.max(m1,m2))+16;ctx.fillStyle='rgba(3,8,16,.72)';ctx.fillRect(inn-8,inn-4,bw,u*.2);ctx.fillStyle='rgba(0,229,255,.55)';ctx.fillRect(inn-8,inn-4,2,u*.2);
+  k.text('COMPANION OF THE DAY',inn,inn+u*.07,s1,AMBER,'l',span);k.text('DOUBLE-CLICK FOR XENODEX',inn,inn+u*.14,s2,CYAN,'l',span);
   current.url='https://xenodexnomanssky.fun/?tab=pets&id='+num+'&ref=nmshub-map';
 }
 function petInit(){petLoad();every(30*60000,petLoad);}
