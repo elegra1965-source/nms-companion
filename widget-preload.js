@@ -4,6 +4,6 @@ contextBridge.exposeInMainWorld('nmscW',Object.freeze({
   close:()=>ipcRenderer.invoke('widget-close'),
   open:u=>ipcRenderer.invoke('widget-open',String(u).slice(0,300)),
   moveTo:(x,y)=>ipcRenderer.send('widget-move',Math.round(+x)||0,Math.round(+y)||0),
-  resize:sx=>ipcRenderer.send('widget-resize',Math.round(+sx)||0),
+  resize:(sx,sy)=>ipcRenderer.send('widget-resize',Math.round(+sx)||0,Math.round(+sy)||0),
   dropped:()=>ipcRenderer.send('widget-dropped')
 }));
