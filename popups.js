@@ -28,9 +28,9 @@ const cleanRich=(items,d)=>(Array.isArray(items)?items.slice(0,80):[]).map(i=>{
 
 // ---------- desktop widgets: one small frameless window each, remembered position, on/off from the menu ----------
 const fs=require('fs');
-const WSIZE={status:[260,280],exp:[260,280],weather:[260,280],home:[260,280],pet:[260,280],clock:[260,260],timer:[260,300]};
-const FREE=['status','exp','weather','home','pet'];
-const WORDER=['status','exp','weather','home','pet','clock','timer'];
+const WSIZE={status:[260,280],exp:[260,280],weather:[260,280],home:[260,280],pet:[260,280],planet:[260,280],clock:[260,260],timer:[260,300]};
+const FREE=['status','exp','weather','home','pet','planet'];
+const WORDER=['status','exp','weather','home','pet','planet','clock','timer'];
 function widgets(ctx,electron){
   const {app,shell}=electron;
   const file=()=>path.join(app.getPath('userData'),'widgets.json');

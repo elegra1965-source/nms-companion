@@ -190,6 +190,51 @@ async function petDraw(){
 }
 function petInit(){petLoad();every(30*60000,petLoad);}
 
+
+/* ---------- PLANET OF THE DAY: Voyager's Haven picks the world (same pick as the Hub family), NMS Almanac gives the info and picture ---------- */
+var HAVEN='https://weather.nomansskyhub.app/data/haven-worlds.json',ALM='https://map.nomansskyhub.app/.netlify/functions/almanac',PORDER=['Lush','Frozen','Toxic','Scorched','Radioactive','Volcanic','Dead','Marsh'],haven=null,almB=null,almKey='',disc=null;
+function pPool(){var c=ls('nmsw_wx',null);if(c&&Date.now()-c.at<3*3600000&&c.cur){var b=wxBiome(c.cur)[0];return b.charAt(0).toUpperCase()+b.slice(1);}return 'Lush';}
+function pPick(){
+  if(!haven)return null;var all=haven.P,day=Math.floor(Date.now()/864e5),pool=pPool(),used={},found=null;
+  PORDER.forEach(function(nm,k){var rows=all[nm];if(!rows||!rows.length)return;var n=rows.length,start=(day+k*5)%n,p=rows[start];
+    for(var t=0;t<n;t++){var x=rows[(start+t)%n];if(!used[x[0]]){p=x;break;}}used[p[0]]=1;if(nm===pool)found=p;});
+  if(!found)return null;var s=haven.sys[found[0]];
+  return{pool:pool,name:String(found[1]),raw:String(found[2]),weather:String(found[3]),by:String(found[7]),galaxy:String(s[1]),glyph:String(s[2]).toUpperCase(),g:(haven.meta&&haven.meta.galaxies&&haven.meta.galaxies[s[1]])|0};
+}
+async function planetLoad(){
+  try{var c=ls('nmsw_haven',null);
+    if(c&&c.j&&Date.now()-c.at<864e5)haven=c.j;
+    else{var r=await fetch(HAVEN);if(r.ok){var j=await r.json();if(j&&j.P){haven=j;lss('nmsw_haven',{j:j,at:Date.now()});}}}
+    if(!haven&&c&&c.j)haven=c.j;
+  }catch(e){if(!haven){var c2=ls('nmsw_haven',null);if(c2&&c2.j)haven=c2.j;}}
+  var p=pPick();
+  if(p){var key=p.g+'-'+p.glyph.slice(1)+'-'+p.name;var ca=ls('nmsw_alm',null);
+    if(ca&&ca.key===key){almB=ca.b;almKey=key;}
+    else{try{var d=await(await fetch(ALM+'?addr='+p.glyph+'&galaxy='+p.g)).json(),b=null;
+        if(d&&d.ok&&d.found&&d.bodies)for(var i=0;i<d.bodies.length;i++){var x=d.bodies[i];if(String(x.name).toLowerCase()===p.name.toLowerCase()||String(x.gameName).toLowerCase()===p.name.toLowerCase()){b=x;break;}}
+        if(d&&d.ok){almB=b?{portal:b.portal,weather:b.weather,sentinels:b.sentinels,disc:b.discSmall||b.disc||''}:null;almKey=key;lss('nmsw_alm',{key:key,b:almB});}}catch(e){}}
+    var du=almB&&almB.disc&&/^https:/.test(almB.disc)?almB.disc:'';disc=du?await img(du):null;}
+  planetDraw();
+}
+async function planetDraw(){
+  var p=pPick();
+  if(!p){var k0=new Card(null,true);k0.text('PLANET OF THE DAY',16,40,13,AMBER,'l',228);k0.text('NEEDS INTERNET',16,70,14,CYAN,'l',228);return;}
+  var key=p.g+'-'+p.glyph.slice(1)+'-'+p.name,a=almKey===key?almB:null,glyph=p.glyph,weather=p.weather,sent='';
+  if(a){if(a.portal&&String(a.portal).length===12)glyph=String(a.portal).toUpperCase();if(a.weather)weather=String(a.weather);if(a.sentinels)sent=String(a.sentinels);}
+  var art=await img('widgets/bio_'+p.pool.toLowerCase()+'.jpg'),k=new Card(art,true),w=k.w,h=k.h,inn=12,span=w-2*inn,u=Math.min(h,w*.95);
+  k.text('PLANET OF THE DAY',inn,inn+u*.07,u*.055,AMBER,'l',span-(a&&disc?u*.3:0));
+  if(a&&disc){var ds=u*.26,tp=inn+u*.11;ctx.drawImage(disc,w-inn-ds,tp,ds,ds);}
+  var y=h-inn,credit=a?'HAVEN · NMS ALMANAC':"DATA: VOYAGER'S HAVEN";
+  k.text(credit,w-inn,y,u*.046,DIM,'r',span);y-=u*.085;
+  k.text(glyph,inn,y,u*.065,CYAN,'l',span);y-=u*.09;
+  await k.glyphs(glyph,inn,y-u*.08,span,u*.09);y-=u*.13;
+  k.text(p.galaxy.toUpperCase()+(sent?' · SENTINELS: '+sent.toUpperCase():''),inn,y,u*.052,WHITE,'l',span);y-=u*.085;
+  k.text((p.raw+' · '+weather).toUpperCase(),inn,y,u*.058,AMBER,'l',span);y-=u*.09;
+  k.text(p.name.toUpperCase(),inn,y,u*.11,'#fff','l',span);
+  current.url=a?'https://nmsalmanac.com/planet/'+p.galaxy.toLowerCase().replace(/[\s']+/g,'-')+'/'+glyph+'?ref=nmshub-map':'';
+}
+function planetInit(){planetLoad();every(30*60000,planetLoad);window.addEventListener('storage',planetDraw);}
+
 /* ---------- PORTAL CLOCK: the phone's glyph ring with lit hour and minute glyphs and moving hands ---------- */
 function clockInit(){
   cv.style.display='none';var e=document.getElementById('clk');e.style.display='block';
@@ -233,7 +278,7 @@ document.addEventListener('dragstart',function(e){e.preventDefault();});
   r.addEventListener('pointerup',function(){if(on){on=false;try{window.nmscW.dropped();}catch(x){}}});
 })();
 fit();
-var defs={status:[exoInit,exoDraw],exp:[expInit,expDraw],weather:[wxInit,wxDraw],home:[function(){homeDraw();},homeDraw],pet:[petInit,petDraw],clock:[clockInit,null],timer:[timerInit,null]};
+var defs={status:[exoInit,exoDraw],exp:[expInit,expDraw],weather:[wxInit,wxDraw],home:[function(){homeDraw();},homeDraw],pet:[petInit,petDraw],planet:[planetInit,planetDraw],clock:[clockInit,null],timer:[timerInit,null]};
 var d=defs[ID]||defs.status;current={draw:d[1],url:''};
 (document.fonts&&document.fonts.load?document.fonts.load('700 20px Orbitron'):Promise.resolve()).catch(function(){}).then(function(){d[0]();});
 })();
