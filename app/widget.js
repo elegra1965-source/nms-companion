@@ -81,15 +81,16 @@ async function expDraw(){
   var patch=null;if(on&&show.art&&/^https:/.test(show.art)){if(expPatchUrl!==show.art){expPatchUrl=show.art;expPatch=await img(show.art);}patch=expPatch;}
   var art=await img('widgets/art_exp.jpg');var k=new Card(art,false),w=k.w,h=k.h,inn=16,square=true;
   var u=Math.min(h,w*.8),top=(h-u)/2;if(patch){u=Math.min(h*.78,w*.8);top=Math.max(2,h*.02);}
-  var mw=w-2*inn;
+  var mw=w-2*inn,wide=w>h*1.5&&patch,bigP=wide?Math.min(h*.7,w*.3):0;
+  if(wide){mw=w-3*inn-bigP;var bx=w-inn-bigP,by=(h-bigP)/2,sc0=bigP/Math.max(patch.width,patch.height);ctx.drawImage(patch,bx+(bigP-patch.width*sc0)/2,by+(bigP-patch.height*sc0)/2,patch.width*sc0,patch.height*sc0);}
   if(on){
     var sub=(show.num>0?'EXPEDITION '+show.num:'EXPEDITION')+(show.redux?' · REDUX':'')+(!live?' · NEXT':'');
     k.text(sub,inn,top+u*.175,u*.068,AMBER,'l',mw);
     k.text(String(show.title||'').toUpperCase(),inn,top+u*.37,u*.155,WHITE,'l',mw);
     k.text(days+'d '+('0'+hours).slice(-2)+'h',inn-1,top+u*.66,u*.21,WHITE,'l',mw);
-    var barT=top+u*.73,barH=Math.max(4,u*.03),full=w-2*inn;
+    var barT=top+u*.73,barH=Math.max(4,u*.03),full=mw;
     if(live&&show.end>show.start){var gone=Math.max(.03,Math.min(1,(now-show.start)/(show.end-show.start)));k.box(inn,barT,inn+full,barT+barH,'rgba(255,255,255,.22)');k.box(inn,barT,inn+full*gone,barT+barH,AMBER);}
-    var low=barT+barH,room=h-low-8,ps=patch?Math.min(room,w*.36):0;
+    var low=barT+barH,room=h-low-8,ps=patch&&!wide?Math.min(room,w*.36):0;
     var until=(live?'ENDS ':'STARTS ')+new Date(target).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(/,/g,'').toUpperCase();
     if(ps>24){var px=inn,py=low+(h-low-ps)/2,sc=ps/Math.max(patch.width,patch.height),pw=patch.width*sc,ph=patch.height*sc;ctx.drawImage(patch,px+(ps-pw)/2,py+(ps-ph)/2,pw,ph);
       var tx=inn+ps+8,tw=w-tx-inn,ty=low+(h-low)/2,cut=until.indexOf(' ');
@@ -136,6 +137,8 @@ async function wxDraw(){
   if(town)k.text(town.toUpperCase(),inn,top+u*.30,u*.07,WHITE,'l',wd-2*inn);
   k.text(w?temp+'°':!town?'SET TOWN':'NO SCAN',inn-1,top+u*.57,u*(w?.28:.17),WHITE,'l',span);
   k.text(w?cond:!town?'SET IT IN LAYLAPS SETUP':'CHECKING...',inn,top+u*.69,u*.08,WHITE,'l',span);
+  if(w&&wd>h*1.5){var cx=wd*.58,cw=wd-cx-inn,rows=[['FEELS LIKE',Math.round(w.apparent_temperature)+'\u00b0'],['WIND',Math.round(w.wind_speed_10m)+' KM/H'],['UV INDEX',String(Math.round(w.uv||0))],['AIR QUALITY',String(w.aqi||0)]];
+    rows.forEach(function(r,i){var y=top+u*(.3+i*.17);k.text(r[0],cx,y,u*.05,AMBER,'l',cw);k.text(r[1],cx,y+u*.08,u*.08,WHITE,'l',cw);});}
   if(w){k.text('HAZARD: '+b[1],inn,top+u*.84,u*.09,b[2],'l',span);
     var d=new Date(c.at);k.text('SCANNED '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2),wd-inn,top+u*.95,u*.055,DIM,'r',wd*.4);}
 }

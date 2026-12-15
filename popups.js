@@ -33,15 +33,15 @@ const WORDER=['status','exp','weather','home','pet','clock','timer'];
 function widgets(ctx,electron){
   const {app,shell}=electron;
   const file=()=>path.join(app.getPath('userData'),'widgets.json');
-  let st={on:{},pos:{},size:{},scale:1};
-  try{const j=JSON.parse(fs.readFileSync(file(),'utf8'));if(j&&typeof j==='object'){st.on=j.on||{};st.pos=j.pos||{};st.size=j.size||{};st.scale=[.8,1,1.3].includes(j.scale)?j.scale:1;}}catch(_){}
+  let st={on:{},pos:{},size:{},scale:1,shape:'square'};
+  try{const j=JSON.parse(fs.readFileSync(file(),'utf8'));if(j&&typeof j==='object'){st.on=j.on||{};st.pos=j.pos||{};st.size=j.size||{};st.shape=['square','wide','tall'].includes(j.shape)?j.shape:'square';st.scale=[.8,1,1.3].includes(j.scale)?j.scale:1;}}catch(_){}
   const save=()=>{try{fs.writeFileSync(file(),JSON.stringify(st));}catch(_){}};
   const wins={};
   const byContents=wc=>WORDER.find(id=>wins[id]&&!wins[id].isDestroyed()&&wins[id].webContents===wc);
   const okUrl=e=>{try{return typeof e.senderFrame.url==='string'&&e.senderFrame.url.indexOf('file:')===0&&path.basename(fileURLToPath(e.senderFrame.url))==='widget.html';}catch(_){return false;}};
   const open=id=>{
     if(!WSIZE[id]||(wins[id]&&!wins[id].isDestroyed()))return;
-    const [bw,bh]=WSIZE[id];let w=Math.round(bw*st.scale),h=Math.round(bh*st.scale);const z=st.size[id];if(z&&z.w>=120&&z.w<=900){w=Math.round(z.w);h=FREE.includes(id)&&z.h>=120&&z.h<=900?Math.round(z.h):Math.round(z.w*bh/bw);}
+    const [bw,bh]=WSIZE[id];let w=Math.round(bw*st.scale),h=Math.round(bh*st.scale);if(FREE.includes(id)){if(st.shape==='wide'){w=Math.round(w*1.7);h=Math.round(h*.85);}else if(st.shape==='tall'){w=Math.round(w*.8);h=Math.round(h*1.25);}}const z=st.size[id];if(z&&z.w>=120&&z.w<=900){w=Math.round(z.w);h=FREE.includes(id)&&z.h>=120&&z.h<=900?Math.round(z.h):Math.round(z.w*bh/bw);}
     let p=st.pos[id];
     if(!p||typeof p.x!=='number'){const wa=screen.getPrimaryDisplay().workArea,i=Math.max(0,WORDER.indexOf(id));p={x:wa.x+wa.width-w-24-(Math.floor(i/3)*(w+14)),y:wa.y+40+(i%3)*(h+14)};}
     const d=screen.getDisplayMatching({x:p.x,y:p.y,width:w,height:h}).workArea;
@@ -57,10 +57,11 @@ function widgets(ctx,electron){
   };
   const close=id=>{const b=wins[id];if(b&&!b.isDestroyed())b.destroy();delete wins[id];};
   const setOn=(id,on)=>{if(!WSIZE[id])return;st.on[id]=!!on;save();if(on)open(id);else close(id);};
-  const stateOut=()=>({on:Object.assign({},st.on),scale:st.scale});
+  const stateOut=()=>({on:Object.assign({},st.on),scale:st.scale,shape:st.shape});
   ctx.handle('widgets-get',async()=>stateOut());
   ctx.handle('widget-set',async(_e,id,on)=>{setOn(String(id),!!on);return stateOut();});
   ctx.handle('widgets-all',async(_e,on)=>{WORDER.forEach(id=>setOn(id,!!on));return stateOut();});
+  ctx.handle('widgets-shape',async(_e,s)=>{if(!['square','wide','tall'].includes(s))return stateOut();st.shape=s;st.size={};save();WORDER.forEach(id=>{if(st.on[id]){close(id);open(id);}});return stateOut();});
   ctx.handle('widgets-scale',async(_e,s)=>{s=+s;if(![.8,1,1.3].includes(s))return stateOut();st.scale=s;st.size={};save();WORDER.forEach(id=>{if(st.on[id]){close(id);open(id);}});return stateOut();});
   ipcMain.handle('widget-close',e=>{if(!okUrl(e))return false;const id=byContents(e.sender);if(id)setOn(id,false);return true;});
   ipcMain.handle('widget-open',(e,u)=>{if(!okUrl(e))return false;if(typeof u==='string'&&/^https:\/\//.test(u))shell.openExternal(u);return true;});
