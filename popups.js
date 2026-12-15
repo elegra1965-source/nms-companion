@@ -32,15 +32,15 @@ const WORDER=['status','exp','weather','home','pet','clock','timer'];
 function widgets(ctx,electron){
   const {app,shell}=electron;
   const file=()=>path.join(app.getPath('userData'),'widgets.json');
-  let st={on:{},pos:{},scale:1};
-  try{const j=JSON.parse(fs.readFileSync(file(),'utf8'));if(j&&typeof j==='object'){st.on=j.on||{};st.pos=j.pos||{};st.scale=[.8,1,1.3].includes(j.scale)?j.scale:1;}}catch(_){}
+  let st={on:{},pos:{},size:{},scale:1};
+  try{const j=JSON.parse(fs.readFileSync(file(),'utf8'));if(j&&typeof j==='object'){st.on=j.on||{};st.pos=j.pos||{};st.size=j.size||{};st.scale=[.8,1,1.3].includes(j.scale)?j.scale:1;}}catch(_){}
   const save=()=>{try{fs.writeFileSync(file(),JSON.stringify(st));}catch(_){}};
   const wins={};
   const byContents=wc=>WORDER.find(id=>wins[id]&&!wins[id].isDestroyed()&&wins[id].webContents===wc);
   const okUrl=e=>{try{return typeof e.senderFrame.url==='string'&&e.senderFrame.url.indexOf('file:')===0&&path.basename(fileURLToPath(e.senderFrame.url))==='widget.html';}catch(_){return false;}};
   const open=id=>{
     if(!WSIZE[id]||(wins[id]&&!wins[id].isDestroyed()))return;
-    const [bw,bh]=WSIZE[id],w=Math.round(bw*st.scale),h=Math.round(bh*st.scale);
+    const [bw,bh]=WSIZE[id];let w=Math.round(bw*st.scale),h=Math.round(bh*st.scale);const z=st.size[id];if(z&&z.w>=120&&z.w<=700){w=Math.round(z.w);h=Math.round(z.w*bh/bw);}
     let p=st.pos[id];
     if(!p||typeof p.x!=='number'){const wa=screen.getPrimaryDisplay().workArea,i=Math.max(0,WORDER.indexOf(id));p={x:wa.x+wa.width-w-24-(Math.floor(i/3)*(w+14)),y:wa.y+40+(i%3)*(h+14)};}
     const d=screen.getDisplayMatching({x:p.x,y:p.y,width:w,height:h}).workArea;
@@ -60,11 +60,12 @@ function widgets(ctx,electron){
   ctx.handle('widgets-get',async()=>stateOut());
   ctx.handle('widget-set',async(_e,id,on)=>{setOn(String(id),!!on);return stateOut();});
   ctx.handle('widgets-all',async(_e,on)=>{WORDER.forEach(id=>setOn(id,!!on));return stateOut();});
-  ctx.handle('widgets-scale',async(_e,s)=>{s=+s;if(![.8,1,1.3].includes(s))return stateOut();st.scale=s;save();WORDER.forEach(id=>{if(st.on[id]){close(id);open(id);}});return stateOut();});
+  ctx.handle('widgets-scale',async(_e,s)=>{s=+s;if(![.8,1,1.3].includes(s))return stateOut();st.scale=s;st.size={};save();WORDER.forEach(id=>{if(st.on[id]){close(id);open(id);}});return stateOut();});
   ipcMain.handle('widget-close',e=>{if(!okUrl(e))return false;const id=byContents(e.sender);if(id)setOn(id,false);return true;});
   ipcMain.handle('widget-open',(e,u)=>{if(!okUrl(e))return false;if(typeof u==='string'&&/^https:\/\//.test(u))shell.openExternal(u);return true;});
   ipcMain.on('widget-move',(e,x,y)=>{if(!okUrl(e))return;const id=byContents(e.sender);if(id)try{const sz=wins[id].__sz;wins[id].setBounds({x,y,width:sz[0],height:sz[1]});}catch(_){}});
-  ipcMain.on('widget-dropped',e=>{if(!okUrl(e))return;const id=byContents(e.sender);if(!id)return;try{const b=wins[id].getBounds(),sz=wins[id].__sz;wins[id].setBounds({x:b.x,y:b.y,width:sz[0],height:sz[1]});st.pos[id]={x:b.x,y:b.y};save();}catch(_){}});
+  ipcMain.on('widget-resize',(e,sx)=>{if(!okUrl(e))return;const id=byContents(e.sender);if(!id)return;try{const b=wins[id].getBounds(),[bw,bh]=WSIZE[id],w=Math.max(130,Math.min(700,sx-b.x)),h=Math.round(w*bh/bw);wins[id].__sz=[w,h];wins[id].setBounds({x:b.x,y:b.y,width:w,height:h});}catch(_){}});
+  ipcMain.on('widget-dropped',e=>{if(!okUrl(e))return;const id=byContents(e.sender);if(!id)return;try{const b=wins[id].getBounds(),sz=wins[id].__sz;wins[id].setBounds({x:b.x,y:b.y,width:sz[0],height:sz[1]});st.pos[id]={x:b.x,y:b.y};st.size[id]={w:sz[0]};save();}catch(_){}});
   return{restore:()=>WORDER.forEach(id=>{if(st.on[id])open(id);})};
 }
 
