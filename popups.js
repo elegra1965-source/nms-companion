@@ -20,6 +20,7 @@ const cleanRich=(items,d)=>(Array.isArray(items)?items.slice(0,80):[]).map(i=>{
   if(i.hint)o.hint=str(i.hint,40);
   if(i.tone&&TONES.test(i.tone))o.tone=i.tone;
   if(i.open!==undefined)o.open=!!i.open;
+  if(i.fly)o.fly=true;
   const sub=Array.isArray(i.items)?i.items:i.submenu;
   if(Array.isArray(sub)&&(d||0)<4)o.items=cleanRich(sub,(d||0)+1);
   return o;}).filter(Boolean);
@@ -77,13 +78,17 @@ module.exports=function setup(ctx){
   // ctx: {getWin:()=>BrowserWindow, send:(ch,data)=>void, trusted:e=>bool, setMenuOpen:b=>void}
   let mw=null,ready=false,isOpen=false,closedAt=0,pending=null,anchor=null,wh={w:240,h:200};
 
+  // which side the panel (and its side-flyout) opens on: right of Laylaps if the main panel plus a flyout fit, otherwise left
+  const dirOf=()=>{let a=anchor;if(!a){const c=screen.getCursorScreenPoint();a={x:c.x,y:c.y,w:0,h:0};}
+    const d=screen.getDisplayNearestPoint({x:a.x+Math.round(a.w/2),y:a.y+Math.round(a.h/2)}).workArea;
+    return a.x+a.w+4+476<=d.x+d.width?'r':'l';};
   const place=()=>{
     if(!mw||mw.isDestroyed())return;
     let a=anchor;const wn=ctx.getWin();
     if(!a){const c=screen.getCursorScreenPoint();a={x:c.x,y:c.y,w:0,h:0};}
     const d=screen.getDisplayNearestPoint({x:a.x+Math.round(a.w/2),y:a.y+Math.round(a.h/2)}).workArea;
     const w=Math.min(wh.w,d.width),h=Math.min(wh.h,d.height);
-    let x=a.x+a.w+4;if(x+w>d.x+d.width)x=a.x-w-4;x=Math.max(d.x,Math.min(x,d.x+d.width-w));
+    let x=dirOf()==='r'?a.x+a.w+4:a.x-w-4;x=Math.max(d.x,Math.min(x,d.x+d.width-w));
     let y=a.y;y=Math.max(d.y,Math.min(y,d.y+d.height-h));
     mw.setBounds({x:Math.round(x),y:Math.round(y),width:Math.round(w),height:Math.round(h)});
   };
@@ -103,10 +108,10 @@ module.exports=function setup(ctx){
     mw.webContents.once('did-finish-load',()=>{ready=true;if(pending){const p=pending;pending=null;push(p);}});
     mw.loadFile(path.join(APPDIR,'menu.html'));
   };
-  const push=items=>{try{const d=screen.getDisplayNearestPoint(anchor?{x:anchor.x,y:anchor.y}:screen.getCursorScreenPoint()).workArea;mw.webContents.send('menu-init',{items,maxH:Math.max(160,d.height-8)});}catch(_){}};
+  const push=items=>{try{const d=screen.getDisplayNearestPoint(anchor?{x:anchor.x,y:anchor.y}:screen.getCursorScreenPoint()).workArea;mw.webContents.send('menu-init',{items,dir:dirOf(),maxH:Math.max(160,d.height-8)});}catch(_){}};
   const guard=e=>mw&&!mw.isDestroyed()&&e.sender===mw.webContents&&ownMenuUrl(e.senderFrame&&e.senderFrame.url);
 
-  ipcMain.handle('menu-size',(e,w,h)=>{if(!guard(e))return false;if(w>0&&h>0){wh={w:Math.min(w,700),h:Math.min(h,2000)};place();
+  ipcMain.handle('menu-size',(e,w,h)=>{if(!guard(e))return false;if(w>0&&h>0){wh={w:Math.min(w,760),h:Math.min(h,2000)};place();
       if(isOpen&&!mw.isVisible()){mw.showInactive();mw.focus();}}return true;});
   ipcMain.handle('menu-pick',(e,id,keep)=>{if(!guard(e))return false;ctx.send('menu-click',id);if(!keep)close();return true;});
   ipcMain.handle('menu-close',e=>{if(!guard(e))return false;close();return true;});

@@ -1837,7 +1837,7 @@ renderRules();renderRecent();renderDial();renderExp();renderLog();LAY.init();
          tick('Step aside from my mouse',dodgeOn(),()=>LS.set(DK,!dodgeOn())),
          tick('Start with my computer',X.startOn&&X.startOn(),()=>X.start()),
          {label:'Laylaps setup...',click:()=>{LS.set('nmsc_openlay',true);setMode('full');}}]}]},
-     {kind:'sec',label:'Widgets',tone:'am',open:true,hint:Object.keys(WS.on||{}).filter(k=>WS.on[k]).length+' on',items:[
+     {kind:'sec',label:'Widgets',tone:'am',fly:true,hint:Object.keys(WS.on||{}).filter(k=>WS.on[k]).length+' on',items:[
        {kind:'grid',items:[['status','Exosuit'],['exp','Expedition'],['weather','Weather scan'],['home','Home planet'],['pet','Companion of the day'],['clock','Portal clock'],['timer','Portal timer']].map(c=>({label:c[1],type:'checkbox',checked:!!(WS.on&&WS.on[c[0]]),keep:true,click:()=>{try{WS.on[c[0]]=!WS.on[c[0]];window.nmscBridge.widgetSet(c[0],!!WS.on[c[0]]);}catch(e){}}}))},
        {kind:'grid',items:[{label:'All on',click:()=>{try{window.nmscBridge.widgetsAll(true);}catch(e){}}},{label:'All off',click:()=>{try{window.nmscBridge.widgetsAll(false);}catch(e){}}}]},
        {kind:'sub',label:'Widget shape',items:[['square','Square'],['wide','Wide'],['tall','Tall']].map(c=>({label:c[1],type:'radio',checked:(WS.shape||'square')===c[0],click:()=>{try{window.nmscBridge.widgetsShape(c[0]);}catch(e){}}}))},

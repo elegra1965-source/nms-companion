@@ -7,7 +7,7 @@
 :root{--pan:#0a131c;--line:#1d3446;--tx:#d6e6f0;--dim:#7f98aa;--aq:60,200,220;--am:240,160,48;--st:110,150,225;--gr:110,190,140;--gy:150,162,175}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:transparent;overflow:hidden;user-select:none;-webkit-user-select:none}
-body{padding:6px;font:600 14px/1.3 Rajdhani,"Segoe UI",system-ui,sans-serif;color:var(--tx)}
+body{padding:6px;display:flex;align-items:flex-start;gap:4px;font:600 14px/1.3 Rajdhani,"Segoe UI",system-ui,sans-serif;color:var(--tx)}
 #m{position:relative;background:var(--pan);border:1px solid var(--line);padding:6px;width:236px;overflow-y:auto;overflow-x:hidden;max-height:var(--mh,900px)}
 #m::-webkit-scrollbar{width:6px}#m::-webkit-scrollbar-thumb{background:#274459}
 .cr{position:fixed;width:12px;height:12px;border:2px solid rgb(var(--aq));pointer-events:none;z-index:5}
@@ -42,6 +42,13 @@ body{padding:6px;font:600 14px/1.3 Rajdhani,"Segoe UI",system-ui,sans-serif;colo
 .foot{display:flex;gap:4px;margin-top:2px}.foot .chip{text-align:center;color:var(--dim);padding:6px 4px;--c:var(--gy)}
 .foot .chip:hover{color:#fff}
 .sep{height:1px;background:#1d3446;margin:4px 6px}
+.l{flex-direction:row-reverse}
+.fly{background:var(--pan);border:1px solid var(--line);padding:6px;width:224px;flex:none}
+.fly .sec{margin-bottom:0}
+.fly .hd{cursor:pointer}.fly .hd:after{content:"\00d7"}
+.sec.fs>.hd:after{content:"\203a";font-size:16px}
+.hd.flo,.row.flo{background:rgba(var(--c),.22)}
+.sec.fs{margin-bottom:5px}
 </style></head><body>
 <div id="m"></div><div class="cr a"></div><div class="cr b"></div>
 <script src="menu.js"></script>
