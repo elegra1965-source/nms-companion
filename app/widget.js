@@ -43,6 +43,8 @@ Card.prototype.cell=function(l,t,cw,ht,col){var s=ht*.22;ctx.fillStyle=col;ctx.b
 Card.prototype.glyphs=function(hex,x,y,span,max){var s=Math.min(max,span/12);var self=this;
   return Promise.all(hex.split('').map(function(c){return img('widgets/g_'+c.toLowerCase()+'.png');})).then(function(a){a.forEach(function(g,i){if(g)ctx.drawImage(g,x+i*s,y,s*.96,s*.96);});});};
 
+function small(){return Math.min(window.innerWidth,window.innerHeight)<200;}
+if(Q.get('fade')==='1')document.body.classList.add('fade');
 function act(url){try{if(url)window.nmscW.open(url);}catch(e){}}
 var current=null; // {draw:fn, dbl:fn}
 function every(ms,fn){return setInterval(function(){if(!document.hidden)fn();},ms);}
@@ -56,13 +58,17 @@ function exoInit(){
 async function exoDraw(){
   var art=await img('widgets/art_exo.jpg');var k=new Card(art,false);
   var pc=bat?Math.round(bat.level*100):100,ch=bat?bat.charging:false,w=k.w,h=k.h,inn=16,u=Math.min(h,w*.72),top=(h-u)/2,span=w-2*inn;
-  var low=pc<=20&&!ch,main=low?'#ff5a4f':CYAN;
+  var low=pc<=20&&!ch,main=low?'#ff5a4f':CYAN,sm=small(),wide=w>h*1.5&&!sm;if(wide)span=w*.56;
   var now=new Date(),hm=('0'+now.getHours()).slice(-2)+':'+('0'+now.getMinutes()).slice(-2);
   k.text('EXOSUIT',inn,top+u*.2,u*.085,AMBER,'l',w*.35);
-  k.text(navigator.onLine?'ONLINE':'OFFLINE',w-inn,top+u*.2,u*.075,WHITE,'r',w*.5);
-  k.text(hm,w-inn,top+u*.69,u*.08,WHITE,'r',w*.25);
+  if(!sm)k.text(navigator.onLine?'ONLINE':'OFFLINE',w-inn,top+u*.2,u*.075,WHITE,'r',w*.5);
+  if(!sm&&!wide)k.text(hm,w-inn,top+u*.69,u*.08,WHITE,'r',w*.25);
+  if(wide){var cn=navigator.connection||{},q=cn.effectiveType==='4g'?'GOOD':cn.effectiveType==='3g'?'FAIR':cn.effectiveType?'POOR':'--',tl='--',tt=bat?(ch?bat.chargingTime:bat.dischargingTime):Infinity;
+    if(isFinite(tt)&&tt>0)tl=Math.floor(tt/3600)+'H '+('0'+Math.floor(tt%3600/60)).slice(-2)+'M';
+    var cx=w*.64,cw=w-cx-inn,rows=[['NETWORK',q+(cn.downlink?' \u00b7 ~'+cn.downlink+' MBPS':'')],['LATENCY',cn.rtt!=null?cn.rtt+' MS':'--'],[ch?'FULL IN':'TIME LEFT',tl],['DATE',now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(/,/g,'').toUpperCase()+' \u00b7 '+hm]];
+    rows.forEach(function(r,i){var y=top+u*(.3+i*.17);k.text(r[0],cx,y,u*.05,AMBER,'l',cw);k.text(r[1],cx,y+u*.08,u*.075,WHITE,'l',cw);});}
   k.text(pc+'%',inn-2,top+u*.55,u*.31,WHITE,'l',span);
-  k.text(ch?'CHARGING':low?'LOW POWER':'LIFE SUPPORT',inn,top+u*.69,u*.08,main,'l',span);
+  if(!sm)k.text(ch?'CHARGING':low?'LOW POWER':'LIFE SUPPORT',inn,top+u*.69,u*.08,main,'l',span);
   var n=14,lit=Math.max(pc>0?1:0,Math.round(pc*n/100)),step=span/n,ct=top+u*.75,cht=u*.14;
   for(var i=0;i<n;i++)k.cell(inn+i*step,ct,step*.8,cht,i<lit?main:'rgba(255,255,255,.2)');
 }
@@ -83,7 +89,9 @@ async function expDraw(){
   var u=Math.min(h,w*.8),top=(h-u)/2;if(patch){u=Math.min(h*.78,w*.8);top=Math.max(2,h*.02);}
   var mw=w-2*inn,wide=w>h*1.5&&patch,bigP=wide?Math.min(h*.7,w*.3):0;
   if(wide){mw=w-3*inn-bigP;var bx=w-inn-bigP,by=(h-bigP)/2,sc0=bigP/Math.max(patch.width,patch.height);ctx.drawImage(patch,bx+(bigP-patch.width*sc0)/2,by+(bigP-patch.height*sc0)/2,patch.width*sc0,patch.height*sc0);}
-  if(on){
+  var sm=small();
+  if(on&&sm){k.text('EXPEDITION '+(show.num>0?show.num:''),inn,top+u*.2,u*.075,AMBER,'l',mw);k.text(String(show.title||'').toUpperCase(),inn,top+u*.45,u*.14,WHITE,'l',mw);k.text(days+'d '+('0'+hours).slice(-2)+'h',inn-1,top+u*.8,u*.22,WHITE,'l',mw);}
+  else if(on){
     var sub=(show.num>0?'EXPEDITION '+show.num:'EXPEDITION')+(show.redux?' · REDUX':'')+(!live?' · NEXT':'');
     k.text(sub,inn,top+u*.175,u*.068,AMBER,'l',mw);
     k.text(String(show.title||'').toUpperCase(),inn,top+u*.37,u*.155,WHITE,'l',mw);
@@ -110,9 +118,9 @@ function wxPlace(){var s=ls('nmsc_lay',{});return s&&s.place&&s.place.lat!=null?
 async function wxLoad(){
   var p=wxPlace();if(!p){wxDraw();return;}
   var c=ls('nmsw_wx',null);
-  if(!c||c.key!==p.lat+','+p.lon||Date.now()-c.at>=1800000){
-    try{var u='https://api.open-meteo.com/v1/forecast?latitude='+p.lat+'&longitude='+p.lon+'&current=temperature_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,wind_gusts_10m&daily=uv_index_max&forecast_days=1&timezone=auto';
-      var r=await fetch(u);var j=await r.json(),cur=j.current;try{cur.uv=j.daily.uv_index_max[0]||0;}catch(e){cur.uv=0;}
+  if(!c||c.key!==p.lat+','+p.lon||c.cur.sr===undefined||Date.now()-c.at>=1800000){
+    try{var u='https://api.open-meteo.com/v1/forecast?latitude='+p.lat+'&longitude='+p.lon+'&current=temperature_2m,apparent_temperature,relative_humidity_2m,is_day,weather_code,wind_speed_10m,wind_gusts_10m&daily=uv_index_max,sunrise,sunset,temperature_2m_max,temperature_2m_min&forecast_days=2&timezone=auto';
+      var r=await fetch(u);var j=await r.json(),cur=j.current;try{cur.uv=j.daily.uv_index_max[0]||0;cur.sr=String(j.daily.sunrise[0]).slice(11,16);cur.ss=String(j.daily.sunset[0]).slice(11,16);cur.hi=Math.round(j.daily.temperature_2m_max[1]);cur.lo=Math.round(j.daily.temperature_2m_min[1]);}catch(e){cur.uv=cur.uv||0;}
       var aq=0;try{var a=await(await fetch('https://air-quality-api.open-meteo.com/v1/air-quality?latitude='+p.lat+'&longitude='+p.lon+'&current=european_aqi')).json();aq=Math.round(a.current.european_aqi)||0;}catch(e){}
       cur.aqi=aq;c={key:p.lat+','+p.lon,cur:cur,at:Date.now()};lss('nmsw_wx',c);}catch(e){}
   }
@@ -137,10 +145,12 @@ async function wxDraw(){
   if(town)k.text(town.toUpperCase(),inn,top+u*.30,u*.07,WHITE,'l',wd-2*inn);
   k.text(w?temp+'°':!town?'SET TOWN':'NO SCAN',inn-1,top+u*.57,u*(w?.28:.17),WHITE,'l',span);
   k.text(w?cond:!town?'SET IT IN LAYLAPS SETUP':'CHECKING...',inn,top+u*.69,u*.08,WHITE,'l',span);
-  if(w&&wd>h*1.5){var cx=wd*.58,cw=wd-cx-inn,rows=[['FEELS LIKE',Math.round(w.apparent_temperature)+'\u00b0'],['WIND',Math.round(w.wind_speed_10m)+' KM/H'],['UV INDEX',String(Math.round(w.uv||0))],['AIR QUALITY',String(w.aqi||0)]];
-    rows.forEach(function(r,i){var y=top+u*(.3+i*.17);k.text(r[0],cx,y,u*.05,AMBER,'l',cw);k.text(r[1],cx,y+u*.08,u*.08,WHITE,'l',cw);});}
-  if(w){k.text('HAZARD: '+b[1],inn,top+u*.84,u*.09,b[2],'l',span);
-    var d=new Date(c.at);k.text('SCANNED '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2),wd-inn,top+u*.95,u*.055,DIM,'r',wd*.4);}
+  var sm=small();
+  if(w&&!sm&&wd>h*1.5){var cx=wd*.5,cw=wd*.22,c2=wd*.75,rows=[['FEELS LIKE',Math.round(w.apparent_temperature)+'\u00b0'],['WIND',Math.round(w.wind_speed_10m)+' KM/H'],['UV INDEX',String(Math.round(w.uv||0))],['AIR QUALITY',String(w.aqi||0)]],r2=[['HUMIDITY',w.relative_humidity_2m!=null?Math.round(w.relative_humidity_2m)+'%':'--'],['SUNRISE',w.sr||'--'],['SUNSET',w.ss||'--'],['TOMORROW',w.hi!==undefined?w.hi+'\u00b0 / '+w.lo+'\u00b0':'--']];
+    rows.forEach(function(r,i){var y=top+u*(.3+i*.17);k.text(r[0],cx,y,u*.05,AMBER,'l',cw);k.text(r[1],cx,y+u*.08,u*.08,WHITE,'l',cw);});
+    r2.forEach(function(r,i){var y=top+u*(.3+i*.17);k.text(r[0],c2,y,u*.05,AMBER,'l',cw);k.text(r[1],c2,y+u*.08,u*.08,WHITE,'l',cw);});}
+  if(w&&!sm){k.text('HAZARD: '+b[1],inn,top+u*.84,u*.09,b[2],'l',span);
+    if(wd<=h*1.5){var d=new Date(c.at);k.text('SCANNED '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2),wd-inn,top+u*.95,u*.055,DIM,'r',wd*.4);}}
 }
 function wxInit(){wxLoad();every(5*60000,wxLoad);window.addEventListener('storage',wxLoad);}
 
@@ -153,7 +163,7 @@ async function homeDraw(){
   if(set)k.box(0,top+u*.46,w,top+u*.93,'rgba(3,8,16,.65)');
   k.text('HOME PLANET',inn,top+u*.17,u*.075,AMBER,'l',span);
   k.text(set?name.toUpperCase():'SET HOME',inn,top+u*.38,u*.14,WHITE,'l',span);
-  if(set){await k.glyphs(hex,inn,top+u*.5,span,u*.2);k.text(hex,inn,top+u*.87,u*.1,CYAN,'l',span*.55);k.text(gal.toUpperCase(),w-inn,top+u*.87,u*.065,WHITE,'r',span*.4);}
+  if(set){await k.glyphs(hex,inn,top+u*.5,span,u*.2);if(!small()){k.text(hex,inn,top+u*.87,u*.1,CYAN,'l',span*.55);k.text(gal.toUpperCase(),w-inn,top+u*.87,u*.065,WHITE,'r',span*.4);}}
   else k.text('DOUBLE-CLICK TO ENTER YOUR GLYPHS',inn,top+u*.6,u*.065,CYAN,'l',span);
 }
 function homeForm(){
@@ -180,14 +190,16 @@ async function petDraw(){
   if(!petRow){var k0=new Card(null,true);k0.text('COMPANION OF THE DAY',16,40,13,AMBER,'l',228);k0.text('NEEDS INTERNET',16,70,14,CYAN,'l',228);return;}
   var num=petRow[0],name=String(petRow[1]),type=String(petT[petRow[2]]||''),hex=String(petRow[4]).toUpperCase(),gname=String(petG[petRow[3]]||'Euclid'),robo=type==='Mechanical';
   var photo=await img('https://map.nomansskyhub.app/pets/'+num+'.webp'),k=new Card(photo,true),w=k.w,h=k.h,inn=12,span=w-2*inn,u=Math.min(h,w*.95),y=h-inn;
-  k.text('PHOTO: XENODEX',w-inn,y,u*.046,DIM,'r',span*.5);k.text(hex,inn,y,u*.06,CYAN,'l',span*.46);y-=u*.085;
+  var sm=small();k.text(sm?'XENODEX':'PHOTO: XENODEX',w-inn,y,u*.046,DIM,'r',span*.5);
+  if(!sm){k.text(hex,inn,y,u*.06,CYAN,'l',span*.46);y-=u*.085;
   await k.glyphs(hex,inn,y-u*.08,span,u*.09);y-=u*.12;
-  k.text('BRING '+(robo?'ION BATTERY':'CREATURE PELLETS'),inn,y,u*.058,WHITE,'l',span);y-=u*.12;
+  k.text('BRING '+(robo?'ION BATTERY':'CREATURE PELLETS'),inn,y,u*.058,WHITE,'l',span);y-=u*.12;}
+  else y-=u*.1;
   k.text('SSS · '+type.toUpperCase()+' · '+gname.toUpperCase(),inn,y,u*.06,AMBER,'l',span);y-=u*.09;
   k.text(name.toUpperCase(),inn,y,u*.11,'#fff','l',span);
-  var s1=u*.055,s2=u*.042;ctx.font='700 '+s1+'px Orbitron,sans-serif';ctx.letterSpacing=(s1*.1)+'px';var m1=ctx.measureText('COMPANION OF THE DAY').width;ctx.font='700 '+s2+'px Orbitron,sans-serif';ctx.letterSpacing=(s2*.1)+'px';var m2=ctx.measureText('DOUBLE-CLICK FOR XENODEX').width;
+  if(!sm){var s1=u*.055,s2=u*.042;ctx.font='700 '+s1+'px Orbitron,sans-serif';ctx.letterSpacing=(s1*.1)+'px';var m1=ctx.measureText('COMPANION OF THE DAY').width;ctx.font='700 '+s2+'px Orbitron,sans-serif';ctx.letterSpacing=(s2*.1)+'px';var m2=ctx.measureText('DOUBLE-CLICK FOR XENODEX').width;
   var bw=Math.min(span,Math.max(m1,m2))+16;ctx.fillStyle='rgba(3,8,16,.72)';ctx.fillRect(inn-8,inn-4,bw,u*.2);ctx.fillStyle='rgba(0,229,255,.55)';ctx.fillRect(inn-8,inn-4,2,u*.2);
-  k.text('COMPANION OF THE DAY',inn,inn+u*.07,s1,AMBER,'l',span);k.text('DOUBLE-CLICK FOR XENODEX',inn,inn+u*.14,s2,CYAN,'l',span);
+  k.text('COMPANION OF THE DAY',inn,inn+u*.07,s1,AMBER,'l',span);k.text('DOUBLE-CLICK FOR XENODEX',inn,inn+u*.14,s2,CYAN,'l',span);}
   current.url='https://xenodexnomanssky.fun/?tab=pets&id='+num+'&ref=nmshub-map';
 }
 function petInit(){petLoad();every(30*60000,petLoad);}
@@ -224,13 +236,13 @@ async function planetDraw(){
   var key=p.g+'-'+p.glyph.slice(1)+'-'+p.name,a=almKey===key?almB:null,glyph=p.glyph,weather=p.weather,sent='';
   if(a){if(a.portal&&String(a.portal).length===12)glyph=String(a.portal).toUpperCase();if(a.weather)weather=String(a.weather);if(a.sentinels)sent=String(a.sentinels);}
   var art=await img('widgets/bio_'+p.pool.toLowerCase()+'.jpg'),k=new Card(art,true),w=k.w,h=k.h,inn=12,span=w-2*inn,u=Math.min(h,w*.95);
-  k.text('PLANET OF THE DAY',inn,inn+u*.07,u*.055,AMBER,'l',span-(a&&disc?u*.3:0));
+  var sm=small();k.text(sm?'PLANET':'PLANET OF THE DAY',inn,inn+u*.07,u*.055,AMBER,'l',span-(a&&disc?u*.3:0));
   if(a&&disc){var ds=u*.26,tp=inn+u*.11;ctx.drawImage(disc,w-inn-ds,tp,ds,ds);}
   var y=h-inn,credit=a?'HAVEN · NMS ALMANAC':"DATA: VOYAGER'S HAVEN";
-  k.text(credit,w-inn,y,u*.046,DIM,'r',span);y-=u*.085;
-  k.text(glyph,inn,y,u*.065,CYAN,'l',span);y-=u*.09;
-  await k.glyphs(glyph,inn,y-u*.08,span,u*.09);y-=u*.13;
-  k.text(p.galaxy.toUpperCase()+(sent?' · SENTINELS: '+sent.toUpperCase():''),inn,y,u*.052,WHITE,'l',span);y-=u*.085;
+  k.text(sm?(a?'NMS ALMANAC':'HAVEN'):credit,w-inn,y,u*.046,DIM,'r',span);y-=u*.085;
+  if(!sm){k.text(glyph,inn,y,u*.065,CYAN,'l',span);y-=u*.09;
+  await k.glyphs(glyph,inn,y-u*.08,span,u*.09);y-=u*.13;}
+  if(!sm){k.text(p.galaxy.toUpperCase()+(sent?' · SENTINELS: '+sent.toUpperCase():''),inn,y,u*.052,WHITE,'l',span);y-=u*.085;}
   k.text((p.raw+' · '+weather).toUpperCase(),inn,y,u*.058,AMBER,'l',span);y-=u*.09;
   k.text(p.name.toUpperCase(),inn,y,u*.11,'#fff','l',span);
   current.url=a?'https://nmsalmanac.com/planet/'+p.galaxy.toLowerCase().replace(/[\s']+/g,'-')+'/'+glyph+'?ref=nmshub-map':'';
