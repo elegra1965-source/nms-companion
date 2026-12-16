@@ -55,12 +55,14 @@ function widgets(ctx,electron){
     b.once('ready-to-show',()=>{try{if(!hideFor(id))b.showInactive();}catch(_){}});
     b.on('closed',()=>{delete wins[id];});
     b.__sz=[w,h];
-    wins[id]=b;b.loadFile(path.join(APPDIR,'widget.html'),{query:{w:id,fade:st.fade?'1':'0',ico:st.arrange==='folder'&&!ex[id]?'1':'0',fold:st.arrange==='folder'?'1':'0',pin:pin[id]?'1':'0'}});
+    wins[id]=b;applyTop();b.loadFile(path.join(APPDIR,'widget.html'),{query:{w:id,fade:st.fade?'1':'0',ico:st.arrange==='folder'&&!ex[id]?'1':'0',fold:st.arrange==='folder'?'1':'0',pin:pin[id]?'1':'0'}});
   };
   const close=id=>{const b=wins[id];if(b&&!b.isDestroyed())b.destroy();delete wins[id];};
   const ICON=64;
   const SMALLSZ={status:[140,150],exp:[140,150],weather:[140,150],home:[140,150],pet:[140,150],planet:[140,150],clock:[140,140],timer:[140,164]};
   const hideFor=id=>hiddenMan||gameOn||(st.arrange==='folder'&&!foldOpen&&!pin[id]);
+  // while the folder is open its icons and cards sit above other windows (so clicking elsewhere does not bury them); a pinned card stays above too
+  const applyTop=()=>WORDER.forEach(id=>{const b=wins[id];if(b&&!b.isDestroyed())try{b.setAlwaysOnTop(!!(st.onTop||(st.arrange==='folder'&&(foldOpen||pin[id]))),'floating');}catch(_){}});
   const flag=id=>{const b=wins[id];if(b&&!b.isDestroyed())try{b.webContents.send('wflag',{fold:st.arrange==='folder',pinned:!!pin[id]});}catch(_){}};
   // line the switched-on widgets up along one screen edge at the small size, wrapping to a second line when the edge is full
   const arrangeNow=()=>{
@@ -147,16 +149,16 @@ function widgets(ctx,electron){
     if(hub){lw.__home=lw.getBounds();try{lw.setBounds({x:Math.round(hub.x-29),y:Math.round(hub.y-29),width:58,height:58});}catch(_){}}
     const lb=lw.getBounds(),cx=lb.x+lb.width/2,cy=lb.y+lb.height/2;
     ids.forEach(id=>{if(keep[id])return;const b=wins[id];if(!b||b.isDestroyed())return;b.__sz=[ICON,ICON];b.setBounds({x:Math.round(cx-ICON/2),y:Math.round(cy-ICON/2),width:ICON,height:ICON});setMode(id,'icon');});
-    vis();ids.forEach(id=>{try{wins[id]&&wins[id].moveTop();}catch(_){}});Object.keys(keep).forEach(id=>delete tg[id]);moveAll(tg);try{lw.moveTop();}catch(_){}};
+    applyTop();vis();ids.forEach(id=>{try{wins[id]&&wins[id].moveTop();}catch(_){}});Object.keys(keep).forEach(id=>delete tg[id]);moveAll(tg);try{lw.moveTop();}catch(_){}};
   const closeFan=snap=>{
-    if(!foldOpen)return;foldOpen=false;if(snap){if(animT){clearInterval(animT);animT=null;}homeLauncher();vis();return;}
+    if(!foldOpen)return;foldOpen=false;if(snap){if(animT){clearInterval(animT);animT=null;}homeLauncher();applyTop();vis();return;}
     const lb=lw.getBounds(),cx=lb.x+lb.width/2,cy=lb.y+lb.height/2,tg={};
-    onIds().forEach(id=>{if(pin[id]&&ex[id])return;if(ex[id])toIcon(id,true);tg[id]={x:cx,y:cy};});moveAll(tg,()=>{const k={};Object.keys(ex).forEach(id=>{if(pin[id])k[id]=true;});ex=k;Object.keys(pin).forEach(id=>{if(!k[id]){delete pin[id];flag(id);}});homeLauncher();vis();});};
+    onIds().forEach(id=>{if(pin[id]&&ex[id])return;if(ex[id])toIcon(id,true);tg[id]={x:cx,y:cy};});moveAll(tg,()=>{const k={};Object.keys(ex).forEach(id=>{if(pin[id])k[id]=true;});ex=k;Object.keys(pin).forEach(id=>{if(!k[id]){delete pin[id];flag(id);}});homeLauncher();applyTop();vis();});};
   const okLaunch=e=>{try{return lw&&!lw.isDestroyed()&&e.sender===lw.webContents&&path.basename(fileURLToPath(e.senderFrame.url))==='launcher.html';}catch(_){return false;}};
   ipcMain.on('launcher-menu',e=>{if(!okLaunch(e)||!ctx.openMenu)return;const b=lw.getBounds();
     ctx.openMenu([{kind:'sec',label:'Widgets button',tone:'am',open:true,items:[
       {label:foldOpen?'Fold all':'Open all',id:'wl:toggle'},{label:'Hide button (Alt+Shift+W shows it)',id:'wl:hide'},{label:'Back to free placement',id:'wl:free'},{label:'Turn all widgets off',id:'wl:off'}]}],{x:b.x,y:b.y,w:b.width,h:b.height});});
-  ipcMain.on('widget-pin',e=>{if(!okUrl(e))return;const id=byContents(e.sender);if(!id||st.arrange!=='folder'||!ex[id])return;if(pin[id])delete pin[id];else pin[id]=true;flag(id);if(!foldOpen)vis();});
+  ipcMain.on('widget-pin',e=>{if(!okUrl(e))return;const id=byContents(e.sender);if(!id||st.arrange!=='folder'||!ex[id])return;if(pin[id])delete pin[id];else pin[id]=true;flag(id);applyTop();if(!foldOpen)vis();});
   ipcMain.on('widget-expand',e=>{if(!okUrl(e))return;const id=byContents(e.sender);if(id&&st.arrange==='folder'&&foldOpen)toCard(id);});
   ipcMain.on('launcher-toggle',e=>{if(!okLaunch(e))return;if(foldOpen)closeFan();else openFan();});
   ipcMain.on('launcher-dragstart',e=>{if(!okLaunch(e))return;closeFan(true);});
@@ -180,14 +182,14 @@ function widgets(ctx,electron){
     save();vis();WORDER.forEach(flag);return stateOut();});
   ctx.handle('widgets-foldlayout',async(_e,l)=>{if(!['stack','radial','arc','grid'].includes(l))return stateOut();st.foldLayout=l;save();if(foldOpen){foldOpen=false;openFan();}return stateOut();});
   ctx.handle('widgets-pref',async(_e,k,v)=>{v=!!v;
-    if(k==='onTop'){st.onTop=v;WORDER.forEach(id=>{const b=wins[id];if(b&&!b.isDestroyed()){try{b.setAlwaysOnTop(v,'floating');}catch(_){}}});}
+    if(k==='onTop'){st.onTop=v;applyTop();}
     else if(k==='fade'){st.fade=v;WORDER.forEach(id=>{if(wins[id]){close(id);open(id);}});}
     else if(k==='hideGame'){st.hideGame=v;gameWatch();}
     save();return stateOut();});
   ctx.handle('widgets-hidden',async(_e,v)=>{hiddenMan=!!v;vis();return stateOut();});
   ctx.handle('widgets-shape',async(_e,s)=>{if(!['square','wide','tall'].includes(s))return stateOut();st.shape=s;st.arrange='free';st.size={};save();WORDER.forEach(id=>{if(st.on[id]){close(id);open(id);}});return stateOut();});
   ctx.handle('widgets-scale',async(_e,s)=>{s=+s;if(![.8,1,1.3].includes(s))return stateOut();st.scale=s;st.arrange='free';st.size={};save();WORDER.forEach(id=>{if(st.on[id]){close(id);open(id);}});return stateOut();});
-  ipcMain.handle('widget-close',e=>{if(!okUrl(e))return false;const id=byContents(e.sender);if(id){if(st.arrange==='folder'&&ex[id]){if(pin[id]){delete pin[id];flag(id);}if(foldOpen)toIcon(id);else{toIcon(id,true);vis();}}else setOn(id,false);}return true;});
+  ipcMain.handle('widget-close',e=>{if(!okUrl(e))return false;const id=byContents(e.sender);if(id){if(st.arrange==='folder'&&ex[id]){if(pin[id]){delete pin[id];flag(id);applyTop();}if(foldOpen)toIcon(id);else{toIcon(id,true);vis();}}else setOn(id,false);}return true;});
   ipcMain.handle('widget-open',(e,u)=>{if(!okUrl(e))return false;if(typeof u==='string'&&/^https:\/\//.test(u))shell.openExternal(u);return true;});
   ipcMain.on('widget-move',(e,x,y)=>{if(!okUrl(e))return;const id=byContents(e.sender);if(id)try{const sz=wins[id].__sz;wins[id].setBounds({x,y,width:sz[0],height:sz[1]});}catch(_){}});
   ipcMain.on('widget-resize',(e,sx,sy)=>{if(!okUrl(e))return;const id=byContents(e.sender);if(!id)return;try{const b=wins[id].getBounds(),[bw,bh]=WSIZE[id];let w=Math.max(130,Math.min(900,sx-b.x)),h;
