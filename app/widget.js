@@ -279,9 +279,9 @@ function timerInit(){
 /* ---------- start ---------- */
 document.getElementById('x').onclick=function(){try{window.nmscW.close();}catch(e){}};
 window.addEventListener('resize',function(){fit();if(current&&current.draw)current.draw();});
-document.body.addEventListener('dblclick',function(e){if(e.target.closest('#form,.x,.rz,.tm .b'))return;if(ID==='home')homeForm();else if(current&&current.url)act(current.url);});
+document.body.addEventListener('dblclick',function(e){if(e.target.closest('#form,.x,.pin,.rz,.tm .b'))return;if(ID==='home')homeForm();else if(current&&current.url)act(current.url);});
 (function(){var dg=null;
-  document.addEventListener('pointerdown',function(e){if(e.button!==0||e.target.closest('#form,.x,.rz,.tm .b'))return;dg={ox:e.screenX-window.screenX,oy:e.screenY-window.screenY};try{document.body.setPointerCapture(e.pointerId);}catch(x){}});
+  document.addEventListener('pointerdown',function(e){if(e.button!==0||e.target.closest('#form,.x,.pin,.rz,.tm .b'))return;dg={ox:e.screenX-window.screenX,oy:e.screenY-window.screenY};try{document.body.setPointerCapture(e.pointerId);}catch(x){}});
   document.addEventListener('pointermove',function(e){if(!dg)return;try{window.nmscW.moveTo(e.screenX-dg.ox,e.screenY-dg.oy);}catch(x){}});
   document.addEventListener('pointerup',function(){if(dg){dg=null;try{window.nmscW.dropped();}catch(x){}}});
 })();
@@ -295,6 +295,12 @@ document.addEventListener('dragstart',function(e){e.preventDefault();});
 (function(){var ic=document.getElementById('ic'),im=document.getElementById('icimg'),sx=0,sy=0,dn=false;
   im.src='widgets/ic_'+ID+'.png';im.alt=ID+' widget';
   if(Q.get('ico')==='1')document.body.classList.add('ico');
+  var NM={status:'Exosuit',exp:'Expedition',weather:'Weather scan',home:'Home planet',pet:'Companion of the day',planet:'Planet of the day',clock:'Portal clock',timer:'Portal timer'},pn=document.getElementById('pin');
+  document.getElementById('lb').textContent=NM[ID]||ID;ic.title=NM[ID]||ID;
+  function flags(o){document.body.classList.toggle('fold',!!o.fold);pn.classList.toggle('on',!!o.pinned);pn.title=o.pinned?'Pinned: stays when the folder closes. Click to unpin':'Keep this card on screen when the folder closes';}
+  flags({fold:Q.get('fold')==='1',pinned:Q.get('pin')==='1'});
+  try{window.nmscW.onFlag(flags);}catch(e){}
+  pn.onclick=function(e){e.stopPropagation();try{window.nmscW.pin();}catch(x){}};
   try{window.nmscW.onMode(function(m){var on=m==='icon';document.body.classList.toggle('ico',on);if(!on){fit();if(current&&current.draw)current.draw();}});}catch(e){}
   ic.addEventListener('pointerdown',function(e){if(e.button===0){dn=true;sx=e.screenX;sy=e.screenY;}});
   document.addEventListener('pointerup',function(e){if(dn&&document.body.classList.contains('ico')&&Math.hypot(e.screenX-sx,e.screenY-sy)<5)try{window.nmscW.expand();}catch(x){}dn=false;});

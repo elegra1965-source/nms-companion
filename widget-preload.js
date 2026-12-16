@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld('nmscW',Object.freeze({
   launcherDragStart:()=>ipcRenderer.send('launcher-dragstart'),
   launcherMove:(x,y)=>ipcRenderer.send('launcher-move',Math.round(+x)||0,Math.round(+y)||0),
   launcherDrop:()=>ipcRenderer.send('launcher-drop'),
+  pin:()=>ipcRenderer.send('widget-pin'),
+  onFlag:f=>{if(typeof f==='function')ipcRenderer.on('wflag',(_e,o)=>f({fold:!!(o&&o.fold),pinned:!!(o&&o.pinned)}));},
   expand:()=>ipcRenderer.send('widget-expand'),
   onMode:f=>{if(typeof f==='function')ipcRenderer.on('wmode',(_e,m)=>f(m==='icon'?'icon':'full'));},
   dropped:()=>ipcRenderer.send('widget-dropped')
