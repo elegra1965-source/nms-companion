@@ -34,7 +34,7 @@ const WORDER=['status','exp','weather','home','pet','planet','clock','timer'];
 function widgets(ctx,electron){
   const {app,shell}=electron;
   const file=()=>path.join(app.getPath('userData'),'widgets.json');
-  let st={on:{},pos:{},size:{},scale:1,shape:'square',arrange:'free',foldLayout:'stack',fpos:null,onTop:false,fade:false,hideGame:false};let hiddenMan=false,gameOn=false,gameTimer=null,foldOpen=false,lw=null,animT=null,ex={};
+  let st={on:{},pos:{},size:{},scale:1,shape:'square',arrange:'free',foldLayout:'stack',fpos:null,onTop:false,fade:false,hideGame:false};let hiddenMan=false,gameOn=false,gameTimer=null,foldOpen=false,lw=null,animT=null,ex={},slot={};
   try{const j=JSON.parse(fs.readFileSync(file(),'utf8'));if(j&&typeof j==='object'){st.on=j.on||{};st.pos=j.pos||{};st.size=j.size||{};st.shape=['square','wide','tall'].includes(j.shape)?j.shape:'square';st.arrange=['free','right','left','top','bottom','folder'].includes(j.arrange)?j.arrange:'free';st.foldLayout=['stack','radial','arc','grid'].includes(j.foldLayout)?j.foldLayout:'stack';st.fpos=j.fpos&&typeof j.fpos.x==='number'?{x:j.fpos.x,y:j.fpos.y}:null;st.onTop=!!j.onTop;st.fade=!!j.fade;st.hideGame=!!j.hideGame;st.scale=[.8,1,1.3].includes(j.scale)?j.scale:1;}}catch(_){}
   const save=()=>{try{fs.writeFileSync(file(),JSON.stringify(st));}catch(_){}};
   const wins={};
@@ -127,12 +127,22 @@ function widgets(ctx,electron){
       ids.forEach(id=>{const b=wins[id];if(!b||b.isDestroyed()||!from[id])return;const a=from[id],g=targets[id],w=b.__sz[0],h=b.__sz[1],gx=g.x-w/2,gy=g.y-h/2;try{b.setBounds({x:Math.round(a.x+(gx-a.x)*t),y:Math.round(a.y+(gy-a.y)*t),width:w,height:h});}catch(_){}});
       if(f>=N){clearInterval(animT);animT=null;if(done)done();}},16);};
   const setMode=(id,m)=>{const b=wins[id];if(b&&!b.isDestroyed())try{b.webContents.send('wmode',m);}catch(_){}};
-  const toIcon=id=>{const b=wins[id];if(!b||b.isDestroyed())return;const o=b.getBounds(),cx=o.x+o.width/2,cy=o.y+o.height/2;delete ex[id];b.__sz=[ICON,ICON];b.setBounds({x:Math.round(cx-ICON/2),y:Math.round(cy-ICON/2),width:ICON,height:ICON});setMode(id,'icon');};
-  const toCard=id=>{const b=wins[id];if(!b||b.isDestroyed())return;const o=b.getBounds(),[w,h]=SMALLSZ[id],wa=screen.getDisplayMatching(o).workArea,cx=o.x+o.width/2,cy=o.y+o.height/2;
-    ex[id]=true;b.__sz=[w,h];b.setBounds({x:Math.round(Math.max(wa.x+4,Math.min(cx-w/2,wa.x+wa.width-w-4))),y:Math.round(Math.max(wa.y+4,Math.min(cy-h/2,wa.y+wa.height-h-4))),width:w,height:h});setMode(id,'full');try{b.moveTop();}catch(_){}try{if(lw&&!lw.isDestroyed())lw.moveTop();}catch(_){}};
+  const glide=(id,tx,ty,w,h,done)=>{const b=wins[id];if(!b||b.isDestroyed())return;const a=b.getBounds(),gx=tx-w/2,gy=ty-h/2;if(b.__g)clearInterval(b.__g);let f=0;const N=8;
+    b.__g=setInterval(()=>{f++;const t=1-Math.pow(1-f/N,3);try{b.setBounds({x:Math.round(a.x+(gx-a.x)*t),y:Math.round(a.y+(gy-a.y)*t),width:w,height:h});}catch(_){}if(f>=N){clearInterval(b.__g);b.__g=null;if(done)done();}},16);};
+  // a clear spot beside the fan (the side with most room) where a card can be dragged from; each further card is nudged along
+  const awaySpot=id=>{const wa=screen.getPrimaryDisplay().workArea,ids=onIds(),pts=ids.map(i=>slot[i]).filter(Boolean);if(lw&&!lw.isDestroyed()){const lb=lw.getBounds();pts.push({x:lb.x+lb.width/2,y:lb.y+lb.height/2});}
+    const [w,h]=SMALLSZ[id],M=ICON/2+10,x0=Math.min(...pts.map(p=>p.x))-M,x1=Math.max(...pts.map(p=>p.x))+M,y0=Math.min(...pts.map(p=>p.y))-M,y1=Math.max(...pts.map(p=>p.y))+M,sl=slot[id]||pts[0],k=Object.keys(ex).length;
+    const opts=[{s:'l',room:x0-wa.x,need:w},{s:'r',room:wa.x+wa.width-x1,need:w},{s:'u',room:y0-wa.y,need:h},{s:'d',room:wa.y+wa.height-y1,need:h}].sort((p,q)=>(q.room>=q.need+8)-(p.room>=p.need+8)||q.room-p.room);
+    const o=opts[0];let x,y;
+    if(o.s==='l'){x=x0-w/2-6;y=sl.y+k*30;}else if(o.s==='r'){x=x1+w/2+6;y=sl.y+k*30;}else if(o.s==='u'){x=sl.x+k*30;y=y0-h/2-6;}else{x=sl.x+k*30;y=y1+h/2+6;}
+    return{x:Math.max(wa.x+w/2+4,Math.min(x,wa.x+wa.width-w/2-4)),y:Math.max(wa.y+h/2+4,Math.min(y,wa.y+wa.height-h/2-4))};};
+  const toIcon=(id,still)=>{const b=wins[id];if(!b||b.isDestroyed())return;const o=b.getBounds(),cx=o.x+o.width/2,cy=o.y+o.height/2,sp=slot[id];delete ex[id];if(b.__g){clearInterval(b.__g);b.__g=null;}
+    b.__sz=[ICON,ICON];b.setBounds({x:Math.round(cx-ICON/2),y:Math.round(cy-ICON/2),width:ICON,height:ICON});setMode(id,'icon');if(sp&&!still)glide(id,sp.x,sp.y,ICON,ICON);};
+  const toCard=id=>{const b=wins[id];if(!b||b.isDestroyed()||ex[id])return;const o=b.getBounds(),[w,h]=SMALLSZ[id],cx=o.x+o.width/2,cy=o.y+o.height/2,sp=awaySpot(id);
+    ex[id]=true;b.__sz=[w,h];b.setBounds({x:Math.round(cx-w/2),y:Math.round(cy-h/2),width:w,height:h});setMode(id,'full');try{b.moveTop();}catch(_){}try{if(lw&&!lw.isDestroyed())lw.moveTop();}catch(_){}glide(id,sp.x,sp.y,w,h);};
   const homeLauncher=()=>{if(lw&&!lw.isDestroyed()&&lw.__home){try{lw.setBounds(lw.__home);}catch(_){}lw.__home=null;}};
   const openFan=()=>{
-    if(!lw||lw.isDestroyed())return;homeLauncher();foldOpen=true;ex={};const ids=onIds(),tg=fanTargets(ids),hub=lastHub;
+    if(!lw||lw.isDestroyed())return;homeLauncher();foldOpen=true;ex={};const ids=onIds(),tg=fanTargets(ids),hub=lastHub;slot=tg;
     if(hub){lw.__home=lw.getBounds();try{lw.setBounds({x:Math.round(hub.x-29),y:Math.round(hub.y-29),width:58,height:58});}catch(_){}}
     const lb=lw.getBounds(),cx=lb.x+lb.width/2,cy=lb.y+lb.height/2;
     ids.forEach(id=>{const b=wins[id];if(!b||b.isDestroyed())return;b.__sz=[ICON,ICON];b.setBounds({x:Math.round(cx-ICON/2),y:Math.round(cy-ICON/2),width:ICON,height:ICON});setMode(id,'icon');});
@@ -140,7 +150,7 @@ function widgets(ctx,electron){
   const closeFan=snap=>{
     if(!foldOpen)return;foldOpen=false;if(snap){if(animT){clearInterval(animT);animT=null;}homeLauncher();vis();return;}
     const lb=lw.getBounds(),cx=lb.x+lb.width/2,cy=lb.y+lb.height/2,tg={};
-    onIds().forEach(id=>{if(ex[id])toIcon(id);tg[id]={x:cx,y:cy};});moveAll(tg,()=>{ex={};homeLauncher();vis();});};
+    onIds().forEach(id=>{if(ex[id])toIcon(id,true);tg[id]={x:cx,y:cy};});moveAll(tg,()=>{ex={};homeLauncher();vis();});};
   const okLaunch=e=>{try{return lw&&!lw.isDestroyed()&&e.sender===lw.webContents&&path.basename(fileURLToPath(e.senderFrame.url))==='launcher.html';}catch(_){return false;}};
   ipcMain.on('launcher-menu',e=>{if(!okLaunch(e)||!ctx.openMenu)return;const b=lw.getBounds();
     ctx.openMenu([{kind:'sec',label:'Widgets button',tone:'am',open:true,items:[
