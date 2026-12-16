@@ -271,12 +271,20 @@ function timerInit(){
   function save(){lss('nmsw_tm2',st);}
   function leftMs(){return st.run?Math.max(0,st.end-Date.now()):st.left;}
   function fmt(ms){var s=Math.floor(ms/1000);return s>=3600?Math.floor(s/3600)+':'+('0'+Math.floor(s/60)%60).slice(-2)+':'+('0'+s%60).slice(-2):('0'+Math.floor(s/60)).slice(-2)+':'+('0'+s%60).slice(-2);}
-  var SND=[{k:'portal',n:'Portal chime'},{k:'beep-1',n:'Beep 1'},{k:'beep-2',n:'Beep 2'},{k:'beep-3',n:'Beep 3'},{k:'off',n:'Silent'}],snd=ls('nmsw_tmsnd','portal');
-  var ac=null,ringT=null,ringStop=null,au=null;
-  function chime(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();var p=[[0,60,660],[240,80,740],[450,110,830],[650,700,1040]];p.forEach(function(x){var o=ac.createOscillator(),g=ac.createGain(),at=ac.currentTime+x[0]/1000,d=x[1]/1000;o.type='sine';o.frequency.value=x[2];g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(.35,at+.01);g.gain.exponentialRampToValueAtTime(.001,at+d+.15);o.connect(g);g.connect(ac.destination);o.start(at);o.stop(at+d+.2);});}catch(e){}}
-  function playOne(k){if(k==='off')return;if(k==='portal'){chime();return;}try{au=new Audio('sounds/'+k+'.ogg');au.volume=.7;au.play().catch(function(){});}catch(e){}}
+  var SND=[{k:'portal',n:'Portal chime'},{k:'digital',n:'Digital alarm'},{k:'bell',n:'Bell'},{k:'sonar',n:'Sonar'},{k:'klaxon',n:'Klaxon'},{k:'off',n:'Silent'}],snd=ls('nmsw_tmsnd','portal');
+  if(!SND.some(function(x){return x.k===snd;}))snd='portal';
+  var ac=null,ringT=null,ringStop=null;
+  /* every alarm is made in the browser's own audio, so they sound clearly different and need no files. [start ms, length ms, Hz, wave, volume] */
+  var TUNES={
+    portal:[[0,60,660,'sine',.35],[240,80,740,'sine',.35],[450,110,830,'sine',.35],[650,700,1040,'sine',.35]],
+    digital:[[0,110,1500,'square',.12],[180,110,1500,'square',.12],[360,110,1500,'square',.12],[540,110,1500,'square',.12],[900,110,1500,'square',.12],[1080,110,1500,'square',.12]],
+    bell:[[0,1400,880,'sine',.4],[0,1400,1760,'sine',.15],[0,1000,2640,'sine',.08]],
+    sonar:[[0,900,1200,'sine',.4],[0,900,1204,'sine',.2]],
+    klaxon:[[0,420,330,'sawtooth',.2],[450,420,440,'sawtooth',.2],[900,420,330,'sawtooth',.2],[1350,420,440,'sawtooth',.2]]};
+  var GAP={portal:2200,digital:1800,bell:2200,sonar:2400,klaxon:2000};
+  function playOne(k){if(k==='off'||!TUNES[k])return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();TUNES[k].forEach(function(x){var o=ac.createOscillator(),g=ac.createGain(),at=ac.currentTime+x[0]/1000,d=x[1]/1000;o.type=x[3];o.frequency.value=x[2];g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(x[4],at+.012);g.gain.setValueAtTime(x[4],at+Math.max(.02,d-.05));g.gain.exponentialRampToValueAtTime(.001,at+d+(k==='bell'||k==='sonar'?.4:.06));o.connect(g);g.connect(ac.destination);o.start(at);o.stop(at+d+.5);});}catch(e){}}
   function stopAlarm(){if(ringT){clearInterval(ringT);ringT=null;}if(ringStop){clearTimeout(ringStop);ringStop=null;}}
-  function startAlarm(){stopAlarm();if(snd==='off')return;playOne(snd);ringT=setInterval(function(){playOne(snd);},snd==='portal'?2200:1600);ringStop=setTimeout(stopAlarm,60000);}
+  function startAlarm(){stopAlarm();if(snd==='off')return;playOne(snd);ringT=setInterval(function(){playOne(snd);},GAP[snd]||2000);ringStop=setTimeout(stopAlarm,60000);}
   function sndUi(){snb.classList.toggle('off',snd==='off');snb.title='Alarm sound: '+SND.filter(function(x){return x.k===snd;})[0].n+' (click to change)';}
   snb.onclick=function(){stopAlarm();var i=0;SND.forEach(function(x,j){if(x.k===snd)i=j;});snd=SND[(i+1)%SND.length].k;lss('nmsw_tmsnd',snd);sndUi();playOne(snd);flash='ALARM: '+SND.filter(function(x){return x.k===snd;})[0].n.toUpperCase();flashUntil=Date.now()+1600;draw();};
   var flash='',flashUntil=0,lastBg=-1,lastSrc={};
