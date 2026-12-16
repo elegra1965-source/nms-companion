@@ -111,9 +111,14 @@ async function ownSpeak(t,my){
     spT=setTimeout(function(){finished(my);},2000+r.samples.length/r.rate*1000);src.start();
   }catch(e){systemSpeak(t,my);}
 }
+/* TEST BUILD (git-ignored files): pre-made suit-voice lines from app/suitvoice/gen/, listed in manifest.js. Anything not listed falls back to Retro. */
+var genAu=null;
+function genPlay(f){try{hush();window.__speaking=true;if(genAu)genAu.pause();genAu=new Audio('suitvoice/gen/'+f);genAu.volume=.85;genAu.onended=genAu.onerror=function(){window.__speaking=false;};genAu.play().catch(function(){window.__speaking=false;});return true;}catch(e){return false;}}
+try{var gs=document.createElement('script');gs.src='suitvoice/gen/manifest.js';gs.onerror=function(){};document.head.appendChild(gs);}catch(e){}
 function speak(t){
   if(!speakOn())return;
   if(style()==='suit'&&Date.now()-(window.__clipAt||0)<2500)return; /* a real clip is covering this moment */t=String(t||'').slice(0,600);if(!t)return;
+  if(style()==='suit'&&window.LAYGEN&&window.LAYGEN[t]&&genPlay(window.LAYGEN[t]))return; /* test build: a pre-made suit-voice line, otherwise Retro below */
   hush();var my=seq;window.__speaking=true;
   if(own&&style()!=='system'&&english(t)&&B.sayText)ownSpeak(t,my);else systemSpeak(t,my);
 }
