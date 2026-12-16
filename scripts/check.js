@@ -7,7 +7,7 @@ const problems = [];
 const bad = m => problems.push(m);
 
 // 1. every shipped script parses
-for (const f of ['main.js', 'preload.js', 'ears.js', 'voice.js', 'app/laylaps-voice.js', 'app/laylaps-extras.js', 'app/recipes.js', 'app/recipes-data.js', 'src/shim.js']) {
+for (const f of ['main.js', 'preload.js', 'ears.js', 'voice.js', 'app/laylaps-voice.js', 'app/laylaps-extras.js', 'app/recipes.js', 'app/battles.js', 'app/recipes-data.js', 'src/shim.js']) {
   try { new vm.Script(rd(f), { filename: f }); } catch (e) { bad(`${f}: syntax error: ${e.message}`); }
 }
 const page = rd('app/index.html');
@@ -51,7 +51,7 @@ else {
 // 5. packaging
 const pkg = JSON.parse(rd('package.json'));
 for (const f of ['main.js', 'preload.js', 'ears.js', 'voice.js']) if (!(pkg.build.files || []).includes(f)) bad(`package.json build.files is missing ${f}`);
-for (const f of ['build/icon.png', 'build/tray.png', 'app/index.html', 'app/vendor/vosk.js', 'app/codex.js', 'app/recipes.js', 'app/recipes-data.js', 'ears.js', 'app/whisper-tokens.txt', 'scripts/before-pack.js']) if (!fs.existsSync(path.join(root, f))) bad('missing file: ' + f);
+for (const f of ['build/icon.png', 'build/tray.png', 'app/index.html', 'app/vendor/vosk.js', 'app/codex.js', 'app/recipes.js', 'app/battles.js', 'app/recipes-data.js', 'ears.js', 'app/whisper-tokens.txt', 'scripts/before-pack.js']) if (!fs.existsSync(path.join(root, f))) bad('missing file: ' + f);
 for (const f of ['CLAUDE.md', 'HANDOVER.md']) if (fs.existsSync(path.join(root, f))) bad(f + ' must not be in the repo');
 if (!/^\^?\d+\.\d+\.\d+$/.test(String(pkg.devDependencies && pkg.devDependencies.electron || '').replace(/^\^/, '^'))) { /* range is fine; lockfile pins it */ }
 
