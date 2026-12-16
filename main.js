@@ -58,8 +58,10 @@ function create(o,bounds){
   w.webContents.on('context-menu',(_e,p)=>editMenu(w,p));
   w.webContents.setWindowOpenHandler(({url})=>{if(/^https:/.test(url))shell.openExternal(url);return {action:'deny'};});
   w.webContents.on('will-navigate',(e,url)=>{e.preventDefault();if(/^https:/.test(url))shell.openExternal(url);});
+  try{const wc=w.webContents;wc.on('console-message',(e,...a)=>{const m=typeof a[1]==='string'?a[1]:(e&&e.message)||'';if(m.indexOf('[t]')===0)lg(m);});wc.on('dom-ready',()=>lg('dom-ready'));wc.on('did-finish-load',()=>lg('page finished loading'));wc.on('render-process-gone',(_e,d)=>lg('RENDERER GONE '+(d&&d.reason)));w.on('unresponsive',()=>lg('window UNRESPONSIVE'));w.on('responsive',()=>lg('window responsive again'));}catch(_){}
   if(old&&!old.isDestroyed())retired.add(old.webContents);
   win=w;opts=o;
+  try{fs.writeFileSync(path.join(app.getPath('userData'),'win-opts.json'),JSON.stringify({frame:o.frame,transparent:o.transparent,alwaysOnTop:o.alwaysOnTop,resizable:o.resizable,hasShadow:o.hasShadow,width:o.width,height:o.height,minWidth:o.minWidth,minHeight:o.minHeight}));}catch(_){}
 }
 app.on('second-instance',()=>{if(win&&!win.isDestroyed()){centerWin();win.show();win.focus();}else if(app.isReady()){create(opts);}});
 app.on('before-quit',()=>{app.quitting=true;});
@@ -73,7 +75,7 @@ function setupPermissions(){
   ses.setPermissionRequestHandler((wc,perm,cb,det)=>{let u='';try{u=(det&&det.requestingUrl)||wc.getURL();}catch(_){}cb(ok(perm,u,det));});
   ses.setPermissionCheckHandler((wc,perm,origin,det)=>{let u=origin;try{u=(det&&det.requestingUrl)||(wc&&wc.getURL())||origin;}catch(_){}return ok(perm,u,det);});
 }
-app.whenReady().then(()=>{lg('electron ready');setupPermissions();create(opts);let wr=false;const rw=()=>{if(wr)return;wr=true;try{popups.widgets.restore();lg('widgets restored');}catch(_){}};try{win.webContents.once('did-finish-load',()=>{lg('main page loaded');setTimeout(rw,1500);});}catch(_){}setTimeout(rw,9000);['display-removed','display-metrics-changed','display-added'].forEach(e=>screen.on(e,()=>setTimeout(refit,400)));});
+app.whenReady().then(()=>{lg('electron ready');setupPermissions();try{const sv=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'win-opts.json'),'utf8'));opts=winOpts({...opts,...sv});opts={...{minWidth:100,minHeight:100},...opts};lg('starting in saved window style: frame='+opts.frame+' transparent='+opts.transparent);}catch(_){}create(opts);let wr=false;const rw=()=>{if(wr)return;wr=true;try{popups.widgets.restore();lg('widgets restored');}catch(_){}};try{win.webContents.once('did-finish-load',()=>{lg('main page loaded');setTimeout(rw,1500);});}catch(_){}setTimeout(rw,9000);['display-removed','display-metrics-changed','display-added'].forEach(e=>screen.on(e,()=>setTimeout(refit,400)));});
 app.on('window-all-closed',()=>{});
 // Windows can quietly drop a window from "always on top": put it back. Not while it has focus (it is already in front,
 // and raising it would cover its own drop-down lists) or while its menu is open.

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>try{const P=performance,L=m=>console.log('[t] '+m+' '+Math.round(P.now()));L('html start');document.addEventListener('DOMContentLoaded',()=>L('DOMContentLoaded'));addEventListener('load',()=>L('load'));new PerformanceObserver(l=>l.getEntries().forEach(e=>console.log('[t] longtask '+Math.round(e.duration)+'ms at '+Math.round(e.startTime)))).observe({entryTypes:['longtask']});}catch(e){}</script>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://nomanssky.fandom.com http://127.0.0.1:* https://map.nomansskyhub.app https://nominatim.openstreetmap.org https://geocoding-api.open-meteo.com https://api.open-meteo.com https://cdn.jsdelivr.net data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"><script src="i18n-packs.js"></script><script src="i18n.js"></script>
 <script>/* NMS Companion standalone shim: gives the page the same `desktop` API the Claude artifact runtime provided */
 (function(){
