@@ -143,7 +143,7 @@ function widgets(ctx,electron){
     ex[id]=true;b.__sz=[w,h];b.setBounds({x:Math.round(cx-w/2),y:Math.round(cy-h/2),width:w,height:h});setMode(id,'full');try{b.moveTop();}catch(_){}try{if(lw&&!lw.isDestroyed())lw.moveTop();}catch(_){}glide(id,sp.x,sp.y,w,h);};
   const homeLauncher=()=>{if(lw&&!lw.isDestroyed()&&lw.__home){try{lw.setBounds(lw.__home);}catch(_){}lw.__home=null;}};
   const openFan=()=>{
-    if(!lw||lw.isDestroyed())return;homeLauncher();foldOpen=true;ex={};const ids=onIds(),tg=fanTargets(ids),hub=lastHub,keep={};slot=tg;ids.forEach(id=>{if(pin[id]&&ex[id])keep[id]=true;});ex=keep;
+    if(!lw||lw.isDestroyed())return;homeLauncher();foldOpen=true;const ids=onIds(),tg=fanTargets(ids),hub=lastHub,keep={};slot=tg;ids.forEach(id=>{if(pin[id]&&ex[id]&&wins[id]&&!wins[id].isDestroyed())keep[id]=true;});ex=keep;Object.keys(pin).forEach(id=>{if(!keep[id]){delete pin[id];flag(id);}});
     if(hub){lw.__home=lw.getBounds();try{lw.setBounds({x:Math.round(hub.x-29),y:Math.round(hub.y-29),width:58,height:58});}catch(_){}}
     const lb=lw.getBounds(),cx=lb.x+lb.width/2,cy=lb.y+lb.height/2;
     ids.forEach(id=>{if(keep[id])return;const b=wins[id];if(!b||b.isDestroyed())return;b.__sz=[ICON,ICON];b.setBounds({x:Math.round(cx-ICON/2),y:Math.round(cy-ICON/2),width:ICON,height:ICON});setMode(id,'icon');});
@@ -151,7 +151,7 @@ function widgets(ctx,electron){
   const closeFan=snap=>{
     if(!foldOpen)return;foldOpen=false;if(snap){if(animT){clearInterval(animT);animT=null;}homeLauncher();vis();return;}
     const lb=lw.getBounds(),cx=lb.x+lb.width/2,cy=lb.y+lb.height/2,tg={};
-    onIds().forEach(id=>{if(pin[id]&&ex[id])return;if(ex[id])toIcon(id,true);tg[id]={x:cx,y:cy};});moveAll(tg,()=>{const k={};Object.keys(ex).forEach(id=>{if(pin[id])k[id]=true;});ex=k;homeLauncher();vis();});};
+    onIds().forEach(id=>{if(pin[id]&&ex[id])return;if(ex[id])toIcon(id,true);tg[id]={x:cx,y:cy};});moveAll(tg,()=>{const k={};Object.keys(ex).forEach(id=>{if(pin[id])k[id]=true;});ex=k;Object.keys(pin).forEach(id=>{if(!k[id]){delete pin[id];flag(id);}});homeLauncher();vis();});};
   const okLaunch=e=>{try{return lw&&!lw.isDestroyed()&&e.sender===lw.webContents&&path.basename(fileURLToPath(e.senderFrame.url))==='launcher.html';}catch(_){return false;}};
   ipcMain.on('launcher-menu',e=>{if(!okLaunch(e)||!ctx.openMenu)return;const b=lw.getBounds();
     ctx.openMenu([{kind:'sec',label:'Widgets button',tone:'am',open:true,items:[
