@@ -20,7 +20,7 @@ body{font-family:Orbitron,"Segoe UI",sans-serif;color:#eaf4ff}
 body:hover .x{opacity:1}
 .pin{display:none;position:absolute;right:36px;top:8px;width:22px;height:22px;border:1px solid rgba(0,229,255,.55);background:rgba(3,8,16,.85);cursor:pointer;opacity:0;transition:opacity .15s}
 body.fold .pin{display:block}
-body:hover .pin,.pin.on{opacity:1}
+body:hover .pin{opacity:1}
 .pin svg{position:absolute;inset:3px;width:14px;height:14px;fill:none;stroke:#00e5ff;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
 .pin.on{border-color:#e6a817;background:rgba(40,28,4,.9)}
 .pin.on svg{stroke:#e6a817;fill:#e6a817}
@@ -36,10 +36,10 @@ body.fade{opacity:.4;transition:opacity .25s}body.fade:hover{opacity:1}
 .tm .ring{position:absolute;left:50%;top:6%;width:62%;transform:translateX(-50%);aspect-ratio:1}
 .tm .ring img{position:absolute;inset:0;width:100%;height:100%}
 .tm .t{position:absolute;left:0;right:0;top:63%;text-align:center;font:700 34px Orbitron,sans-serif;letter-spacing:.1em}
-.tm .n{position:absolute;left:0;right:0;top:77%;text-align:center;font:700 11px Orbitron,sans-serif;letter-spacing:.2em;color:#00e5ff}
-.tm .b{position:absolute;left:8px;right:8px;top:84%;display:flex;gap:4px;}
-.tm .b div{flex:1;text-align:center;padding:6px 0;border:1px solid rgba(230,168,23,.6);font:700 9px Orbitron,sans-serif;cursor:pointer;color:#eaf4ff;background:rgba(5,11,18,.8)}
-.tm .b div.g{border-color:#00e5ff;color:#00e5ff;flex:2}
+.tm .n{position:absolute;left:0;right:0;top:76%;text-align:center;font:800 12px Orbitron,sans-serif;letter-spacing:.2em;color:#00e5ff}
+.tm .b{position:absolute;left:4px;right:4px;top:84%;display:flex;gap:3px;}
+.tm .b div{flex:1;text-align:center;padding:7px 0;border:1px solid rgba(255,196,60,.9);font:800 10.5px Orbitron,sans-serif;letter-spacing:0;cursor:pointer;color:#fff;background:rgba(5,11,18,.9)}
+.tm .b div.g{border-color:#00e5ff;color:#00e5ff;flex:1.6}
 #ic{display:none;position:fixed;inset:0;cursor:pointer}
 #ic img{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))}
 #ic:hover img{filter:drop-shadow(0 1px 2px rgba(0,0,0,.55)) brightness(1.18)}
