@@ -1548,7 +1548,7 @@ function localAtlas(q,sure){const s=q.toLowerCase();
  return null;}
 /* without a key: your own data first, then the No Man's Sky Wiki (English, needs internet) */
 const inTime=p=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),12000))]).catch(()=>null);
-async function wikiRecipe(q){if(!window.NMSCodex)return null;const i=NMSCodex.detect(q);return i&&i.kind!=='milestones'?inTime(NMSCodex.answer(i,{})):null;}
+async function wikiRecipe(q){const g=window.NMSRecipes&&NMSRecipes.answer(q);if(g)return g;if(!window.NMSCodex)return null;const i=NMSCodex.detect(q);return i&&i.kind!=='milestones'?inTime(NMSCodex.answer(i,{})):null;}
 async function freeAnswer(q){return localAtlas(q,true)||await wikiRecipe(q)||(window.NMSCodex&&await inTime(NMSCodex.lookup(q,{strict:true})))||localAtlas(q);}
 /* a question Laylaps heard that is not one of his commands */
 const hasKey=()=>!!(localStorage.getItem('nmsc_key')||'').trim();
@@ -2004,6 +2004,6 @@ $('#t-alert').addEventListener('click',e=>{const h=e.target.closest('.collhead')
  let n=0;document.querySelectorAll('#t-alert .collhead[aria-expanded="true"]').forEach(o=>{if(o!==h&&!o.parentNode.contains(h)){o.click();n++;}});
  if(n)h.scrollIntoView({block:'nearest'});});
 </script>
-<script src="codex.js"></script><script src="vendor/vosk.js"></script><script src="laylaps-voice.js"></script>
+<script src="codex.js"></script><script src="recipes-data.js"></script><script src="recipes.js"></script><script src="vendor/vosk.js"></script><script src="laylaps-voice.js"></script>
 <script src="laylaps3d.js"></script><script src="laylaps-extras.js"></script></body>
 </html>
