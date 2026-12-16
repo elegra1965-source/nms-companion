@@ -58,7 +58,7 @@ function create(o,bounds){
   w.webContents.on('context-menu',(_e,p)=>editMenu(w,p));
   w.webContents.setWindowOpenHandler(({url})=>{if(/^https:/.test(url))shell.openExternal(url);return {action:'deny'};});
   w.webContents.on('will-navigate',(e,url)=>{e.preventDefault();if(/^https:/.test(url))shell.openExternal(url);});
-  try{const wc=w.webContents;wc.on('console-message',(e,...a)=>{const m=typeof a[1]==='string'?a[1]:(e&&e.message)||'';if(m.indexOf('[t]')===0)lg(m);});wc.on('dom-ready',()=>lg('dom-ready'));wc.on('did-finish-load',()=>lg('page finished loading'));wc.on('render-process-gone',(_e,d)=>lg('RENDERER GONE '+(d&&d.reason)));w.on('unresponsive',()=>lg('window UNRESPONSIVE'));w.on('responsive',()=>lg('window responsive again'));}catch(_){}
+  try{const wc=w.webContents;wc.on('dom-ready',()=>lg('dom-ready'));wc.on('did-finish-load',()=>lg('page finished loading'));wc.on('render-process-gone',(_e,d)=>lg('RENDERER GONE '+(d&&d.reason)));w.on('unresponsive',()=>lg('window UNRESPONSIVE'));w.on('responsive',()=>lg('window responsive again'));}catch(_){}
   if(old&&!old.isDestroyed())retired.add(old.webContents);
   win=w;opts=o;
   try{fs.writeFileSync(path.join(app.getPath('userData'),'win-opts.json'),JSON.stringify({frame:o.frame,transparent:o.transparent,alwaysOnTop:o.alwaysOnTop,resizable:o.resizable,hasShadow:o.hasShadow,width:o.width,height:o.height,minWidth:o.minWidth,minHeight:o.minHeight}));}catch(_){}
