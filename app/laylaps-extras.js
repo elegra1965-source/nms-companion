@@ -79,7 +79,7 @@ function toggleQuiet(){set('nmsc_quiet',!manual());applyQuiet();say(manual()?'Qu
 function toggleAuto(){set('nmsc_gameauto',!autoOn());if(!autoOn()){game=false;set(GAME,null);}applyQuiet();poll();}
 
 /* ---- spoken answers: his own computer voice (made on this computer), or the computer's offline voice ---- */
-var STYLES=[['retro','Retro computer'],['shipai','Ship AI'],['droid','Droid'],['sentinel','Sentinel'],['ship','Ship computer'],['system',"My computer's voice"]];
+var STYLES=[['retro','Retro computer'],['shipai','Ship AI'],['droid','Droid'],['sentinel','Sentinel'],['ship','Ship computer'],['system',"My computer's voice"],['suit','In-game suit voice']]; /* suit: test build only; to ship it must be listed only once its clips are downloaded */
 var seq=0,spT=0,ac=null,src=null,own=false,getting=false;
 function speakOn(){return get('nmsc_speak',false)===true;}
 function style(){var v=get('nmsc_voice','retro');return STYLES.some(function(x){return x[0]===v;})?v:'retro';}
@@ -122,7 +122,7 @@ var CLIPS={wake:'user_initialisation_sequence_complete',sleep:'technology_offlin
 var clipHave=false,clipAu=null;
 function clipProbe(){try{var a=new Audio();a.preload='metadata';a.onloadedmetadata=function(){clipHave=true;if(!STYLES.some(function(x){return x[0]==='suit';})){STYLES.push(['suit','In-game suit voice']);try{paint();}catch(e){}}};a.onerror=function(){};a.src='suitvoice/warning1.mp3';}catch(e){}}
 function clip(k){
-  if(!clipHave||style()!=='suit'||!speakOn())return;var f=CLIPS[k];if(!f)return;if(Array.isArray(f))f=f[Math.random()*f.length|0];
+  if(style()!=='suit'||!speakOn())return;var f=CLIPS[k];if(!f)return;if(Array.isArray(f))f=f[Math.random()*f.length|0];
   var wait=Math.max(0,Math.min(2500,(window.__beepEnd||0)-Date.now())); /* his beep first, then the clip */
   setTimeout(function(){try{if(clipAu)clipAu.pause();clipAu=new Audio('suitvoice/'+f+'.mp3');clipAu.volume=.8;clipAu.play().catch(function(){});}catch(e){}},wait);
 }
