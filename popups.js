@@ -99,16 +99,24 @@ function widgets(ctx,electron){
   const fanTargets=ids=>{
     const lb=lw.getBounds(),c={x:lb.x+lb.width/2,y:lb.y+lb.height/2},wa=screen.getDisplayMatching(lb).workArea,mx=wa.x+wa.width/2,my=wa.y+wa.height/2,sx=c.x<=mx?1:-1,sy=c.y<=my?1:-1,n=ids.length,out={},H=ICON/2,G=ICON+14;
     const fits=(x,y)=>x-H>=wa.x+4&&y-H>=wa.y+4&&x+H<=wa.x+wa.width-4&&y+H<=wa.y+wa.height-4;
-    const L=st.foldLayout;
+    const L=st.foldLayout,SP=ICON+4,cheb=(p,q)=>Math.max(Math.abs(p.x-q.x),Math.abs(p.y-q.y));
     if(L==='grid'){const cols=Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/cols),x0=sx>0?c.x+50+H:c.x-50-H-(cols-1)*G,y0=sy>0?c.y-lb.height/2+H:c.y+lb.height/2-H-(rows-1)*G;ids.forEach((id,i)=>{out[id]={x:x0+(i%cols)*G,y:y0+Math.floor(i/cols)*G};});}
-    else if(L==='stack'){ids.forEach((id,i)=>{out[id]={x:c.x,y:c.y+sy*(50+H+i*G)};});if(!fits(out[ids[n-1]].x,out[ids[n-1]].y)){ids.forEach((id,i)=>{out[id]={x:c.x+sx*(50+H+i*G),y:c.y};});}}
-    else{const toC=Math.atan2(my-c.y,mx-c.x),lim=L==='arc'?1.15:Math.PI-.02;let done=false;
-      // the smallest circle round the button that holds every icon, using only the part of it that is on screen
-      for(let R=100;R<=440&&!done;R+=10){const ok=[];for(let a0=-lim;a0<=lim;a0+=.01){const x=c.x+R*Math.cos(toC+a0),y=c.y+R*Math.sin(toC+a0);if(fits(x,y))ok.push({x:x,y:y,a:a0});}
-        let cnt=0,last=null;ok.forEach(p=>{if(!last||Math.hypot(p.x-last.x,p.y-last.y)>=G-2){cnt++;last=p;}});
-        if(cnt>=n){const full=lim>3&&ok.length>600,pk=ids.map((id,i)=>ok[Math.min(ok.length-1,Math.round(full?i*ok.length/n:n>1?i*(ok.length-1)/(n-1):0))]);let md=1e9;pk.forEach((p,i)=>pk.forEach((q,j)=>{if(j>i)md=Math.min(md,Math.max(Math.abs(p.x-q.x),Math.abs(p.y-q.y)));}));
-          if(md>=ICON+4){ids.forEach((id,i)=>{out[id]={x:pk[i].x,y:pk[i].y};});done=true;}}}
-      if(!done)ids.forEach((id,i)=>{out[id]={x:c.x+sx*(50+H+(i%4)*G),y:c.y+sy*(50+H+Math.floor(i/4)*G)};});}
+    else if(L==='stack'){const ST=34;// a short pile: each icon half covers the one before it
+      ids.forEach((id,i)=>{out[id]={x:c.x,y:c.y+sy*(50+H+i*ST)};});if(!fits(out[ids[n-1]].x,out[ids[n-1]].y)){ids.forEach((id,i)=>{out[id]={x:c.x+sx*(50+H+i*ST),y:c.y};});}}
+    else if(L==='radial'){// a full wheel; near an edge or corner it sits beside the button, wholly on screen
+      let R=90;const ang=i=>-Math.PI/2+2*Math.PI*i/n,spread=r=>{let m=1e9;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)m=Math.min(m,cheb({x:r*Math.cos(ang(i)),y:r*Math.sin(ang(i))},{x:r*Math.cos(ang(j)),y:r*Math.sin(ang(j))}));return m;};
+      while(n>1&&R<260&&spread(R)<SP)R+=4;
+      const m=R+H+6;let cx=Math.max(wa.x+m,Math.min(c.x,wa.x+wa.width-m)),cy=Math.max(wa.y+m,Math.min(c.y,wa.y+wa.height-m));
+      const clear=()=>ids.every((id,i)=>cheb({x:cx+R*Math.cos(ang(i)),y:cy+R*Math.sin(ang(i))},c)>=H+lb.width/2+4);
+      for(let k=0;k<60&&!clear();k++){const dx=mx-cx,dy=my-cy,d=Math.hypot(dx,dy)||1;cx+=dx/d*4;cy+=dy/d*4;}
+      ids.forEach((id,i)=>{out[id]={x:cx+R*Math.cos(ang(i)),y:cy+R*Math.sin(ang(i))};});}
+    else{// arc: a fan of curved rows opening towards the middle of the screen
+      const toC=Math.atan2(my-c.y,mx-c.x),acc=[];
+      for(let k=0;k<8&&acc.length<n;k++){const R=100+k*72;
+        for(let a0=0;a0<=1.25&&acc.length<n;a0+=.01)for(const sg of(a0?[1,-1]:[1])){if(acc.length>=n)break;const a=toC+sg*a0,p={x:c.x+R*Math.cos(a),y:c.y+R*Math.sin(a),k:k,a:sg*a0};
+          if(fits(p.x,p.y)&&cheb(p,c)>=H+lb.width/2+4&&acc.every(q=>cheb(p,q)>=SP))acc.push(p);}}
+      acc.sort((p,q)=>p.k-q.k||p.a-q.a);
+      ids.forEach((id,i)=>{const p=acc[i];out[id]=p?{x:p.x,y:p.y}:{x:c.x+sx*(50+H+(i%4)*G),y:c.y+sy*(50+H+Math.floor(i/4)*G)};});}
     ids.forEach(id=>{const o=out[id];o.x=Math.max(wa.x+H+4,Math.min(o.x,wa.x+wa.width-H-4));o.y=Math.max(wa.y+H+4,Math.min(o.y,wa.y+wa.height-H-4));});
     return out;};
   const moveAll=(targets,done)=>{
