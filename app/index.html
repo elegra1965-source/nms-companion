@@ -1915,15 +1915,15 @@ renderRules();renderRecent();renderDial();renderExp();renderLog();LAY.init();
      await new Promise(res=>{const f=async()=>{if(dg||!dodgeOn()){res();return;}const k=Math.min(1,(performance.now()-t0)/dur),q=ease(k);
       const nb={x:Math.round(b.x+(tx-b.x)*q),y:b.y,width:b.width,height:b.height};try{await desktop.window.setBounds(nb);cb=nb;}catch(x3){res();return;}if(k>=1)res();else setTimeout(f,30);};f();});
      dCool=Date.now()+4000;
-     if(Math.random()<.4&&window.__laySpeaks&&window.__laySpeaks()&&!window.__quiet&&$('#bub').hidden&&!LAY.asleep())setTimeout(()=>{try{sentBubble('',T(QUIPS[Math.floor(Math.random()*QUIPS.length)]).replace(/\{n\}/g,LAY.nm()));}catch(x4){}},700);
+     if(Math.random()<.4&&window.__laySpeaks&&window.__laySpeaks()&&!window.__quiet&&$('#bub').hidden&&!LAY.asleep())setTimeout(()=>{try{const qt=T(QUIPS[Math.floor(Math.random()*QUIPS.length)]).replace(/\{n\}/g,LAY.nm());sentBubble('',qt);try{window.LAYSPEAK&&LAYSPEAK(qt);}catch(x5){}}catch(x4){}},700);
     }finally{dBusy=false;}},250);
    const cls=(el,c,ms)=>{el.classList.remove(c);void el.offsetWidth;el.classList.add(c);if(ms)setTimeout(()=>el.classList.remove(c),ms);};
    window.fxStretch=()=>cls(fxEl,'lxstretch',1300);
    window.fxAlert=go=>{if(LAY.asleep()){go();return;}fxEl.classList.remove('lxexcited');cls(fxEl,'lxscanning',2500);cls(sw,'lxscanning',2500);
     setTimeout(()=>{fxEl.classList.remove('lxscanning');go();cls(fxEl,'lxexcited',1600);},2400);};
    const TK=["Stop that, {n}. I am a serious sentinel.","Careful, {n}. I am calibrated.","Tickling is not in my specification.","{n}. I have a Sentinel's dignity to maintain."];
-   const tickle=()=>{qClose();cls(fxEl,'lxtickle',600);sentBubble('',LAY.fill(TK[Math.random()*TK.length|0]));};
-   const dizzy=()=>{qClose();cls(fxEl,'lxdizzy',2500);sentBubble('','Please stop. My sensors are spinning.');};
+   const tickle=()=>{qClose();cls(fxEl,'lxtickle',600);const tt=LAY.fill(TK[Math.random()*TK.length|0]);sentBubble('',tt);try{window.LAYSPEAK&&LAYSPEAK(tt);}catch(e){}};
+   const dizzy=()=>{qClose();cls(fxEl,'lxdizzy',2500);sentBubble('','Please stop. My sensors are spinning.');try{window.LAYSPEAK&&LAYSPEAK('Please stop. My sensors are spinning.');}catch(e){}};
    const qItems=()=>[...(window.__nmscUpd?[[T('Update now (v{v})',{v:window.__nmscUpd.latest}),()=>{try{window.nmscBridge.appDownload();}catch(e){}sentBubble(T('Updating'),T('Downloading the update. The installer opens when it is ready.'));}]]:[]),...(LAY.setupDone()?[]:[['Set me up',()=>{LS.set('nmsc_openlay',true);setMode('full');}]]),
     ['Ask me',()=>{try{LAYX.ask();}catch(e){}}],
     ['Talk to me',()=>{try{LAYVOICE.listen();}catch(e){}}],

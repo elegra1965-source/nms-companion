@@ -1,3 +1,4 @@
+const T0=Date.now();const lg=m=>{try{console.log('[start +'+(Date.now()-T0)+'ms] '+m);}catch(_){}};
 const {app,BrowserWindow,Menu,Tray,Notification,globalShortcut,ipcMain,nativeImage,shell,screen,systemPreferences,session,utilityProcess,clipboard}=require('electron');
 const path=require('path'),fs=require('fs'),os=require('os'),{fileURLToPath}=require('url');
 app.setAppUserModelId('app.nomansskyhub.companion');
@@ -51,7 +52,7 @@ function create(o,bounds){
   if(o.alwaysOnTop)w.setAlwaysOnTop(true,'screen-saver');
   w.setMenuBarVisibility(false);
   w.loadFile(path.join(__dirname,'app','index.html'));
-  w.once('ready-to-show',()=>{w.show();if(old&&!old.isDestroyed()){old.removeAllListeners('closed');old.destroy();}});
+  w.once('ready-to-show',()=>{lg('window shown');w.show();if(old&&!old.isDestroyed()){old.removeAllListeners('closed');old.destroy();}});
   w.on('hide',()=>{try{w.webContents.send('win-vis',false);}catch(_){}});w.on('show',()=>{try{w.webContents.send('win-vis',true);}catch(_){}});
   w.on('close',e=>{if(!app.quitting&&tray){e.preventDefault();w.hide();}});
   w.webContents.on('context-menu',(_e,p)=>editMenu(w,p));
@@ -72,7 +73,7 @@ function setupPermissions(){
   ses.setPermissionRequestHandler((wc,perm,cb,det)=>{let u='';try{u=(det&&det.requestingUrl)||wc.getURL();}catch(_){}cb(ok(perm,u,det));});
   ses.setPermissionCheckHandler((wc,perm,origin,det)=>{let u=origin;try{u=(det&&det.requestingUrl)||(wc&&wc.getURL())||origin;}catch(_){}return ok(perm,u,det);});
 }
-app.whenReady().then(()=>{setupPermissions();create(opts);try{popups.widgets.restore();}catch(_){}['display-removed','display-metrics-changed','display-added'].forEach(e=>screen.on(e,()=>setTimeout(refit,400)));});
+app.whenReady().then(()=>{lg('electron ready');setupPermissions();create(opts);let wr=false;const rw=()=>{if(wr)return;wr=true;try{popups.widgets.restore();lg('widgets restored');}catch(_){}};try{win.webContents.once('did-finish-load',()=>{lg('main page loaded');setTimeout(rw,1500);});}catch(_){}setTimeout(rw,9000);['display-removed','display-metrics-changed','display-added'].forEach(e=>screen.on(e,()=>setTimeout(refit,400)));});
 app.on('window-all-closed',()=>{});
 // Windows can quietly drop a window from "always on top": put it back. Not while it has focus (it is already in front,
 // and raising it would cover its own drop-down lists) or while its menu is open.
