@@ -6,7 +6,7 @@ var B=window.nmscBridge;if(!B||!B.gameRunning)return;
 var get=function(k,d){return LS.get(k,d);},set=function(k,v){LS.set(k,v);};
 function T2(s,v){try{if(window.NMSI)return NMSI.T(s,v);}catch(e){}return v?s.replace(/\{(\w+)\}/g,function(m,k){return v[k];}):s;}
 function comp(){return document.body.classList.contains('comp');}
-function say(s,v){if(!comp())return;try{window.__stick=false;var t=T2(s,Object.assign({n:LAY.nm()},v||{}));sentBubble('',t);speak(t);}catch(e){}}
+function say(s,v){if(!comp())return;try{window.__stick=false;var t=T2(s,Object.assign({n:LAY.nm()},v||{}));sentBubble('',t);clipText(t);speak(t);}catch(e){}}
 
 /* ---- game companion ---- */
 var GAME='nmsc_game',LOG='nmsc_gamelog',game=false,polling=false;
@@ -112,11 +112,24 @@ async function ownSpeak(t,my){
   }catch(e){systemSpeak(t,my);}
 }
 function speak(t){
-  if(!speakOn())return;t=String(t||'').slice(0,600);if(!t)return;
+  if(!speakOn()||style()==='suit')return;t=String(t||'').slice(0,600);if(!t)return;
   hush();var my=seq;window.__speaking=true;
   if(own&&style()!=='system'&&english(t)&&B.sayText)ownSpeak(t,my);else systemSpeak(t,my);
 }
 window.LAYSPEAK=speak;
+/* In-game suit voice (local testing only, clips are not in git): real recordings from app/suitvoice/, one clip at the right moment. */
+var CLIPS={wake:'user_initialisation_sequence_complete',sleep:'technology_offline',first:'commencing_atlas_system_suit_initialisation',back:'base_computer_online',hit:'damage_sustained',newexp:'alert_navigational_data',expend:'warning1',upd:'new_technology_discovered',cupd:'component_repaired','break':'life_support_power_low',storm:'weather_warning_incoming_storm',clear:'weather_update_storm_clearing',heat:'extreme_heat_damage_detected',cold:'extreme_cold_damage_detected',tox:'extreme_toxicity_detected',rad:'extreme_radiation_detected',hazard:'extreme_hazard_planet',portal:'warp_engaged',timer:'objective_complete',cat:['discovery_uploaded1','discovery_uploaded2','discovery_uploaded3','discovery_uploaded4']};
+var clipHave=false,clipAu=null;
+function clipProbe(){try{var a=new Audio();a.preload='metadata';a.onloadedmetadata=function(){clipHave=true;if(!STYLES.some(function(x){return x[0]==='suit';})){STYLES.push(['suit','In-game suit voice']);try{paint();}catch(e){}}};a.onerror=function(){};a.src='suitvoice/warning1.mp3';}catch(e){}}
+function clip(k){
+  if(!clipHave||style()!=='suit'||!speakOn())return;var f=CLIPS[k];if(!f)return;if(Array.isArray(f))f=f[Math.random()*f.length|0];
+  var wait=Math.max(0,Math.min(2500,(window.__beepEnd||0)-Date.now())); /* his beep first, then the clip */
+  setTimeout(function(){try{if(clipAu)clipAu.pause();clipAu=new Audio('suitvoice/'+f+'.mp3');clipAu.volume=.8;clipAu.play().catch(function(){});}catch(e){}},wait);
+}
+function clipText(t){t=String(t||'');
+  if(/^Welcome back/.test(t))clip('back');else if(/in the cockpit/.test(t))clip('break');else if(/^Greetings, Traveller/.test(t))clip('first');else if(/^Please stop/.test(t))clip('hit');}
+window.LAYCLIP=clip;window.LAYCLIPTXT=function(title,body){clipText(body);};
+clipProbe();
 function sample(){say('This is how I sound, {n}.');}
 async function getVoice(){
   if(own||getting||!B.sayGet)return;getting=true;paint();

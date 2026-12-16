@@ -272,7 +272,9 @@ function timerInit(){
   function leftMs(){return st.run?Math.max(0,st.end-Date.now()):st.left;}
   function fmt(ms){var s=Math.floor(ms/1000);return s>=3600?Math.floor(s/3600)+':'+('0'+Math.floor(s/60)%60).slice(-2)+':'+('0'+s%60).slice(-2):('0'+Math.floor(s/60)).slice(-2)+':'+('0'+s%60).slice(-2);}
   var SND=[{k:'portal',n:'Portal chime'},{k:'digital',n:'Digital alarm'},{k:'bell',n:'Bell'},{k:'sonar',n:'Sonar'},{k:'klaxon',n:'Klaxon'},{k:'off',n:'Silent'}],snd=ls('nmsw_tmsnd','portal');
-  if(!SND.some(function(x){return x.k===snd;}))snd='portal';
+  /* the real in-game voice clip appears in the list only when the clip is on this computer (local testing, not in git) */
+  try{var pr=new Audio();pr.preload='metadata';pr.onloadedmetadata=function(){if(!SND.some(function(x){return x.k==='suit';})){SND.splice(SND.length-1,0,{k:'suit',n:'Suit voice'});if(ls('nmsw_tmsnd','portal')==='suit'){snd='suit';sndUi();}}};pr.onerror=function(){};pr.src='suitvoice/objective_complete.mp3';}catch(e){}
+  if(snd!=='suit'&&!SND.some(function(x){return x.k===snd;}))snd='portal';
   var ac=null,ringT=null,ringStop=null;
   /* every alarm is made in the browser's own audio, so they sound clearly different and need no files. [start ms, length ms, Hz, wave, volume] */
   var TUNES={
@@ -282,11 +284,11 @@ function timerInit(){
     sonar:[[0,900,1200,'sine',.4],[0,900,1204,'sine',.2]],
     klaxon:[[0,420,330,'sawtooth',.2],[450,420,440,'sawtooth',.2],[900,420,330,'sawtooth',.2],[1350,420,440,'sawtooth',.2]]};
   var GAP={portal:2200,digital:1800,bell:2200,sonar:2400,klaxon:2000};
-  function playOne(k){if(k==='off'||!TUNES[k])return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();TUNES[k].forEach(function(x){var o=ac.createOscillator(),g=ac.createGain(),at=ac.currentTime+x[0]/1000,d=x[1]/1000;o.type=x[3];o.frequency.value=x[2];g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(x[4],at+.012);g.gain.setValueAtTime(x[4],at+Math.max(.02,d-.05));g.gain.exponentialRampToValueAtTime(.001,at+d+(k==='bell'||k==='sonar'?.4:.06));o.connect(g);g.connect(ac.destination);o.start(at);o.stop(at+d+.5);});}catch(e){}}
+  function playOne(k){if(k==='suit'){try{var sa=new Audio('suitvoice/objective_complete.mp3');sa.volume=.8;sa.play().catch(function(){});}catch(e){}return;}if(k==='off'||!TUNES[k])return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();TUNES[k].forEach(function(x){var o=ac.createOscillator(),g=ac.createGain(),at=ac.currentTime+x[0]/1000,d=x[1]/1000;o.type=x[3];o.frequency.value=x[2];g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(x[4],at+.012);g.gain.setValueAtTime(x[4],at+Math.max(.02,d-.05));g.gain.exponentialRampToValueAtTime(.001,at+d+(k==='bell'||k==='sonar'?.4:.06));o.connect(g);g.connect(ac.destination);o.start(at);o.stop(at+d+.5);});}catch(e){}}
   function stopAlarm(){if(ringT){clearInterval(ringT);ringT=null;}if(ringStop){clearTimeout(ringStop);ringStop=null;}}
-  function startAlarm(){stopAlarm();if(snd==='off')return;playOne(snd);ringT=setInterval(function(){playOne(snd);},GAP[snd]||2000);ringStop=setTimeout(stopAlarm,60000);}
-  function sndUi(){snb.classList.toggle('off',snd==='off');snb.title='Alarm sound: '+SND.filter(function(x){return x.k===snd;})[0].n+' (click to change)';}
-  snb.onclick=function(){stopAlarm();var i=0;SND.forEach(function(x,j){if(x.k===snd)i=j;});snd=SND[(i+1)%SND.length].k;lss('nmsw_tmsnd',snd);sndUi();playOne(snd);flash='ALARM: '+SND.filter(function(x){return x.k===snd;})[0].n.toUpperCase();flashUntil=Date.now()+1600;draw();};
+  function startAlarm(){stopAlarm();if(snd==='off')return;playOne(snd);if(snd==='suit')return; /* a notification voice plays once, not on repeat */ringT=setInterval(function(){playOne(snd);},GAP[snd]||2000);ringStop=setTimeout(stopAlarm,60000);}
+  function sndUi(){snb.classList.toggle('off',snd==='off');snb.title='Alarm sound: '+(SND.filter(function(x){return x.k===snd;})[0]||{n:'Suit voice'}).n+' (click to change)';}
+  snb.onclick=function(){stopAlarm();var i=0;SND.forEach(function(x,j){if(x.k===snd)i=j;});snd=SND[(i+1)%SND.length].k;lss('nmsw_tmsnd',snd);sndUi();playOne(snd);flash='ALARM: '+(SND.filter(function(x){return x.k===snd;})[0]||{n:'Suit voice'}).n.toUpperCase();flashUntil=Date.now()+1600;draw();};
   var flash='',flashUntil=0,lastBg=-1,lastSrc={};
   function setSrc(el,key,src,show){if(src&&lastSrc[key]!==src){lastSrc[key]=src;el.src=src;}el.style.display=show?'':'none';}
   function bgIdx(){return(((Math.floor(Date.now()/86400000)+3+(st.bg||0))%10)+10)%10;}

@@ -5,3 +5,6 @@ _tmp.html
 build/icon-src.png
 
 app/model/
+
+# real in-game voice clips: local testing only until Hello Games say yes
+app/suitvoice/
