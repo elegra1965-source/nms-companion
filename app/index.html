@@ -1290,7 +1290,7 @@ async function notify(title,body,key,stick){const rawT=title;title=T(title);body
  if(key){const sent=LS.get('nmsc_sent',{});if(sent[key])return;sent[key]=Date.now();LS.set('nmsc_sent',sent);}
  logArr.unshift({t:Date.now(),m:title+': '+body});renderLog();
  if(LS.get('nmsc_mute',false))return;
- if(document.body.classList.contains('comp')){try{window.LAYSPEAK&&LAYSPEAK(title+'. '+body);}catch(e){}try{window.LAYCLIP&&LAYCLIP(CLIPKEY[rawT]);}catch(e){}if(window.fxAlert)window.fxAlert(()=>sentBubble(title,body,stick));else sentBubble(title,body,stick);return;}
+ if(document.body.classList.contains('comp')){try{window.LAYCLIP&&LAYCLIP(CLIPKEY[rawT]);}catch(e){}try{window.LAYSPEAK&&LAYSPEAK(title+'. '+body);}catch(e){}if(window.fxAlert)window.fxAlert(()=>sentBubble(title,body,stick));else sentBubble(title,body,stick);return;}
  try{if(desktop?.notification)await desktop.notification.show({body:(title+'. '+body).slice(0,300)});}catch(e){}
 }
 function renderLog(){const w=$('#log');w.innerHTML='';if(!logArr.length){w.innerHTML='<div class="sub">'+T('All quiet, {n}. I would tell you if it were not.',{n:eN()})+'</div>';return;}logArr.slice(0,12).forEach(x=>{const d=document.createElement('div');const t=document.createElement('time');t.textContent=fmtUK(x.t,{hour:'2-digit',minute:'2-digit'});d.append(t,document.createTextNode(x.m));w.appendChild(d);});}

@@ -98,7 +98,7 @@ function systemSpeak(t,my){
   spT=setTimeout(function(){finished(my);},4000+t.length*120);speechSynthesis.speak(u);
 }
 async function ownSpeak(t,my){
-  var r=null;try{r=await B.sayText({text:t,style:style()});}catch(e){}
+  var r=null;try{r=await B.sayText({text:t,style:style()==='suit'?'retro':style()});}catch(e){}
   if(my!==seq)return;
   if(!r||!r.samples){systemSpeak(t,my);return;}
   var wait=Math.max(0,(window.__beepEnd||0)-Date.now()); /* his beep first, then the words */
@@ -112,7 +112,8 @@ async function ownSpeak(t,my){
   }catch(e){systemSpeak(t,my);}
 }
 function speak(t){
-  if(!speakOn()||style()==='suit')return;t=String(t||'').slice(0,600);if(!t)return;
+  if(!speakOn())return;
+  if(style()==='suit'&&Date.now()-(window.__clipAt||0)<2500)return; /* a real clip is covering this moment */t=String(t||'').slice(0,600);if(!t)return;
   hush();var my=seq;window.__speaking=true;
   if(own&&style()!=='system'&&english(t)&&B.sayText)ownSpeak(t,my);else systemSpeak(t,my);
 }
@@ -122,7 +123,7 @@ var CLIPS={wake:'user_initialisation_sequence_complete',sleep:'technology_offlin
 var clipHave=false,clipAu=null;
 function clipProbe(){try{var a=new Audio();a.preload='metadata';a.onloadedmetadata=function(){clipHave=true;if(!STYLES.some(function(x){return x[0]==='suit';})){STYLES.push(['suit','In-game suit voice']);try{paint();}catch(e){}}};a.onerror=function(){};a.src='suitvoice/warning1.mp3';}catch(e){}}
 function clip(k){
-  if(style()!=='suit'||!speakOn())return;var f=CLIPS[k];if(!f)return;if(Array.isArray(f))f=f[Math.random()*f.length|0];
+  if(style()!=='suit'||!speakOn())return;var f=CLIPS[k];if(!f)return;window.__clipAt=Date.now();if(Array.isArray(f))f=f[Math.random()*f.length|0];
   var wait=Math.max(0,Math.min(2500,(window.__beepEnd||0)-Date.now())); /* his beep first, then the clip */
   setTimeout(function(){try{if(clipAu)clipAu.pause();clipAu=new Audio('suitvoice/'+f+'.mp3');clipAu.volume=.8;clipAu.play().catch(function(){});}catch(e){}},wait);
 }
