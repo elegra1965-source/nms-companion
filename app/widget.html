@@ -32,10 +32,16 @@ body.fade{opacity:.4;transition:opacity .25s}body.fade:hover{opacity:1}
 .tm .b{position:absolute;left:8px;right:8px;top:84%;display:flex;gap:4px;}
 .tm .b div{flex:1;text-align:center;padding:6px 0;border:1px solid rgba(230,168,23,.6);font:700 9px Orbitron,sans-serif;cursor:pointer;color:#eaf4ff;background:rgba(5,11,18,.8)}
 .tm .b div.g{border-color:#00e5ff;color:#00e5ff;flex:2}
+#ic{display:none;position:fixed;inset:0;cursor:pointer}
+#ic img{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);filter:drop-shadow(0 2px 5px rgba(0,0,0,.65))}
+#ic:hover img{filter:drop-shadow(0 2px 5px rgba(0,0,0,.65)) brightness(1.18)}
+body.ico>*:not(#ic){display:none!important}
+body.ico #ic{display:block}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="clk"></div>
 <div class="tm" id="tm"><div class="ring"><img id="tmswirl" src="widgets/timer/pt_swirl.png" alt="Portal"><img src="widgets/timer/pt_ring.png" alt=""></div><div class="t" id="tmt">05:00</div><div class="n" id="tmn">PORTAL READY</div><div class="b"><div data-a="10">+10S</div><div data-a="60">+1M</div><div data-a="300">+5M</div><div class="g" id="tmgo">START</div><div id="tmrs">RESET</div></div></div>
+<div id="ic"><img id="icimg" src="widgets/ic_status.png" alt="Widget icon"></div>
 <div class="x" id="x" title="Close this widget">&times;</div>
 <div id="form"></div>
 <div class="rz" id="rz" title="Drag to resize"></div>

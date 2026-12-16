@@ -9,5 +9,5 @@ document.addEventListener('pointermove',function(e){if(!dg)return;
   if(moved)try{window.nmscW.launcherMove(e.screenX-dg.ox,e.screenY-dg.oy);}catch(x){}});
 document.addEventListener('pointerup',function(){if(!dg)return;try{if(moved)window.nmscW.launcherDrop();else window.nmscW.launcherToggle();}catch(x){}dg=null;});
 document.addEventListener('dragstart',function(e){e.preventDefault();});
-document.addEventListener('contextmenu',function(e){e.preventDefault();});
+document.addEventListener('contextmenu',function(e){e.preventDefault();try{window.nmscW.launcherMenu();}catch(x){}});
 })();

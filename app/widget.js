@@ -291,6 +291,14 @@ document.addEventListener('dragstart',function(e){e.preventDefault();});
   r.addEventListener('pointermove',function(e){if(on)try{window.nmscW.resize(e.screenX,e.screenY);}catch(x){}});
   r.addEventListener('pointerup',function(){if(on){on=false;try{window.nmscW.dropped();}catch(x){}}});
 })();
+/* one-button mode: a widget can sit as a small crystal icon; a click turns it into the real card */
+(function(){var ic=document.getElementById('ic'),im=document.getElementById('icimg'),sx=0,sy=0,dn=false;
+  im.src='widgets/ic_'+ID+'.png';im.alt=ID+' widget';
+  if(Q.get('ico')==='1')document.body.classList.add('ico');
+  try{window.nmscW.onMode(function(m){var on=m==='icon';document.body.classList.toggle('ico',on);if(!on){fit();if(current&&current.draw)current.draw();}});}catch(e){}
+  ic.addEventListener('pointerdown',function(e){if(e.button===0){dn=true;sx=e.screenX;sy=e.screenY;}});
+  document.addEventListener('pointerup',function(e){if(dn&&document.body.classList.contains('ico')&&Math.hypot(e.screenX-sx,e.screenY-sy)<5)try{window.nmscW.expand();}catch(x){}dn=false;});
+})();
 fit();
 var defs={status:[exoInit,exoDraw],exp:[expInit,expDraw],weather:[wxInit,wxDraw],home:[function(){homeDraw();},homeDraw],pet:[petInit,petDraw],planet:[planetInit,planetDraw],clock:[clockInit,null],timer:[timerInit,null]};
 var d=defs[ID]||defs.status;current={draw:d[1],url:''};
