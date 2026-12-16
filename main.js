@@ -60,7 +60,7 @@ function create(o,bounds){
   if(old&&!old.isDestroyed())retired.add(old.webContents);
   win=w;opts=o;
 }
-app.on('second-instance',()=>{if(win&&!win.isDestroyed()){centerWin();win.show();win.focus();}else if(app.isReady()){create(opts);}});
+app.on('second-instance',(_e,argv)=>{if(argv&&argv.indexOf('--quit')>=0){app.quitting=true;try{if(tray)tray.destroy();}catch(_){}app.quit();return;}if(win&&!win.isDestroyed()){centerWin();win.show();win.focus();}else if(app.isReady()){create(opts);}});
 app.on('before-quit',()=>{app.quitting=true;});
 
 // ---- permissions: only what the app uses (microphone for Laylaps voice, clipboard for pasting a screenshot), only for our own page ----
@@ -72,7 +72,7 @@ function setupPermissions(){
   ses.setPermissionRequestHandler((wc,perm,cb,det)=>{let u='';try{u=(det&&det.requestingUrl)||wc.getURL();}catch(_){}cb(ok(perm,u,det));});
   ses.setPermissionCheckHandler((wc,perm,origin,det)=>{let u=origin;try{u=(det&&det.requestingUrl)||(wc&&wc.getURL())||origin;}catch(_){}return ok(perm,u,det);});
 }
-app.whenReady().then(()=>{setupPermissions();create(opts);['display-removed','display-metrics-changed','display-added'].forEach(e=>screen.on(e,()=>setTimeout(refit,400)));});
+app.whenReady().then(()=>{try{if(process.platform==='win32')app.setUserTasks([{program:process.execPath,arguments:(process.defaultApp?'"'+app.getAppPath()+'" ':'')+'--quit',iconPath:process.execPath,iconIndex:0,title:'Quit NMS Companion',description:'Close NMS Companion completely'}]);}catch(_){}setupPermissions();create(opts);['display-removed','display-metrics-changed','display-added'].forEach(e=>screen.on(e,()=>setTimeout(refit,400)));});
 app.on('window-all-closed',()=>{});
 // Windows can quietly drop a window from "always on top": put it back. Not while it has focus (it is already in front,
 // and raising it would cover its own drop-down lists) or while its menu is open.

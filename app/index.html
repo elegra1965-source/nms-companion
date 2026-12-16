@@ -338,6 +338,7 @@ body.calm .kick,body.calm .popbox h2{font-size:13px}
   <button class="hb" id="bComp" hidden title="Laylaps, a small sentinel that stays on your screen">LAYLAPS</button>
   <button class="hb" id="bFloat" hidden title="Small always-on-top window">FLOAT</button>
   <button class="hb" id="bExit" hidden title="Back to the full window">FULL</button>
+  <button class="hb" id="bQuit" hidden title="Quit NMS Companion">QUIT</button>
   <button class="hb" id="bClose" hidden title="Close">X</button></div>
   <span class="clock" id="clock" title="UK time and UTC"></span>
   </div>
@@ -1756,7 +1757,7 @@ renderRules();renderRecent();renderDial();renderExp();renderLog();LAY.init();
   const setView=async v=>{if(v==='comp'){setMode('comp');return;}if(!SZ[v])v='exp';localStorage.setItem('nmsc_mview',v);$('#mView').value=v;tab(v);try{await desktop.window.place({width:SZ[v][0],height:SZ[v][1]});}catch(e){}fitRing();};
   $('#mView').onchange=e=>setView(e.target.value);
   if(mode!=='full'&&ov!=='granted'){mode='full';localStorage.setItem('nmsc_mode','full');}
-  if(mode==='float'){document.body.classList.add('mini');$('#mView').hidden=false;$('#miniBar').hidden=false;const mSw=$('#mSw'),mDraw=()=>mSw.setAttribute('aria-checked',!LS.get('nmsc_mute',false));mDraw();mSw.onclick=()=>{LS.set('nmsc_mute',!LS.get('nmsc_mute',false));mDraw();};mSw.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();mSw.click();}};$('#bExit').hidden=false;$('#bClose').hidden=false;
+  if(mode==='float'){document.body.classList.add('mini');$('#mView').hidden=false;$('#miniBar').hidden=false;const mSw=$('#mSw'),mDraw=()=>mSw.setAttribute('aria-checked',!LS.get('nmsc_mute',false));mDraw();mSw.onclick=()=>{LS.set('nmsc_mute',!LS.get('nmsc_mute',false));mDraw();};mSw.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();mSw.click();}};$('#bExit').hidden=false;$('#bClose').hidden=false;$('#bQuit').hidden=false;
    await applyOpt('float');
    setView(localStorage.getItem('nmsc_mview')||'exp');}
   else if(mode==='comp'){document.body.classList.add('comp');$('#comp').hidden=false;
@@ -1964,14 +1965,14 @@ renderRules();renderRecent();renderDial();renderExp();renderLog();LAY.init();
 }
   else{
    await applyOpt('full');
-   $('#bFloat').hidden=false;$('#bComp').hidden=false;
+   $('#bFloat').hidden=false;$('#bComp').hidden=false;$('#bQuit').hidden=false;
    const tr=$('#topRow'),ts=$('#topSw');tr.hidden=false;const tD=()=>ts.setAttribute('aria-checked',localStorage.getItem('nmsc_top')==='1');tD();
    const tT=async()=>{localStorage.setItem('nmsc_top',localStorage.getItem('nmsc_top')==='1'?'0':'1');tD();localStorage.setItem('nmsc_ap',JSON.stringify({m:'full',t:Date.now()}));try{await desktop.window.setOptions({...NORMAL,alwaysOnTop:localStorage.getItem('nmsc_top')==='1'});}catch(e){}};
    ts.onclick=tT;ts.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();tT();}};}
   $('#bFloat').onclick=()=>setMode('float');
   $('#bComp').onclick=()=>setMode('comp');
   $('#bExit').onclick=()=>setMode('full');
-  $('#bClose').onclick=()=>{try{desktop.window.hide();}catch(e){}};
+  $('#bClose').onclick=()=>{try{desktop.window.hide();}catch(e){}};$('#bQuit').onclick=()=>{try{window.nmscBridge.appQuit();}catch(e){}};
   await setupDesktop();
  }
  load(false);

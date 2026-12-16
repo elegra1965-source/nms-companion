@@ -274,6 +274,23 @@ async function smallRead(im,boxes,scale){
   return hex;
 }
 
+/* a real address picture is a tidy row (or two) of 12 similar, evenly spaced symbols. Text and charts are not. */
+function glyphShape(r){
+  var bx=r&&r.boxes;if(!bx||bx.length!==12)return false;
+  var hs=bx.map(function(q){return q[3]-q[1];}).slice().sort(function(a,b){return a-b;}),mh=hs[6]||1;
+  for(var i=0;i<12;i++){var w=bx[i][2]-bx[i][0],h=bx[i][3]-bx[i][1];if(h<mh*.6||h>mh*1.5||w<mh*.35||w>mh*1.6)return false;}
+  var cs=bx.map(function(q){return{x:(q[0]+q[2])/2,y:(q[1]+q[3])/2};}).sort(function(a,b){return a.y-b.y;});
+  var rows=[[cs[0]]];for(i=1;i<12;i++){if(cs[i].y-cs[i-1].y>mh*.8)rows.push([]);rows[rows.length-1].push(cs[i]);}
+  if(rows.length>2)return false;
+  for(var k=0;k<rows.length;k++){var rw=rows[k].sort(function(a,b){return a.x-b.x;});if(rw.length<2)return false;
+    var d=[];for(i=1;i<rw.length;i++)d.push(rw[i].x-rw[i-1].x);var m=d.reduce(function(a,b){return a+b;},0)/d.length;
+    var v=Math.sqrt(d.reduce(function(a,b){return a+(b-m)*(b-m);},0)/d.length)/m;if(v>.4)return false;
+    var ys=rw.map(function(q){return q.y;}),ym=ys.reduce(function(a,b){return a+b;},0)/ys.length;
+    for(i=0;i<ys.length;i++)if(Math.abs(ys[i]-ym)>mh*.45)return false;}
+  var cf=r.glyphs?r.glyphs.reduce(function(a,g){return a+(g.conf||0);},0)/r.glyphs.length:1;
+  var lowN=r.glyphs?r.glyphs.filter(function(g){return (g.conf||0)<.4;}).length:0;
+  return cf>=.62&&lowN<=2;
+}
 /* look for 12 glyphs in a picture, on this computer. Small snips are enlarged first */
 async function readPicture(data){
   var R=window.NMSGlyphReader;if(!R)return null;
@@ -285,7 +302,8 @@ async function readPicture(data){
   var best=null;
   for(var i=0;i<tries.length;i++){
     var bm=await createImageBitmap(tries[i][0]),src=R.imageToData(bm,tries[i][1]),r=R.read(src.data,{});
-    if(!r||r.score<0.68||!r.hex||r.hex.length!==12)continue;
+    if(!r||r.score<0.74||!r.hex||r.hex.length!==12)continue;
+    if(!glyphShape(r))continue; /* text, charts and waveforms are not portal glyphs */
     var low=r.glyphs.filter(function(g){return g.conf<0.5;}).length;
     if(!best||low<best.low||(low===best.low&&r.score>best.r.score))best={r:r,low:low,canvas:src.canvas,scale:src.canvas.width/W};
     if(!best.low&&best.r.score>0.85)break;
