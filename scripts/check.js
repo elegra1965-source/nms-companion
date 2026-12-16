@@ -27,7 +27,10 @@ for (const f of ['app/index.html', 'app/laylaps-voice.js', 'app/laylaps-extras.j
   if (/(?:\bB|nmscBridge)\.invoke\(/.test(s)) bad(`${f}: still calls the generic bridge invoke()`);
   for (const m of s.matchAll(/(?:\bB|nmscBridge)\.([A-Za-z]+)\(/g)) if (!methods.has(m[1])) bad(`${f}: bridge method ${m[1]}() is not in preload.js`);
 }
-for (const c of channels) if (!new RegExp(`handle\\('${c}'`).test(main)) bad(`preload.js channel '${c}' has no handler in main.js`);
+// popups.js registers its own channels through main.js's handle() (same sender check), passed in as ctx.handle
+const popupsSrc = rd('popups.js');
+const handlers = main + (/require\('\.\/popups'\)\(\{[^}]*\bhandle\b/.test(main) ? popupsSrc : '');
+for (const c of channels) if (!new RegExp(`handle\\('${c}'`).test(handlers)) bad(`preload.js channel '${c}' has no handler in main.js or popups.js`);
 
 // 3. main process rules
 if ((main.match(/ipcMain\.handle\(/g) || []).length !== 1) bad('main.js: all handlers must go through handle() (sender check); found direct ipcMain.handle uses');
