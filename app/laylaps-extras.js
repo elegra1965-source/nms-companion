@@ -117,6 +117,7 @@ function genPlay(f){try{hush();window.__speaking=true;if(genAu)genAu.pause();gen
 try{var gs=document.createElement('script');gs.src='suitvoice/gen/manifest.js';gs.onerror=function(){};document.head.appendChild(gs);}catch(e){}
 function speak(t){
   if(!speakOn())return;
+  if(window.__decoding&&!window.__spkNow){window.__pend=function(){window.__spkNow=1;try{speak(t);}finally{window.__spkNow=0;}};return;} /* wait until the bubble text has finished deciphering */
   if(style()==='suit'&&Date.now()-(window.__clipAt||0)<2500)return; /* a real clip is covering this moment */t=String(t||'').slice(0,600);if(!t)return;
   if(style()==='suit'&&window.LAYGEN&&window.LAYGEN[t]&&genPlay(window.LAYGEN[t]))return; /* test build: a pre-made suit-voice line, otherwise Retro below */
   hush();var my=seq;window.__speaking=true;

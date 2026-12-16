@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://nomanssky.fandom.com http://127.0.0.1:* https://map.nomansskyhub.app https://nominatim.openstreetmap.org https://geocoding-api.open-meteo.com https://api.open-meteo.com https://cdn.jsdelivr.net data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"><script src="i18n-packs.js"></script><script src="i18n.js"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://nomanssky.fandom.com http://127.0.0.1:* https://map.nomansskyhub.app https://nominatim.openstreetmap.org https://geocoding-api.open-meteo.com https://api.open-meteo.com https://cdn.jsdelivr.net data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'"><script src="i18n-packs.js"></script><script src="i18n.js"></script>
 <script>/* NMS Companion standalone shim: gives the page the same `desktop` API the Claude artifact runtime provided */
 (function(){
 const B=window.nmscBridge;if(!B)return;window.NMSC_STANDALONE=true;
@@ -49,8 +49,6 @@ window.claude={use:async n=>n==='desktop'?desktop:n==='sample'?sample:n==='tts'?
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NMS Companion</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Rajdhani:wght@500;600&display=swap">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access","shortcuts","notifications","menu-bar","overlay"]}</script>
 <style>
 :root{--bg:#060a10;--pan:#0b121c;--pan2:#0e1826;--line:#173247;--cy:#35d0e0;--am:#f0a030;--tx:#cfe6ee;--dim:#7f9aa8;--ok:#5fe0a0}
@@ -220,6 +218,12 @@ body.comp>*:not(#comp):not(script){display:none!important}
 @keyframes wob{0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg) scale(1.06)}75%{transform:rotate(9deg) scale(1.06)}} @keyframes ping{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
 @media (prefers-reduced-motion:reduce){#sent,#sent.ping,#sent.wob{animation:none}}
 .emp{position:relative;margin:12px 0;aspect-ratio:16/9;min-height:150px;border:1px solid var(--line);background:repeating-linear-gradient(0deg,rgba(53,208,224,.05) 0 2px,transparent 2px 5px),#070d15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:12px}.emp i{position:absolute;width:12px;height:12px;border:2px solid var(--cy)}.emp i:nth-child(1){left:6px;top:6px;border-right:0;border-bottom:0}.emp i:nth-child(2){right:6px;top:6px;border-left:0;border-bottom:0}.emp i:nth-child(3){left:6px;bottom:6px;border-right:0;border-top:0}.emp i:nth-child(4){right:6px;bottom:6px;border-left:0;border-top:0}.emp .ei{width:44px;height:44px;background:center/contain no-repeat;opacity:.8}.emp b{font:700 12px Orbitron,sans-serif;letter-spacing:.16em;color:var(--am)}.emp span{font:500 14px Rajdhani,sans-serif;color:var(--mu,#8aa);max-width:260px}
+@font-face{font-family:'Orbitron';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/orbitron-latin-500.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Orbitron';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/orbitron-latin-700.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Rajdhani';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/rajdhani-latin-500.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Rajdhani';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/rajdhani-latin-ext-500.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Rajdhani';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/rajdhani-latin-600.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Rajdhani';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/rajdhani-latin-ext-600.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:'Orbitron';font-weight:100 500;unicode-range:U+0400-045F,U+0490-0491,U+2116;font-display:swap;src:url(fonts/tektur-cyrillic-500.woff2) format('woff2')}@font-face{font-family:'Orbitron';font-weight:600 900;unicode-range:U+0400-045F,U+0490-0491,U+2116;font-display:swap;src:url(fonts/tektur-cyrillic-700.woff2) format('woff2')}@font-face{font-family:'Rajdhani';font-weight:100 500;unicode-range:U+0400-045F,U+0490-0491,U+2116;font-display:swap;src:url(fonts/play-cyrillic-400.woff2) format('woff2')}@font-face{font-family:'Rajdhani';font-weight:600 900;unicode-range:U+0400-045F,U+0490-0491,U+2116;font-display:swap;src:url(fonts/play-cyrillic-700.woff2) format('woff2')}#layWiz{position:fixed;inset:0;z-index:50;background:rgba(3,7,12,.88);display:flex;align-items:center;justify-content:center;padding:14px}#layWiz .panel{max-width:420px;width:100%}.wzdots{display:flex;gap:6px;justify-content:center;margin:0 0 8px}.wzdots i{width:22px;height:3px;background:#24415a}.wzdots i.on{background:#ffb347}.wzhead{display:flex;align-items:center;justify-content:space-between;gap:10px}.wzlay{width:54px;height:auto;flex:none;pointer-events:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.55));animation:bob 3.2s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.wzlay{animation:none}}
 body.lsleep #sent{opacity:.55;filter:saturate(.6)}.sw[aria-checked=true]{}
 /* 3D Laylaps (trial, switch in Laylaps menu): canvas drawn over the picture, which stays in place for layout */
@@ -1274,16 +1278,18 @@ function gib(n){const c='abcdefghklmnpqrstuvwxyzCDKXH&&**^^!!#%@~$?+=<>/';let s=
 let typT=0;
 function sentBubble(title,body,stick){try{window.LAYCLIPTXT&&window.LAYCLIPTXT(title,body);}catch(e){}try{window.__qClose&&window.__qClose(true);window.LAYX&&window.__cardOpen&&LAYX.closeCard();}catch(e){}window.__panelW=400;window.__stick=!!stick;const bd=window.lsBeep?window.lsBeep():0;const b=$('#bub');clearInterval(typT);b.innerHTML='';const k=document.createElement('b');k.textContent='';k.setAttribute('aria-label','Laylaps');const tx=document.createElement('div');tx.className='al2';b.append(k,tx);try{const ow=b.style.width;b.style.width='384px';b.style.visibility='hidden';b.hidden=false;tx.textContent=title?title.toUpperCase()+'. '+body:body;window.__bubH=b.offsetHeight;tx.textContent='';b.hidden=true;b.style.visibility='';b.style.width=ow;}catch(e){}
  const msg=title?title.toUpperCase()+'. '+body:body,g=gibLike(msg);
- const hide=()=>{window.__stick=false;clearInterval(typT);clearTimeout(bubT);b.hidden=true;window.compGrow&&window.compGrow(false);};window.compGrow&&window.compGrow(true);b.hidden=false;
+ window.__decoding=true;window.__pend=null;clearTimeout(window.__decT);window.__decT=setTimeout(()=>window.__decDone&&window.__decDone(),9000);
+ const hide=()=>{window.__stick=false;clearInterval(typT);clearTimeout(bubT);window.__decoding=false;window.__pend=null;b.hidden=true;window.compGrow&&window.compGrow(false);};window.compGrow&&window.compGrow(true);b.hidden=false;
  const sn=$('#sent');sn.classList.remove('ping');void sn.offsetWidth;sn.classList.add('ping');clearTimeout(bubT);b.onclick=hide;
  let n=0,r=-8,ph=0;const stp=(bd>1&&bd<8)?Math.max(28,Math.min(90,Math.round(bd*850/(g.length+msg.length+8)))):56;
  const draw=()=>{tx.innerHTML='';if(r>0){const s=document.createElement('span');s.className='tr3';s.textContent=msg.slice(0,r);tx.append(s);}tx.append(document.createTextNode(ph===0?g.slice(0,n):gibLike(msg.slice(Math.max(r,0)))));};
- const fin=()=>{clearInterval(typT);tx.textContent=msg;tx.className='tr2';if(!window.__stick)bubT=setTimeout(hide,12000);};
+ const fin=()=>{clearInterval(typT);tx.textContent=msg;tx.className='tr2';if(!window.__stick)bubT=setTimeout(hide,12000);window.__decDone&&window.__decDone();};
  if(msg.length>90){/* long text: decode starts after a few characters while the rest still scrambles, and the whole line takes about 6 seconds */
   const SP=40,k=Math.max(.5,msg.length/(6000/SP));
   const drawL=()=>{tx.innerHTML='';if(r>0){const s=document.createElement('span');s.className='tr3';s.textContent=msg.slice(0,Math.floor(r));tx.append(s);}tx.append(document.createTextNode(g.slice(Math.max(Math.floor(r),0),Math.floor(n))));};
   typT=setInterval(()=>{n=Math.min(g.length,n+k);if(n>=14)r+=k;if(r>=msg.length){fin();return;}drawL();},SP);return;}
- typT=setInterval(()=>{if(ph===0){n++;draw();if(n>=g.length){ph=1;}}else{r+=1;if(r>=msg.length){clearInterval(typT);tx.textContent=msg;tx.className='tr2';if(!window.__stick)bubT=setTimeout(hide,12000);return;}draw();}},stp);}
+ typT=setInterval(()=>{if(ph===0){n++;draw();if(n>=g.length){ph=1;}}else{r+=1;if(r>=msg.length){fin();return;}draw();}},stp);}
+window.__decDone=()=>{clearTimeout(window.__decT);window.__decoding=false;const p=window.__pend;window.__pend=null;if(p)setTimeout(p,150);};
 const eN=()=>{try{return String(LAY.nm()).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}catch(e){return 'Traveller';}};
 const CLIPKEY={'New expedition':'newexp','Expedition ending':'expend','Update day':'upd','Update available':'upd','Extreme weather approaching':'hazard','Extreme heat':'heat','Hard frost':'cold','Gale warning':'storm','Test alert':'newexp'};
 async function notify(title,body,key,stick){const rawT=title;title=T(title);body=T(body);
@@ -1750,7 +1756,7 @@ renderRules();renderRecent();renderDial();renderExp();renderLog();LAY.init();
   const SZ={exp:[340,298],dial:[420,708],atlas:[420,608],note:[420,568]};
   let ov='unavailable';try{ov=await desktop.permissions.state('overlay');}catch(e){}
   const OPT={full:NORMAL,float:MINI,comp:COMP};
-  const applyOpt=async m=>{let r={};try{r=JSON.parse(localStorage.getItem('nmsc_ap')||'{}');}catch(e){}if(r.m===m&&Date.now()-r.t<8000)return;localStorage.setItem('nmsc_ap',JSON.stringify({m,t:Date.now()}));try{await desktop.window.setOptions(OPT[m]);}catch(e){}};
+  const applyOpt=async m=>{const r=window.__ap||{};if(r.m===m&&Date.now()-r.t<8000)return;window.__ap={m,t:Date.now()};try{await desktop.window.setOptions(OPT[m]);}catch(e){}};
   const setMode=async m=>{if(m!=='full'){try{const r=await desktop.permissions.request(['overlay']);if(r.overlay!=='granted')return;}catch(e){return;}}
    localStorage.setItem('nmsc_mode',m);localStorage.removeItem('nmsc_float');await applyOpt(m);};
   window.__setMode=setMode;
