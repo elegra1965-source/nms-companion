@@ -4,7 +4,7 @@ Free desktop companion for No Man's Sky. No account, no ads.
 
 - Expedition countdown with live data from nomansskyhub.app
 - Portal Dialer (glyphs + hex) with Alt+Shift+P hotkey, plus a screenshot reader: choose, drag or paste (Ctrl+V) a picture of a portal address and the 12 glyphs (and the galaxy name, when the picture shows it) are filled in (read on your computer, nothing uploaded)
-- Atlas desk: free answers about the expedition and your catalogue, plus game questions (recipes, resources, items) looked up on the [No Man's Sky Wiki](https://nomanssky.fandom.com/) (CC BY-SA, English, needs internet). Ask Laylaps the same way. Or add your own Claude key (optional) and ask it anything, with web search for things like the weather (Anthropic bills you). OPEN LOG shows past exchanges in the app, each with a COPY button. Right-click pastes into text boxes. ATLAS website users paste the same key in once: it is not copied across.
+- Atlas desk: free answers about the expedition and your catalogue, crafting, refining, cooking and pet food answered from the game's own recipes (offline, in your language), plus other game questions (resources, items) looked up on the [No Man's Sky Wiki](https://nomanssky.fandom.com/) (CC BY-SA, English, needs internet). Ask Laylaps the same way. Or add your own Claude key (optional) and ask it anything, with web search for things like the weather (Anthropic bills you). OPEN LOG shows past exchanges in the app, each with a COPY button. Right-click pastes into text boxes. ATLAS website users paste the same key in once: it is not copied across.
 - Discovery catalogue for systems, bases, creatures and pets. Add entry opens a pop-up with type buttons (System, Base, Discovery, Pet); it remembers the last type you used.
 - Laylaps beeps when he speaks, and can also play a quiet hover hum with random beeps (off until you switch it on), recorded from the game (Hello Games' sound). Both switches are in his right-click menu under Laylaps settings.
 - Alerts: new expedition, 24 h and 1 h reminders, Wednesday update day
@@ -102,6 +102,17 @@ Laylaps is a real 3D model now. He turns to face the middle of your screen as he
 ![Laylaps: the type box, game mode message and a spotted portal address](screenshots/13-laylaps-companion.jpg)
 
 His hover hum and random beeps are off until you want them; he still beeps when he speaks.
+
+## Crafting, refining and pet food
+Ask Atlas or Laylaps "how do I make Antimatter?", "what can I refine Copper into?" or "what do I feed my pet?" and the answer comes from the game's own recipes. No internet and no key needed, and item names appear as they do in your game language (the game has no Ukrainian, so item names stay English there). Questions about where to find things still go to the wiki.
+
+![Atlas answering crafting and pet food questions](screenshots/14-recipes.jpg)
+
+## Creature battle types
+
+Ask which type beats which, by typing or talking. The full list is folded under the Atlas chat. The matchups come from the game files and are not battle tested yet, so you can change any of them for yourself, reset them, or send a correction to elegra1965.
+
+![Creature battle type list under the Atlas chat, showing what each type is strong and weak against](screenshots/15-battle-types.jpg)
 
 ## Talk to Laylaps
 Press Alt+Shift+L (or choose Talk to me in his tap menu or right-click menu) and speak a short command: go to sleep, wake up, what is the expedition, open the portal, open the atlas, open the catalogue, tell me a tip, hello, stop listening. Laylaps glows while he listens and shows the words he hears. A command only counts when it is what you said, so a question that happens to contain a word like stop or sleep is answered as a question. Voice recognition runs on your computer (a small offline Vosk model, then better ears, below): the microphone is only on while he is listening (about 8 seconds), nothing is recorded, stored or sent anywhere, and it works without internet. Laylaps needs the microphone allowed for the app. Optional always-listening mode (off by default): turn on Always listening in Laylaps' tap menu or right-click menu, then say Hey Laylaps and a command, or Hey Laylaps first and the command after he lights up. Laylaps glows softly while this is on, and the microphone is only used while he is visible on screen (it stops when you hide the window or switch to the full window). The speech engine only runs while it hears sound, and commands spoken without Hey Laylaps are ignored. Turn it off in the same menu. Laylaps' size is under Laylaps settings in his right-click menu.
