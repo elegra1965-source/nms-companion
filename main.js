@@ -313,19 +313,28 @@ handle('app-update',async()=>{const version=app.getVersion();let blocked=null;
   if(pd&&pd.to){const cmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)?1:-1;}return 0;};
     if(cmp(version,pd.to)>=0){try{fs.unlinkSync(pendF());}catch(_){}}else if(Date.now()-pd.at<14*864e5)blocked=pd.to;}
   try{const r=await fetch('https://api.github.com/repos/elegra1965-source/nms-companion/releases/latest',{headers:{'user-agent':'nms-companion'}});if(!r.ok){try{const q=await fetch('https://github.com/elegra1965-source/nms-companion/releases/latest',{redirect:'manual',headers:{'user-agent':'nms-companion'}});const loc=q.headers.get('location')||'';const m=loc.match(/\/tag\/v?([0-9.]+)$/);if(m)return {version,blocked,latest:m[1],major:''};}catch(_){}return {version,blocked,error:r.status};}const j=await r.json();return {version,blocked,latest:String(j.tag_name||'').replace(/^v/,''),major:((String(j.body||'').match(/^MAJOR:\s*(.+)$/m)||[])[1]||'').trim()};}catch(e){return {version,blocked,error:1};}});
+let updReady=null,updBusy=false;
 handle('app-download',async(e)=>{
-  const send=t=>{try{e.sender.send('app-upd',t);}catch(_){}};
+  const send=o=>{try{e.sender.send('app-upd',o);}catch(_){}};
   if(process.platform==='win32'&&app.isPackaged&&!process.env.PORTABLE_EXECUTABLE_DIR){
+    if(updReady){send({k:'ready'});return true;}
+    if(updBusy)return true;updBusy=true;
+    const fail=er=>{try{fs.appendFileSync(path.join(app.getPath('documents'),'NMS Companion','update.log'),new Date().toISOString()+' '+String(er&&er.stack||er)+'\n');}catch(_){}if(!updBusy)return;updBusy=false;send({k:'fail'});shell.openExternal(REL+dlName());};
     try{const {autoUpdater}=require('electron-updater');autoUpdater.autoDownload=false;autoUpdater.autoInstallOnAppQuit=false;
       autoUpdater.removeAllListeners();
-      const t0=Date.now();autoUpdater.on('download-progress',p=>send(Date.now()-t0>4000?'Downloading '+Math.round(p.percent)+'%':'Downloading...'));
-      autoUpdater.on('update-downloaded',inf=>{try{fs.writeFileSync(pendF(),JSON.stringify({to:inf&&inf.version,at:Date.now()}));}catch(_){}send('Opening the installer, click through it to finish...');setTimeout(()=>{app.quitting=true;autoUpdater.quitAndInstall(false,true);},4000);});
-      autoUpdater.on('error',er=>{try{fs.appendFileSync(path.join(app.getPath('documents'),'NMS Companion','update.log'),new Date().toISOString()+' '+String(er&&er.stack||er)+'\n');}catch(_){}send('Update failed, opening the download instead.');shell.openExternal(REL+dlName());});
-      const r=await autoUpdater.checkForUpdates();if(!r||!r.updateInfo){shell.openExternal(REL+dlName());return true;}
-      send('Downloading...');await autoUpdater.downloadUpdate();return true;
-    }catch(err){send('Update failed, opening the download instead.');}
+      autoUpdater.on('download-progress',p=>send({k:'progress',p:p.percent,bps:p.bytesPerSecond}));
+      autoUpdater.on('update-downloaded',inf=>{updBusy=false;updReady={version:inf&&inf.version};send({k:'ready'});});
+      autoUpdater.on('error',fail);
+      send({k:'start'});
+      const r=await autoUpdater.checkForUpdates();if(!r||!r.updateInfo){updBusy=false;send({k:'browser'});shell.openExternal(REL+dlName());return true;}
+      await autoUpdater.downloadUpdate();return true;
+    }catch(err){fail(err);return true;}
   }
-  shell.openExternal(REL+dlName());return true;});
+  send({k:'browser'});shell.openExternal(REL+dlName());return true;});
+// the installer only opens when the page asks: after its countdown or its button
+handle('app-install',async()=>{if(!updReady)return false;
+  try{fs.writeFileSync(pendF(),JSON.stringify({to:updReady.version,at:Date.now()}));}catch(_){}
+  const {autoUpdater}=require('electron-updater');app.quitting=true;setTimeout(()=>autoUpdater.quitAndInstall(false,true),1500);return true;});
 handle('app-uninstall',async()=>{
   if(process.platform==='win32'){shell.openExternal('ms-settings:appsfeatures');return 'Windows Settings opened: find NMS Companion in the list and choose Uninstall. If you use the portable version, just delete the file. Your saved files stay in Documents/NMS Companion.';}
   if(process.platform==='darwin')return 'Drag NMS Companion from Applications to the Bin. Your saved files stay in Documents/NMS Companion.';
