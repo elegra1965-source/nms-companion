@@ -1815,7 +1815,7 @@ renderRules();renderRecent();renderDial();renderExp();renderLog();LAY.init();
    // Laylaps sounds: quiet hover loop with random beeps, switchable from the Laylaps menu
    const SND={on:()=>LS.get('nmsc_lsound',true)};
    const mkA=(f,l)=>{const a=new Audio('sounds/'+f);a.loop=!!l;a.volume=0;a.preload='auto';return a;};
-   const hA=mkA('hover-a.ogg',1),hB=mkA('hover-b.ogg',1),bps=[1,2,3].map(n=>mkA('beep-'+n+'.ogg',0));
+   const hA=mkA('hover-a.ogg',1),hB=mkA('hover-b.ogg',1),bps=[1,2,3,4].map(n=>mkA('beep-'+n+'.ogg',0));
    const HV=.3,BV=.5;let cur=hA,running=false,vis=true,tSwap=null,tBeep=null;
    const fade=(a,to,ms)=>{clearInterval(a._f);const from=a.volume,st=Date.now();a._f=setInterval(()=>{const k=Math.min(1,(Date.now()-st)/ms);a.volume=Math.max(0,Math.min(1,from+(to-from)*k));if(k>=1){clearInterval(a._f);if(to===0)a.pause();}},50);};
    const rnd=(a,b)=>a+Math.random()*(b-a);
