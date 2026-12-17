@@ -39,6 +39,10 @@ Adding an entry, and the Appearance switches:
 
 After an update the app shows what is new: ![What is new pop-up after an update](screenshots/10-whats-new.jpg)
 
+While an update downloads, Laylaps shows a progress bar and tells you if the connection is slow. When it is ready you get **Open installer** and **Later** buttons, with a short countdown (no countdown while No Man's Sky is running). This is on installed Windows copies; other copies open the download in your browser.
+
+![Laylaps downloading an update: progress bar, slow connection line and the installer countdown](screenshots/17-update-progress.jpg)
+
 Laylaps, the floating sentinel: ![Laylaps floating on the desktop](screenshots/01-float-laylaps.jpg)
 
 Laylaps asleep (sleep murmurs) and waking with a dream line:
@@ -91,6 +95,10 @@ Laylaps is a real 3D model now. He turns to face the middle of your screen as he
 
 ![3D Laylaps floating with his jets lit](screenshots/laylaps-3d.jpg)
 
+His settings in the Alerts tab are in five groups (you and your computer, look and movement, voice and quiet, what he talks about, weather and reminders). Opening one closes the others.
+
+![Laylaps settings folded into five groups](screenshots/16-laylaps-settings.jpg)
+
 ### Made for playing No Man's Sky
 - **Knows when you are in the game.** While No Man's Sky is running he glides to the top right corner (or one you choose, or stays put) and returns afterwards, stops chatting and wandering, never dozes off (controller play can look like you are away), and welcomes you back with how long you were out, and your total for the week. Alerts and reminders still arrive. He only checks the list of running programs, on your computer. Switch it off, or use **Quiet mode** for anything else, in his menu.
 - **Ask by typing.** Tap him and choose Ask me: a question or one of his commands.
@@ -110,7 +118,7 @@ Ask Atlas or Laylaps "how do I make Antimatter?", "what can I refine Copper into
 
 ## Creature battle types
 
-Ask which type beats which, by typing or talking. The full list is folded under the Atlas chat. The matchups come from the game files and are not battle tested yet, so you can change any of them for yourself, reset them, or send a correction to elegra1965.
+Ask which type beats which, by typing or talking. The full list is folded under the Atlas chat. The matchups come from the game files and are not battle tested yet, so you can change any of them for yourself, reset them, or press **Send my changes to elegra1965**.
 
 ![Creature battle type list under the Atlas chat, showing what each type is strong and weak against](screenshots/15-battle-types.jpg)
 
