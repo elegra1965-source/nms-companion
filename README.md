@@ -47,7 +47,7 @@ Laylaps asleep (sleep murmurs) and waking with a dream line:
 |---|---|
 | ![Laylaps asleep, murmuring in his sleep](screenshots/laylaps-sleep-murmur.jpg) | ![Laylaps waking up with a dream line](screenshots/laylaps-wake-dream.jpg) |
 
-Tap Laylaps and his eye beam opens a quick menu. Right-click for the full menu: Ask me, Talk to me, sleep, Quiet mode, the app tabs, Laylaps settings and Help. Menus and speech bubbles open wherever there is room: below him at the top of the screen, beside him at the sides. Tap him three times to tickle him, or throw him around the screen: three throws and he gets dizzy.
+Tap Laylaps and his eye beam opens a quick menu. Tell me lore in that menu gives a random story of the Gek, Korvax, Vy'keen, the Atlas, Sentinels or the Anomaly (or a surprise). New users also get early hints about throwing, tickling and putting him to sleep. In the Atlas tab, the Claude key box explains what an API key is and that it is optional. Right-click for the full menu: Ask me, Talk to me, sleep, Quiet mode, the app tabs, Laylaps settings and Help. Menus and speech bubbles open wherever there is room: below him at the top of the screen, beside him at the sides. Tap him three times to tickle him, or throw him around the screen: three throws and he gets dizzy.
 
 | Tap: beam and quick menu | Three taps: tickled, using the name you gave him | Dizzy after three throws |
 |---|---|---|
