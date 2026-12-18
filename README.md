@@ -118,7 +118,7 @@ Ask Atlas or Laylaps "how do I make Antimatter?", "what can I refine Copper into
 
 ## Creature battle types
 
-Ask which type beats which, by typing or talking. The full list is folded under the Atlas chat. The matchups come from the game files and are not battle tested yet, so you can change any of them for yourself, reset them, or press **Send my changes to elegra1965**.
+Ask which type beats which, by typing or talking, or pick two types in the Who wins? row at the top of the list (for example Fire and Frost) to see which has the advantage, or that it is an even match. Asking Laylaps or the Atlas about two types gives the same verdict first. The full list is folded under the Atlas chat. The matchups come from the game files and are not battle tested yet, so you can change any of them for yourself, reset them, or press **Send my changes to elegra1965**.
 
 ![Creature battle type list under the Atlas chat, showing what each type is strong and weak against](screenshots/15-battle-types.jpg)
 
