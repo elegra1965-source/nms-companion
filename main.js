@@ -131,6 +131,26 @@ async function sayDownload(){
 }
 handle('say-status',async()=>sayReady());
 handle('say-get',async()=>{if(sayReady())return true;if(!sGetting)sGetting=sayDownload().catch(()=>false).finally(()=>{sGetting=null;});return sGetting;});
+// ---- the Atlas voice (Kokoro, Apache 2.0): about 350 MB, one download from the sherpa-onnx project on GitHub, checked by SHA-256 ----
+const KOK_NAME='kokoro-multi-lang-v1_0';
+const KOK_URL='https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/'+KOK_NAME+'.tar.bz2';
+const KOK_SHA='60703707bc05ccd48d60e1eb723f38b07d6e474795a0b6a588d7220400e0f7a4';
+const kokDir=()=>path.join(sayRoot(),KOK_NAME);
+const kokReady=()=>{try{return fs.statSync(path.join(kokDir(),'model.onnx')).size===325560556&&fs.statSync(path.join(kokDir(),'voices.bin')).size===28200960&&fs.existsSync(path.join(kokDir(),'espeak-ng-data','phondata'));}catch(e){return false;}};
+let kGetting=null;
+async function kokDownload(){
+  const file=path.join(sayRoot(),KOK_NAME+'.tar.bz2');
+  try{
+    await vDl(KOK_URL,file,pc=>send('say-dl',{pct:pc}),0,1e6);
+    if(await sha(file)!==KOK_SHA)throw new Error('hash');
+    const tar=process.platform==='win32'?path.join(process.env.SystemRoot||'C:\\Windows','System32','tar.exe'):'tar';
+    await new Promise((ok,no)=>require('child_process').execFile(tar,['-xjf',path.basename(file)],{cwd:sayRoot(),windowsHide:true,timeout:300000},e=>e?no(e):ok()));
+  }finally{try{fs.unlinkSync(file);}catch(e){}}
+  return kokReady();
+}
+handle('kok-status',async()=>kokReady());
+handle('kok-get',async()=>{if(kokReady())return true;if(!kGetting)kGetting=kokDownload().catch(()=>false).finally(()=>{kGetting=null;});return kGetting;});
+
 function sayChild(){
   if(sProc)return sProc;
   const p=sProc=utilityProcess.fork(path.join(__dirname,'voice.js'),[],{serviceName:'NMS Companion voice'});
@@ -141,10 +161,10 @@ function sayChild(){
 const sayStop=()=>{clearTimeout(sIdle);if(sProc){try{sProc.kill();}catch(e){}sProc=null;}};
 handle('say-text',async(_e,o)=>{
   o=(o&&typeof o==='object')?o:{};const text=str(o.text,600).trim(),style=str(o.style,20);
-  if(!text||!sayReady())return null;
+  const atlas=style==='atlas';if(!text||!(atlas?kokReady():sayReady()))return null;
   clearTimeout(sIdle);const id=++sSeq;
   const m=await new Promise(ok=>{const t=setTimeout(()=>{sWait.delete(id);ok({error:'timeout'});sayStop();},40000);sWait.set(id,r=>{clearTimeout(t);ok(r);});
-    try{sayChild().postMessage({id,dir:sayDir(),text,style});}catch(e){sWait.delete(id);clearTimeout(t);ok({error:'fork'});}});
+    try{sayChild().postMessage({id,dir:atlas?kokDir():sayDir(),kind:atlas?'kokoro':'vits',text,style});}catch(e){sWait.delete(id);clearTimeout(t);ok({error:'fork'});}});
   sIdle=setTimeout(sayStop,180000); // give the memory back when he has been quiet for a while
   return m.error?null:{samples:m.samples,rate:m.rate};
 });

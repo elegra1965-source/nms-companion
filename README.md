@@ -102,7 +102,7 @@ His settings in the Alerts tab are in five groups (you and your computer, look a
 ### Made for playing No Man's Sky
 - **Knows when you are in the game.** While No Man's Sky is running he glides to the top right corner (or one you choose, or stays put) and returns afterwards, stops chatting and wandering, never dozes off (controller play can look like you are away), and welcomes you back with how long you were out, and your total for the week. Alerts and reminders still arrive. He only checks the list of running programs, on your computer. Switch it off, or use **Quiet mode** for anything else, in his menu.
 - **Ask by typing.** Tap him and choose Ask me: a question or one of his commands.
-- **His own voice** (off until you switch it on): answers, replies and alerts, not his idle chatter. Choose Retro computer (default), Ship AI, Droid, Sentinel, Ship computer or your computer's own voice. It is made on your computer after a one-time download of about 65 MB, and speaks English; other languages use your computer's voice.
+- **His own voice** (off until you switch it on): answers, replies and alerts, not his idle chatter. Choose No voice (text only), Retro computer (default), Ship AI, Droid, Sentinel, Ship computer, Atlas (a clean British voice, English only, one-time download of about 350 MB) or your computer's own voice. The voice menu shows the download size and, while one runs, the percentage. It is made on your computer after a one-time download of about 65 MB, and speaks English; other languages use your computer's voice.
 - **Portal address spotter** (off until you switch it on): copy an address from Reddit, Discord or a website, or snip a picture of the glyphs, and he shows the glyphs and hex, with DIAL IT. Check pictures against what he read: small ones can fool him.
 - **Back to Laylaps.** When he sends you to the Atlas for a long answer, he returns a few seconds after reading it out, or once you have had time to read it. Type or press a button to stay.
 - **Start with my computer** (off until you switch it on).
@@ -148,7 +148,7 @@ Press Alt+Shift+L (or choose Talk to me in his tap menu or right-click menu) and
 | ![Laylaps shows the words he heard](screenshots/laylaps-voice-heard-sleep.jpg) | ![Laylaps answers hello](screenshots/laylaps-voice-hello-reply.jpg) | ![Laylaps answers with a tip](screenshots/laylaps-voice-tip-reply.jpg) |
 
 ## Voice credits
-Laylaps' speaking voice is made with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0), which includes [eSpeak NG](https://github.com/espeak-ng/espeak-ng) (GPL 3.0), from the public-domain [LJ Speech](https://keithito.com/LJ-Speech-Dataset/) voice for [Piper](https://github.com/rhasspy/piper).
+Laylaps' speaking voice is made with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0), which includes [eSpeak NG](https://github.com/espeak-ng/espeak-ng) (GPL 3.0), from the public-domain [LJ Speech](https://keithito.com/LJ-Speech-Dataset/) voice for [Piper](https://github.com/rhasspy/piper). The Atlas voice is [Kokoro](https://github.com/hexgrad/kokoro) (Apache 2.0), run by the same engine.
 
 ## Code signing policy
 Releases are not code-signed yet. SignPath Foundation, which signs open-source projects for free, did not accept the application in November 2026 because the project was not yet well enough known. It can be applied for again later.

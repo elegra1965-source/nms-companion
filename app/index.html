@@ -1344,7 +1344,8 @@ if(window.NMSC_STANDALONE){$('#keyBox').hidden=false;$('#bkPanel').hidden=false;
   const now=Date.now(),n=uWho(),dl=U.k==='start'||U.k==='progress',p=Math.floor(U.p||0);
   const slow=dl&&p<100&&(now-U.last>8000||(U.bps<5e4&&now-U.t0>6000));
   let msg='',note='',go='',no='';
-  if(dl)msg=slow?T('My link to the Atlas is slow, {n}. Still working.',{n}):p>=90?T('Almost there, {n}.',{n}):T('Downloading now, {n}.',{n});
+  if(dl&&U.v)msg=p>=100?T('Unpacking my voice, {n}.',{n}):slow?T('My link to the Atlas is slow, {n}. Still working.',{n}):T('Downloading my voice, {n}.',{n});
+  else if(dl)msg=slow?T('My link to the Atlas is slow, {n}. Still working.',{n}):p>=90?T('Almost there, {n}.',{n}):T('Downloading now, {n}.',{n});
   else if(U.k==='ready'){go=T('Open installer');no=T('Later');msg=T('Got it, {n}. The installer is ready.',{n});
     if(U.ends){const s=Math.max(0,Math.ceil((U.ends-now)/1000));note=T('I will open the installer, {n}, in {s}s.',{n,s});if(!s){uOpen();return;}}else if(U.game)note=T('Open it when you are ready, {n}.',{n});}
   else if(U.k==='opening')msg=T('Opening the installer, {n}. Click through it to finish.',{n});
@@ -1356,11 +1357,14 @@ if(window.NMSC_STANDALONE){$('#keyBox').hidden=false;$('#bkPanel').hidden=false;
   if(comp){const h=b.offsetHeight;if(fresh||h!==U.h){U.h=h;window.__panelW=400;window.__bubH=h;window.compGrow&&window.compGrow(true);}}};
  const uOpen=async()=>{if(!U||U.k!=='ready')return;U.k='opening';U.ends=0;uDraw();try{await window.nmscBridge.appInstall();}catch(e){}};
  window.nmscBridge.on('app-upd',async o=>{if(!o||!o.k)return;const now=Date.now();
-  if(!U||o.k==='start')U={k:o.k,p:0,t0:now,last:now};
+  if(!U||U.v||o.k==='start')U={k:o.k,p:0,t0:now,last:now};
   U.k=o.k;if(o.k==='progress'){if(o.p>(U.p||0))U.last=now;U.p=o.p;U.bps=o.bps;}
   if(!uT)uT=setInterval(uDraw,500);uDraw();
   if(o.k==='browser'||o.k==='fail'){const x=U;setTimeout(()=>{if(U===x)uEnd();},9000);}
   if(o.k==='ready'){const x=U;let g=false;try{g=(await window.nmscBridge.gameRunning())===true;}catch(e){}if(U!==x||x.k!=='ready')return;x.game=g;x.ends=g?0:Date.now()+10000;uDraw();}});
+ /* the voice download (Atlas 350 MB, others 65 MB) uses the same bubble and bar */
+ window.nmscBridge.on('say-dl',d=>{if(!d||d.pct==null||(U&&!U.v))return;const now=Date.now();if(!U)U={k:'progress',v:1,p:0,t0:now,last:now,bps:1e9};if(d.pct>(U.p||0))U.last=now;U.p=d.pct;U.k='progress';if(!uT)uT=setInterval(uDraw,500);uDraw();});
+ window.__voiceDlEnd=()=>{if(U&&U.v)uEnd();};
  $('#appChk').onclick=()=>{if(upd){$('#appMsg').textContent='Starting update...';window.nmscBridge.appDownload();}else chk(false);};
  $('#appUn').onclick=async()=>{const m=await window.nmscBridge.appUninstall();$('#appMsg').textContent=m;};
  setTimeout(()=>chk(true),8000);setInterval(()=>chk(true),10*60*1000);window.addEventListener('online',()=>chk(true));window.nmscBridge.on('win-vis',v=>{if(v)chk(true);});
@@ -1879,7 +1883,7 @@ renderRules();renderRecent();renderDial();renderExp();renderLog();LAY.init();
        tick("Quiet while No Man's Sky runs",X.autoOn&&X.autoOn(),()=>X.auto()),
        {label:'While playing, sit in',submenu:[['tr','Top right'],['tl','Top left'],['br','Bottom right'],['bl','Bottom left'],['stay','Stay where I am']].map(c=>({label:c[1],type:'radio',checked:!!X.corner&&X.corner()===c[0],click:()=>X.setCorner(c[0])}))},
        tick('Speak answers out loud',X.speakOn&&X.speakOn(),()=>X.speak()),
-       {label:'His voice',submenu:(X.styles||[]).map(c=>({label:c[1],type:'radio',checked:X.style()===c[0],click:()=>X.setStyle(c[0])}))},
+       {label:'His voice',submenu:(X.styles||[]).map(c=>({label:c[1]+(X.voiceNote?X.voiceNote(c[0]):''),type:'radio',checked:X.style()===c[0],click:()=>X.setStyle(c[0])}))},
        tick('Always listening  (Hey Laylaps)',V&&V.always(),()=>{try{V.setAlways(!V.always());}catch(e){}}),
        tick('Spot portal addresses I copy',X.clipOn&&X.clipOn(),()=>X.clip()),
        {type:'separator'},
