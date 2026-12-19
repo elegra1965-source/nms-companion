@@ -111,6 +111,13 @@ His settings in the Alerts tab are in five groups (you and your computer, look a
 
 His hover hum and random beeps are off until you want them; he still beeps when he speaks.
 
+## Tell me lore
+Tap Laylaps and choose **Tell me lore**, then pick the Gek, Korvax, Vy'keen, the Atlas, Sentinels or the Anomaly, or **Surprise me**. He answers with a short story from the Atlas archive, in a speech bubble (and out loud if his voice is on).
+
+| | | |
+|---|---|---|
+| ![Laylaps tap menu with Tell me lore](screenshots/18-lore-menu.jpg) | ![Choosing who to hear about: Gek, Korvax, Vy'keen, the Atlas, Sentinels, the Anomaly or Surprise me](screenshots/19-lore-submenu.jpg) | ![Laylaps telling a story from the Atlas archive](screenshots/20-lore-answer.jpg) |
+
 ## Crafting, refining and pet food
 Ask Atlas or Laylaps "how do I make Antimatter?", "what can I refine Copper into?" or "what do I feed my pet?" and the answer comes from the game's own recipes. No internet and no key needed, and item names appear as they do in your game language (the game has no Ukrainian, so item names stay English there). Questions about where to find things still go to the wiki.
 
