@@ -47,7 +47,7 @@ function sub(n,path){
 }
 function flySec(n,path){
   var s=el('div','sec fs'+(n.tone?' '+n.tone:'')),h=el('div','hd');h.appendChild(document.createTextNode(n.label));if(n.hint)h.appendChild(el('span','h',n.hint));
-  h.onclick=function(){openFly(h,n.label,n.tone,n.items||[],path+'/'+n.label);};s.appendChild(h);return s;}
+  h.onclick=function(){openFly(h,n.label,n.tone,n.items||[],path+'/'+n.label);};s.appendChild(h);if(n.open)setTimeout(function(){try{h.onclick();}catch(e){}},160);return s;}
 function flySub(n,path,tone){
   var r=el('div','row sub');r.appendChild(el('span','lb',n.label));r.appendChild(el('span','chev','\u203a'));
   r.onclick=function(){openFly(r,n.label,tone,n.items||[],path+'/'+n.label);};return r;}
