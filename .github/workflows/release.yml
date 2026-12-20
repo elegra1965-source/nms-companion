@@ -108,7 +108,7 @@ jobs:
           echo "Free desktop companion for No Man's Sky. Unsigned build: Windows may say unknown publisher (More info, Run anyway); macOS needs right-click, Open. SHA256SUMS.txt lists the checksum of every installer." > notes.txt
           L=$(printf '%s\n' "$MSG" | grep -i -m1 '^major:' || true)
           if [ -n "$L" ]; then echo "" >> notes.txt; echo "MAJOR:${L#*:}" >> notes.txt; fi
-      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+      - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: v${{ env.VER }}
           name: NMS Companion v${{ env.VER }}
