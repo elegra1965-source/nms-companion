@@ -75,7 +75,7 @@ function setupPermissions(){
   ses.setPermissionRequestHandler((wc,perm,cb,det)=>{let u='';try{u=(det&&det.requestingUrl)||wc.getURL();}catch(_){}cb(ok(perm,u,det));});
   ses.setPermissionCheckHandler((wc,perm,origin,det)=>{let u=origin;try{u=(det&&det.requestingUrl)||(wc&&wc.getURL())||origin;}catch(_){}return ok(perm,u,det);});
 }
-app.whenReady().then(()=>{lg('electron ready');try{if(process.platform==='win32')app.setUserTasks([{program:process.execPath,arguments:(process.defaultApp?'"'+app.getAppPath()+'" ':'')+'--quit',iconPath:process.execPath,iconIndex:0,title:'Quit NMS Companion',description:'Close NMS Companion completely'}]);}catch(_){}setupPermissions();try{const sv=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'win-opts.json'),'utf8'));opts=winOpts({...opts,...sv});opts={...{minWidth:100,minHeight:100},...opts};lg('starting in saved window style: frame='+opts.frame+' transparent='+opts.transparent);}catch(_){}create(opts);let wr=false;const rw=()=>{if(wr)return;wr=true;try{popups.widgets.restore();lg('widgets restored');}catch(_){}};try{win.webContents.once('did-finish-load',()=>{lg('main page loaded');setTimeout(rw,1500);});}catch(_){}setTimeout(rw,9000);['display-removed','display-metrics-changed','display-added'].forEach(e=>screen.on(e,()=>setTimeout(refit,400)));});
+app.whenReady().then(()=>{lg('electron ready');try{if(process.platform==='win32')app.setUserTasks([{program:process.execPath,arguments:(process.defaultApp?'"'+app.getAppPath()+'" ':'')+'--quit',iconPath:process.execPath,iconIndex:0,title:'Quit NMS Companion',description:'Close NMS Companion completely'}]);}catch(_){}try{if(process.platform==='win32')app.setUserTasks([{program:process.execPath,arguments:(process.defaultApp?'"'+app.getAppPath()+'" ':'')+'--quit',iconPath:process.execPath,iconIndex:0,title:'Quit NMS Companion',description:'Close NMS Companion completely'}]);}catch(_){}setupPermissions();try{const sv=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'win-opts.json'),'utf8'));opts=winOpts({...opts,...sv});opts={...{minWidth:100,minHeight:100},...opts};lg('starting in saved window style: frame='+opts.frame+' transparent='+opts.transparent);}catch(_){}create(opts);let wr=false;const rw=()=>{if(wr)return;wr=true;try{popups.widgets.restore();lg('widgets restored');}catch(_){}};try{win.webContents.once('did-finish-load',()=>{lg('main page loaded');setTimeout(rw,1500);});}catch(_){}setTimeout(rw,9000);['display-removed','display-metrics-changed','display-added'].forEach(e=>screen.on(e,()=>setTimeout(refit,400)));});
 app.on('window-all-closed',()=>{});
 // Windows can quietly drop a window from "always on top": put it back. Not while it has focus (it is already in front,
 // and raising it would cover its own drop-down lists) or while its menu is open.
@@ -135,6 +135,26 @@ async function sayDownload(){
 }
 handle('say-status',async()=>sayReady());
 handle('say-get',async()=>{if(sayReady())return true;if(!sGetting)sGetting=sayDownload().catch(()=>false).finally(()=>{sGetting=null;});return sGetting;});
+// ---- the Atlas voice (Kokoro, Apache 2.0): about 350 MB, one download from the sherpa-onnx project on GitHub, checked by SHA-256 ----
+const KOK_NAME='kokoro-multi-lang-v1_0';
+const KOK_URL='https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/'+KOK_NAME+'.tar.bz2';
+const KOK_SHA='60703707bc05ccd48d60e1eb723f38b07d6e474795a0b6a588d7220400e0f7a4';
+const kokDir=()=>path.join(sayRoot(),KOK_NAME);
+const kokReady=()=>{try{return fs.statSync(path.join(kokDir(),'model.onnx')).size===325560556&&fs.statSync(path.join(kokDir(),'voices.bin')).size===28200960&&fs.existsSync(path.join(kokDir(),'espeak-ng-data','phondata'));}catch(e){return false;}};
+let kGetting=null;
+async function kokDownload(){
+  const file=path.join(sayRoot(),KOK_NAME+'.tar.bz2');
+  try{
+    await vDl(KOK_URL,file,pc=>send('say-dl',{pct:pc}),0,1e6);
+    if(await sha(file)!==KOK_SHA)throw new Error('hash');
+    const tar=process.platform==='win32'?path.join(process.env.SystemRoot||'C:\\Windows','System32','tar.exe'):'tar';
+    await new Promise((ok,no)=>require('child_process').execFile(tar,['-xjf',path.basename(file)],{cwd:sayRoot(),windowsHide:true,timeout:300000},e=>e?no(e):ok()));
+  }finally{try{fs.unlinkSync(file);}catch(e){}}
+  return kokReady();
+}
+handle('kok-status',async()=>kokReady());
+handle('kok-get',async()=>{if(kokReady())return true;if(!kGetting)kGetting=kokDownload().catch(()=>false).finally(()=>{kGetting=null;});return kGetting;});
+
 function sayChild(){
   if(sProc)return sProc;
   const p=sProc=utilityProcess.fork(path.join(__dirname,'voice.js'),[],{serviceName:'NMS Companion voice'});
@@ -145,10 +165,10 @@ function sayChild(){
 const sayStop=()=>{clearTimeout(sIdle);if(sProc){try{sProc.kill();}catch(e){}sProc=null;}};
 handle('say-text',async(_e,o)=>{
   o=(o&&typeof o==='object')?o:{};const text=str(o.text,600).trim(),style=str(o.style,20);
-  if(!text||!sayReady())return null;
+  const atlas=style==='atlas';if(!text||!(atlas?kokReady():sayReady()))return null;
   clearTimeout(sIdle);const id=++sSeq;
   const m=await new Promise(ok=>{const t=setTimeout(()=>{sWait.delete(id);ok({error:'timeout'});sayStop();},40000);sWait.set(id,r=>{clearTimeout(t);ok(r);});
-    try{sayChild().postMessage({id,dir:sayDir(),text,style});}catch(e){sWait.delete(id);clearTimeout(t);ok({error:'fork'});}});
+    try{sayChild().postMessage({id,dir:atlas?kokDir():sayDir(),kind:atlas?'kokoro':'vits',text,style});}catch(e){sWait.delete(id);clearTimeout(t);ok({error:'fork'});}});
   sIdle=setTimeout(sayStop,180000); // give the memory back when he has been quiet for a while
   return m.error?null:{samples:m.samples,rate:m.rate};
 });
@@ -317,19 +337,28 @@ handle('app-update',async()=>{const version=app.getVersion();let blocked=null;
   if(pd&&pd.to){const cmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)?1:-1;}return 0;};
     if(cmp(version,pd.to)>=0){try{fs.unlinkSync(pendF());}catch(_){}}else if(Date.now()-pd.at<14*864e5)blocked=pd.to;}
   try{const r=await fetch('https://api.github.com/repos/elegra1965-source/nms-companion/releases/latest',{headers:{'user-agent':'nms-companion'}});if(!r.ok){try{const q=await fetch('https://github.com/elegra1965-source/nms-companion/releases/latest',{redirect:'manual',headers:{'user-agent':'nms-companion'}});const loc=q.headers.get('location')||'';const m=loc.match(/\/tag\/v?([0-9.]+)$/);if(m)return {version,blocked,latest:m[1],major:''};}catch(_){}return {version,blocked,error:r.status};}const j=await r.json();return {version,blocked,latest:String(j.tag_name||'').replace(/^v/,''),major:((String(j.body||'').match(/^MAJOR:\s*(.+)$/m)||[])[1]||'').trim()};}catch(e){return {version,blocked,error:1};}});
+let updReady=null,updBusy=false;
 handle('app-download',async(e)=>{
-  const send=t=>{try{e.sender.send('app-upd',t);}catch(_){}};
+  const send=o=>{try{e.sender.send('app-upd',o);}catch(_){}};
   if(process.platform==='win32'&&app.isPackaged&&!process.env.PORTABLE_EXECUTABLE_DIR){
+    if(updReady){send({k:'ready'});return true;}
+    if(updBusy)return true;updBusy=true;
+    const fail=er=>{try{fs.appendFileSync(path.join(app.getPath('documents'),'NMS Companion','update.log'),new Date().toISOString()+' '+String(er&&er.stack||er)+'\n');}catch(_){}if(!updBusy)return;updBusy=false;send({k:'fail'});shell.openExternal(REL+dlName());};
     try{const {autoUpdater}=require('electron-updater');autoUpdater.autoDownload=false;autoUpdater.autoInstallOnAppQuit=false;
       autoUpdater.removeAllListeners();
-      const t0=Date.now();autoUpdater.on('download-progress',p=>send(Date.now()-t0>4000?'Downloading '+Math.round(p.percent)+'%':'Downloading...'));
-      autoUpdater.on('update-downloaded',inf=>{try{fs.writeFileSync(pendF(),JSON.stringify({to:inf&&inf.version,at:Date.now()}));}catch(_){}send('Opening the installer, click through it to finish...');setTimeout(()=>{app.quitting=true;autoUpdater.quitAndInstall(false,true);},4000);});
-      autoUpdater.on('error',er=>{try{fs.appendFileSync(path.join(app.getPath('documents'),'NMS Companion','update.log'),new Date().toISOString()+' '+String(er&&er.stack||er)+'\n');}catch(_){}send('Update failed, opening the download instead.');shell.openExternal(REL+dlName());});
-      const r=await autoUpdater.checkForUpdates();if(!r||!r.updateInfo){shell.openExternal(REL+dlName());return true;}
-      send('Downloading...');await autoUpdater.downloadUpdate();return true;
-    }catch(err){send('Update failed, opening the download instead.');}
+      autoUpdater.on('download-progress',p=>send({k:'progress',p:p.percent,bps:p.bytesPerSecond}));
+      autoUpdater.on('update-downloaded',inf=>{updBusy=false;updReady={version:inf&&inf.version};send({k:'ready'});});
+      autoUpdater.on('error',fail);
+      send({k:'start'});
+      const r=await autoUpdater.checkForUpdates();if(!r||!r.updateInfo){updBusy=false;send({k:'browser'});shell.openExternal(REL+dlName());return true;}
+      await autoUpdater.downloadUpdate();return true;
+    }catch(err){fail(err);return true;}
   }
-  shell.openExternal(REL+dlName());return true;});
+  send({k:'browser'});shell.openExternal(REL+dlName());return true;});
+// the installer only opens when the page asks: after its countdown or its button
+handle('app-install',async()=>{if(!updReady)return false;
+  try{fs.writeFileSync(pendF(),JSON.stringify({to:updReady.version,at:Date.now()}));}catch(_){}
+  const {autoUpdater}=require('electron-updater');app.quitting=true;setTimeout(()=>autoUpdater.quitAndInstall(false,true),1500);return true;});
 handle('app-uninstall',async()=>{
   if(process.platform==='win32'){shell.openExternal('ms-settings:appsfeatures');return 'Windows Settings opened: find NMS Companion in the list and choose Uninstall. If you use the portable version, just delete the file. Your saved files stay in Documents/NMS Companion.';}
   if(process.platform==='darwin')return 'Drag NMS Companion from Applications to the Bin. Your saved files stay in Documents/NMS Companion.';

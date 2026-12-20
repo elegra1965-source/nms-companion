@@ -79,9 +79,11 @@ function toggleQuiet(){set('nmsc_quiet',!manual());applyQuiet();say(manual()?'Qu
 function toggleAuto(){set('nmsc_gameauto',!autoOn());if(!autoOn()){game=false;set(GAME,null);}applyQuiet();poll();}
 
 /* ---- spoken answers: his own computer voice (made on this computer), or the computer's offline voice ---- */
-var STYLES=[['retro','Retro computer'],['shipai','Ship AI'],['droid','Droid'],['sentinel','Sentinel'],['ship','Ship computer'],['system',"My computer's voice"],['suit','In-game suit voice']]; /* suit: test build only; to ship it must be listed only once its clips are downloaded */
-var seq=0,spT=0,ac=null,src=null,own=false,getting=false;
-function speakOn(){return get('nmsc_speak',false)===true;}
+var STYLES=[['off','No voice (text only)'],['retro','Retro computer'],['shipai','Ship AI'],['droid','Droid'],['sentinel','Sentinel'],['ship','Ship computer'],['atlas','Atlas (British voice)'],['system',"My computer's voice"],['suit','In-game suit voice']]; /* suit: test build only; to ship it must be listed only once its clips are downloaded */
+var seq=0,spT=0,ac=null,src=null,ownLJ=false,ownK=false,getting=false,gettingAt=false,dlPct=0;
+function rdy(){return style()==='atlas'?ownK:ownLJ;}
+function big(){return style()==='atlas';}
+function speakOn(){return get('nmsc_speak',false)===true&&style()!=='off';}
 function style(){var v=get('nmsc_voice','retro');return STYLES.some(function(x){return x[0]===v;})?v:'retro';}
 /* his own voice speaks English; other languages use the computer's voice (answers from the wiki are always English) */
 function english(t){var l=(window.NMSI&&NMSI.lang())||'en';return l==='en'||/No Man's Sky Wiki/.test(t||'');}
@@ -121,7 +123,7 @@ function speak(t){
   if(style()==='suit'&&Date.now()-(window.__clipAt||0)<2500)return; /* a real clip is covering this moment */t=String(t||'').slice(0,600);if(!t)return;
   if(style()==='suit'&&window.LAYGEN&&window.LAYGEN[t]&&genPlay(window.LAYGEN[t]))return; /* test build: a pre-made suit-voice line, otherwise Retro below */
   hush();var my=seq;window.__speaking=true;
-  if(own&&style()!=='system'&&english(t)&&B.sayText)ownSpeak(t,my);else systemSpeak(t,my);
+  if(rdy()&&style()!=='system'&&english(t)&&B.sayText)ownSpeak(t,my);else systemSpeak(t,my);
 }
 window.LAYSPEAK=speak;
 /* In-game suit voice (local testing only, clips are not in git): real recordings from app/suitvoice/, one clip at the right moment. */
@@ -139,38 +141,41 @@ window.LAYCLIP=clip;window.LAYCLIPTXT=function(title,body){clipText(body);};
 clipProbe();
 function sample(){say('This is how I sound, {n}.');}
 async function getVoice(){
-  if(own||getting||!B.sayGet)return;getting=true;paint();
-  say('I am downloading my voice, {n}. About 65 MB, one time.');
-  try{own=(await B.sayGet())===true;}catch(e){own=false;}
-  getting=false;paint();
-  if(own){set('nmsc_speak',true);paint();sample();}else say('My voice did not download. I will use your computer\'s voice.');
+  var at=big();if(rdy()||getting||!(at?B.kokGet:B.sayGet))return;getting=true;gettingAt=at;dlPct=0;paint();
+  say(at?'I am downloading my voice, {n}. About 350 MB, one time.':'I am downloading my voice, {n}. About 65 MB, one time.');
+  try{var ok=(await (at?B.kokGet():B.sayGet()))===true;if(at)ownK=ok;else ownLJ=ok;}catch(e){if(at)ownK=false;else ownLJ=false;}
+  getting=false;paint();try{window.__voiceDlEnd&&window.__voiceDlEnd();}catch(e){}
+  if(rdy()){set('nmsc_speak',true);paint();sample();}else say('My voice did not download. I will use your computer\'s voice.');
 }
-if(B.on)B.on('say-dl',function(d){var e=document.getElementById('layVoiceGet');if(e&&d&&d.pct!=null)e.textContent=T2('Downloading my voice ({p}%)',{p:d.pct});});
+if(B.on)B.on('say-dl',function(d){var e=document.getElementById('layVoiceGet');if(d&&d.pct!=null)dlPct=d.pct;if(e&&d&&d.pct!=null)e.textContent=T2('Downloading my voice ({p}%)',{p:d.pct});});
 /* ask before the download */
 function offerVoice(){
-  if(own||getting)return;
+  if(rdy()||getting)return;
   if(!comp()){paint();return;} /* the full window has its own button, with the size on it */
   openCard(function(c){
     c.appendChild(el('div','k',T2('My own voice')));
-    c.appendChild(el('div','n',T2('To speak in my own voice, {n}, I need a download. About 65 MB, one time.',{n:LAY.nm()})));
+    c.appendChild(el('div','n',T2(big()?'To speak in my own voice, {n}, I need a download. About 350 MB, one time.':'To speak in my own voice, {n}, I need a download. About 65 MB, one time.',{n:LAY.nm()})));
     var r=el('div','r'),go=el('button',null,T2('DOWNLOAD')),no=el('button',null,T2('NOT NOW'));r.appendChild(go);r.appendChild(no);c.appendChild(r);
     go.onclick=function(){closeCard();getVoice();};no.onclick=function(){closeCard();sample();};
   });
 }
 function toggleSpeak(){
-  set('nmsc_speak',!speakOn());
+  var was=speakOn();if(!was&&style()==='off')set('nmsc_voice','retro');
+  set('nmsc_speak',!was);
   if(!speakOn()){hush();return;}
   setTimeout(function(){
-    if(ownFits()&&!own){offerVoice();return;}
-    if(!(own&&ownFits())&&!voiceFor()){say('Your computer has no offline voice for this language, {n}. I will keep writing.');return;}
+    if(ownFits()&&!rdy()){offerVoice();return;}
+    if(!(rdy()&&ownFits())&&!voiceFor()){say('Your computer has no offline voice for this language, {n}. I will keep writing.');return;}
     say('I will speak my answers, {n}.');
   },300);
 }
 function setStyle(v){
-  set('nmsc_voice',v);set('nmsc_speak',true);paint();
-  setTimeout(function(){if(ownFits()&&!own)offerVoice();else sample();},300);
+  set('nmsc_voice',v);set('nmsc_speak',v!=='off');paint();
+  if(v==='off'){hush();return;}
+  setTimeout(function(){if(ownFits()&&!rdy())offerVoice();else sample();},300);
 }
-var ownReady=B.sayStatus?B.sayStatus().then(function(v){own=v===true;paint();}).catch(function(){}):Promise.resolve();
+var ownReady=B.sayStatus?B.sayStatus().then(function(v){ownLJ=v===true;paint();}).catch(function(){}):Promise.resolve();
+if(B.kokStatus)B.kokStatus().then(function(v){ownK=v===true;paint();}).catch(function(){});
 try{speechSynthesis.getVoices();}catch(e){}
 document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#bub'))hush();},true);
 
@@ -390,19 +395,26 @@ function stay(e){if(!backT)return;busyAt=Date.now();var t=e.target&&e.target.clo
 var SW=[['layGame',autoOn,toggleAuto],['layQuiet',manual,toggleQuiet],['laySpeak',speakOn,toggleSpeak],['layClip',clipOn,toggleClip],
   ['layStart',function(){return startOn;},toggleStart],['layHum',function(){return get('nmsc_lhum',false)===true;},function(){set('nmsc_lhum',!(get('nmsc_lhum',false)===true));try{lsSnd.stop();if(!window.__quiet)lsSnd.start();}catch(e){}}]];
 function paint(){SW.forEach(function(x){var e=document.getElementById(x[0]);if(e)e.setAttribute('aria-checked',!!x[1]());});
-  var v=document.getElementById('layVoice');if(v){v.value=style();var g=document.getElementById('layVoiceGet');if(g){g.hidden=own||style()==='system';g.disabled=getting;if(!getting)g.textContent=T2('DOWNLOAD VOICE (65 MB)');}}}
+  var v=document.getElementById('layVoice');if(v){v.value=style();var g=document.getElementById('layVoiceGet');if(g){g.hidden=rdy()||style()==='system'||style()==='off';g.disabled=getting;if(!getting)g.textContent=T2(big()?'DOWNLOAD VOICE (350 MB)':'DOWNLOAD VOICE (65 MB)');}}}
 function voicePicker(){
   var v=document.getElementById('layVoice');if(!v)return;
   STYLES.forEach(function(x){var o=document.createElement('option');o.value=x[0];o.textContent=T2(x[1]);v.appendChild(o);});
-  v.onchange=function(){set('nmsc_voice',v.value);paint();if(speakOn()&&(own||!ownFits()))speak(T2('This is how I sound, {n}.',{n:LAY.nm()}));};
+  v.onchange=function(){var nv=v.value,prev=style();set('nmsc_voice',nv);if(nv==='off'){set('nmsc_speak',false);hush();paint();return;}if(prev==='off'){setStyle(nv);return;}paint();if(speakOn()&&(rdy()||!ownFits()))speak(T2('This is how I sound, {n}.',{n:LAY.nm()}));};
   var g=document.getElementById('layVoiceGet');if(g)g.onclick=function(){getVoice();};
 }
 /* from the tour: the size is written next to the tick box */
-function wantSpeak(){set('nmsc_speak',true);paint();if(ownFits()&&!own)getVoice();}
+function wantSpeak(){if(style()==='off')set('nmsc_voice','retro');set('nmsc_speak',true);paint();if(ownFits()&&!rdy())getVoice();}
 SW.forEach(function(x){var e=document.getElementById(x[0]);if(!e)return;e.setAttribute('role','switch');e.tabIndex=0;
   var go=function(){x[2]();paint();};e.onclick=go;e.onkeydown=function(k){if(k.key===' '||k.key==='Enter'){k.preventDefault();go();}};});
 
-window.LAYX={styles:STYLES,style:style,setStyle:setStyle,wantSpeak:wantSpeak,corner:corner,setCorner:setCorner,answered:answered,ask:ask,closeCard:closeCard,quiet:toggleQuiet,isManual:manual,auto:toggleAuto,autoOn:autoOn,speak:toggleSpeak,speakOn:speakOn,clip:toggleClip,clipOn:clipOn,start:toggleStart,startOn:function(){return startOn;},poll:poll,paint:paint,clipPoll:clipPoll,hush:hush};
+function voiceNote(id){
+  if(id==='off'||id==='system')return '';
+  var at=id==='atlas',ok=at?ownK:ownLJ;
+  if(ok)return '';
+  if(getting&&gettingAt===at)return '  (downloading '+dlPct+'%)';
+  return '  (download '+(at?'350':'65')+' MB)';
+}
+window.LAYX={voiceNote:voiceNote,styles:STYLES,style:style,setStyle:setStyle,wantSpeak:wantSpeak,corner:corner,setCorner:setCorner,answered:answered,ask:ask,closeCard:closeCard,quiet:toggleQuiet,isManual:manual,auto:toggleAuto,autoOn:autoOn,speak:toggleSpeak,speakOn:speakOn,clip:toggleClip,clipOn:clipOn,start:toggleStart,startOn:function(){return startOn;},poll:poll,paint:paint,clipPoll:clipPoll,hush:hush};
 voicePicker();applyQuiet();paint();readStart();applyDial();
 setTimeout(poll,4000);setInterval(poll,20000);setInterval(clipPoll,1500);
 })();

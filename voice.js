@@ -2,8 +2,9 @@
 // public-domain LJ Speech voice, then given a computer sound. Runs in its own process. Nothing is saved or sent.
 'use strict';
 let tts=null,ttsDir='';
-function engine(dir){
+function engine(dir,kind){
   if(tts&&ttsDir===dir)return tts;
+  if(kind==='kokoro'){process.chdir(dir);const s=require('sherpa-onnx');tts=s.createOfflineTts({offlineTtsModelConfig:{offlineTtsKokoroModelConfig:{model:'model.onnx',voices:'voices.bin',tokens:'tokens.txt',dataDir:'espeak-ng-data',dictDir:'dict',lexicon:'lexicon-gb-en.txt'},numThreads:2,debug:0,provider:'cpu'},maxNumSentences:1});ttsDir=dir;return tts;}
   process.chdir(dir); // relative file names work the same on every system
   const s=require('sherpa-onnx');
   tts=s.createOfflineTts({offlineTtsModelConfig:{offlineTtsVitsModelConfig:{model:'en_US-ljspeech-medium.onnx',tokens:'tokens.txt',dataDir:'espeak-ng-data',lexicon:'',noiseScale:.667,noiseScaleW:.8,lengthScale:1},numThreads:2,debug:0,provider:'cpu'},maxNumSentences:1});
@@ -37,13 +38,14 @@ const STYLES={
   sentinel:{speed:.93,fx:(x,r)=>ring(echo(echo(pitch(x,1.07),r,7,.55),r,13,.25),r,55,.22)},
   ship:{speed:1,fx:(x,r)=>echo(x,r,24,.2)}
 };
-function speak(dir,text,style){
+function speak(dir,text,style,kind){
+  if(kind==='kokoro'){const a=engine(dir,'kokoro').generate({text,sid:22,speed:1});return {samples:level(Float32Array.from(a.samples),.85),rate:a.sampleRate};}
   const st=STYLES[style]||STYLES.retro,a=engine(dir).generate({text,sid:0,speed:st.speed});
   return {samples:level(st.fx(Float32Array.from(a.samples),a.sampleRate),.85),rate:a.sampleRate};
 }
 if(process.parentPort)process.parentPort.on('message',e=>{
   const m=e.data||{};
-  try{const r=speak(m.dir,m.text,m.style);process.parentPort.postMessage({id:m.id,samples:r.samples,rate:r.rate});}
+  try{const r=speak(m.dir,m.text,m.style,m.kind);process.parentPort.postMessage({id:m.id,samples:r.samples,rate:r.rate});}
   catch(x){process.parentPort.postMessage({id:m.id,error:String(x&&x.message||x)});}
 });
 module.exports={speak,STYLES};

@@ -39,6 +39,10 @@ Adding an entry, and the Appearance switches:
 
 After an update the app shows what is new: ![What is new pop-up after an update](screenshots/10-whats-new.jpg)
 
+While an update downloads, Laylaps shows a progress bar and tells you if the connection is slow. When it is ready you get **Open installer** and **Later** buttons, with a short countdown (no countdown while No Man's Sky is running). This is on installed Windows copies; other copies open the download in your browser.
+
+![Laylaps downloading an update: progress bar, slow connection line and the installer countdown](screenshots/17-update-progress.jpg)
+
 Laylaps, the floating sentinel: ![Laylaps floating on the desktop](screenshots/01-float-laylaps.jpg)
 
 Laylaps asleep (sleep murmurs) and waking with a dream line:
@@ -47,7 +51,7 @@ Laylaps asleep (sleep murmurs) and waking with a dream line:
 |---|---|
 | ![Laylaps asleep, murmuring in his sleep](screenshots/laylaps-sleep-murmur.jpg) | ![Laylaps waking up with a dream line](screenshots/laylaps-wake-dream.jpg) |
 
-Tap Laylaps and his eye beam opens a quick menu. Tell me lore in that menu gives a random story of the Gek, Korvax, Vy'keen, the Atlas, Sentinels or the Anomaly (or a surprise). New users also get early hints about throwing, tickling and putting him to sleep. In the Atlas tab, the Claude key box explains what an API key is and that it is optional. Right-click for the full menu: Ask me, Talk to me, sleep, Quiet mode, the app tabs, Laylaps settings and Help. Menus and speech bubbles open wherever there is room: below him at the top of the screen, beside him at the sides. Tap him three times to tickle him, or throw him around the screen: three throws and he gets dizzy.
+Tap Laylaps and his eye beam opens a quick menu. Tell me lore in that menu gives a random story of the Gek, Korvax, Vy'keen, the Atlas, Sentinels or the Anomaly (or a surprise). New users also get early hints about throwing, tickling and putting him to sleep. In the Atlas tab, the Claude key box explains what an API key is and that it is optional. In the Catalogue, FIND A RARE PET explains itself and can search by pet or planet name. Right-click for the full menu: Ask me, Talk to me, sleep, Quiet mode, the app tabs, Laylaps settings and Help. Menus and speech bubbles open wherever there is room: below him at the top of the screen, beside him at the sides. Tap him three times to tickle him, or throw him around the screen: three throws and he gets dizzy.
 
 | Tap: beam and quick menu | Three taps: tickled, using the name you gave him | Dizzy after three throws |
 |---|---|---|
@@ -91,10 +95,14 @@ Laylaps is a real 3D model now. He turns to face the middle of your screen as he
 
 ![3D Laylaps floating with his jets lit](screenshots/laylaps-3d.jpg)
 
+His settings in the Alerts tab are in five groups (you and your computer, look and movement, voice and quiet, what he talks about, weather and reminders). Opening one closes the others.
+
+![Laylaps settings folded into five groups](screenshots/16-laylaps-settings.jpg)
+
 ### Made for playing No Man's Sky
 - **Knows when you are in the game.** While No Man's Sky is running he glides to the top right corner (or one you choose, or stays put) and returns afterwards, stops chatting and wandering, never dozes off (controller play can look like you are away), and welcomes you back with how long you were out, and your total for the week. Alerts and reminders still arrive. He only checks the list of running programs, on your computer. Switch it off, or use **Quiet mode** for anything else, in his menu.
 - **Ask by typing.** Tap him and choose Ask me: a question or one of his commands.
-- **His own voice** (off until you switch it on): answers, replies and alerts, not his idle chatter. Choose Retro computer (default), Ship AI, Droid, Sentinel, Ship computer or your computer's own voice. It is made on your computer after a one-time download of about 65 MB, and speaks English; other languages use your computer's voice.
+- **His own voice** (off until you switch it on): answers, replies and alerts, not his idle chatter. Choose No voice (text only), Retro computer (default), Ship AI, Droid, Sentinel, Ship computer, Atlas (a clean British voice, English only, one-time download of about 350 MB) or your computer's own voice. The voice menu shows the download size and, while one runs, the percentage. It is made on your computer after a one-time download of about 65 MB, and speaks English; other languages use your computer's voice.
 - **Portal address spotter** (off until you switch it on): copy an address from Reddit, Discord or a website, or snip a picture of the glyphs, and he shows the glyphs and hex, with DIAL IT. Check pictures against what he read: small ones can fool him.
 - **Back to Laylaps.** When he sends you to the Atlas for a long answer, he returns a few seconds after reading it out, or once you have had time to read it. Type or press a button to stay.
 - **Start with my computer** (off until you switch it on).
@@ -111,6 +119,24 @@ Ask Atlas or Laylaps "how do I make Antimatter?", "what can I refine Copper into
 ## Creature battle types
 
 Ask which type beats which, by typing or talking. The full list is folded under the Atlas chat. The matchups come from the game files and are not battle tested yet, so you can change any of them for yourself, reset them, or send a correction to elegra1965.
+
+![Creature battle type list under the Atlas chat, showing what each type is strong and weak against](screenshots/15-battle-types.jpg)
+
+## Tell me lore
+Tap Laylaps and choose **Tell me lore**, then pick the Gek, Korvax, Vy'keen, the Atlas, Sentinels or the Anomaly, or **Surprise me**. He answers with a short story from the Atlas archive, in a speech bubble (and out loud if his voice is on).
+
+| | | |
+|---|---|---|
+| ![Laylaps tap menu with Tell me lore](screenshots/18-lore-menu.jpg) | ![Choosing who to hear about: Gek, Korvax, Vy'keen, the Atlas, Sentinels, the Anomaly or Surprise me](screenshots/19-lore-submenu.jpg) | ![Laylaps telling a story from the Atlas archive](screenshots/20-lore-answer.jpg) |
+
+## Crafting, refining and pet food
+Ask Atlas or Laylaps "how do I make Antimatter?", "what can I refine Copper into?" or "what do I feed my pet?" and the answer comes from the game's own recipes. No internet and no key needed, and item names appear as they do in your game language (the game has no Ukrainian, so item names stay English there). Questions about where to find things still go to the wiki.
+
+![Atlas answering crafting and pet food questions](screenshots/14-recipes.jpg)
+
+## Creature battle types
+
+Ask which type beats which, by typing or talking, or pick two types in the Who wins? row at the top of the list (for example Fire and Frost) to see which has the advantage, or that it is an even match. Asking Laylaps or the Atlas about two types gives the same verdict first. The full list is folded under the Atlas chat. The matchups come from the game files and are not battle tested yet, so you can change any of them for yourself, reset them, or press **Send my changes to elegra1965**.
 
 ![Creature battle type list under the Atlas chat, showing what each type is strong and weak against](screenshots/15-battle-types.jpg)
 
@@ -133,7 +159,7 @@ Press Alt+Shift+L (or choose Talk to me in his tap menu or right-click menu) and
 | ![Laylaps shows the words he heard](screenshots/laylaps-voice-heard-sleep.jpg) | ![Laylaps answers hello](screenshots/laylaps-voice-hello-reply.jpg) | ![Laylaps answers with a tip](screenshots/laylaps-voice-tip-reply.jpg) |
 
 ## Voice credits
-Laylaps' speaking voice is made with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0), which includes [eSpeak NG](https://github.com/espeak-ng/espeak-ng) (GPL 3.0), from the public-domain [LJ Speech](https://keithito.com/LJ-Speech-Dataset/) voice for [Piper](https://github.com/rhasspy/piper).
+Laylaps' speaking voice is made with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0), which includes [eSpeak NG](https://github.com/espeak-ng/espeak-ng) (GPL 3.0), from the public-domain [LJ Speech](https://keithito.com/LJ-Speech-Dataset/) voice for [Piper](https://github.com/rhasspy/piper). The Atlas voice is [Kokoro](https://github.com/hexgrad/kokoro) (Apache 2.0), run by the same engine.
 
 ## Code signing policy
 Releases are not code-signed yet. SignPath Foundation, which signs open-source projects for free, did not accept the application in November 2026 because the project was not yet well enough known. It can be applied for again later.
