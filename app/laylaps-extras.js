@@ -79,7 +79,7 @@ function toggleQuiet(){set('nmsc_quiet',!manual());applyQuiet();say(manual()?'Qu
 function toggleAuto(){set('nmsc_gameauto',!autoOn());if(!autoOn()){game=false;set(GAME,null);}applyQuiet();poll();}
 
 /* ---- spoken answers: his own computer voice (made on this computer), or the computer's offline voice ---- */
-var STYLES=[['off','No voice (text only)'],['retro','Retro computer'],['shipai','Ship AI'],['droid','Droid'],['sentinel','Sentinel'],['ship','Ship computer'],['atlas','Atlas (British voice)'],['system',"My computer's voice"],['suit','In-game suit voice']]; /* suit: test build only; to ship it must be listed only once its clips are downloaded */
+var STYLES=[['off','No voice (text only)'],['retro','Retro computer'],['shipai','Ship AI'],['droid','Droid'],['sentinel','Sentinel'],['ship','Ship computer'],['atlas','Atlas (British voice)'],['system',"My computer's voice"]]; /* the in-game suit voice test option is not listed in builds shared with testers (its clips are not in the repo) */
 var seq=0,spT=0,ac=null,src=null,ownLJ=false,ownK=false,getting=false,gettingAt=false,dlPct=0;
 function rdy(){return style()==='atlas'?ownK:ownLJ;}
 function big(){return style()==='atlas';}
