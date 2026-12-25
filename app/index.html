@@ -1612,6 +1612,11 @@ window.__layAsk=async q=>{ /* an answer stays up long enough to read: his own ch
  if(a.length<=240)tell(a);else{say('That is a long one, {n}. Opening the Atlas.');toAtlas({q,a});}};
 async function ask(q){
  if(busy||!q.trim())return;
+ /* recipes, pet food and battle types come from the game files, never from the AI's memory */
+ const g=window.NMSRecipes&&NMSRecipes.answer(q,$('#aLang').value);
+ if(g){const l=$('#aLang').value;bubble('u',q);bubble('a',g);hist.push({r:'u',t:q},{r:'a',t:g});logTx(l,q,g);
+  if(LS.get('nmsc_back',null)&&window.LAYX&&LAYX.speakOn())LAYSPEAK(g);else if($('#aVoice').value==='1'&&tts)tts.speak(g.slice(0,1900),{language:l,voice:'airy'}).catch(()=>{});
+  window.LAYX&&LAYX.answered(g);return;}
  if(!sampleFn){bubble('a','The Atlas needs the Claude artifact runtime to think. Open this app from the Claude desktop app.');return;}
  busy=true;$('#aSend').disabled=true;const lang=$('#aLang').value;bubble('u',q);const out=bubble('a','...');
  const transcript=hist.slice(-8).map(h=>(h.r==='u'?'Traveller: ':'Atlas: ')+h.t).join('\n');
