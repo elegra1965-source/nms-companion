@@ -1,0 +1,4 @@
+3D model: "No Man's Sky NMS Friendly Drone Laylaps Robot" by The_Mad_Printer (cults3d.com)
+Licence: CC BY-SA (Attribution, Share alike), as shown on the listing.
+Changes: converted from STL for the web, coloured, decals and lens added. The adapted model (laylaps-stl.js and the colouring in laylaps3d.js) is shared under the same CC BY-SA licence.
+No Man's Sky and Laylaps belong to Hello Games. This is an unofficial fan project.
