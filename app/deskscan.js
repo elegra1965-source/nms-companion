@@ -66,7 +66,7 @@ async function show(it){
       B.scanLog('fly: icon '+[r.x,r.y,r.width]+' him '+[from.x,from.y,from.width,from.height]+' body '+[Math.round(bx),Math.round(by)]+' to '+[tx,ty]);if(!await K.fly(tx,ty))return;flew=true;await wait(250);home=await K.home();
     }else r={x:cl(mid.x+side*125-28,A.x+4,A.x+A.width-60),y:cl(mid.y+45,A.y+4,A.y+A.height-70),width:56,height:56};
     var nb=await K.stretch(home,{x:r.x-6,y:r.y-6,width:r.width+12,height:r.height+22});await wait(150);
-    await beam(K,{x:r.x-nb.x,y:r.y-nb.y,width:r.width,height:r.height},it.rect?null:it.icon);
+    await beam(K,{x:r.x-nb.x,y:r.y-nb.y,width:r.width,height:r.height},it.rect&&!it.ghost?null:it.icon);
     var fx=document.getElementById('fx');if(fx){fx.classList.add('lxhappy');setTimeout(function(){fx.classList.remove('lxhappy');},1100);}
     await wait(500);window.__stick=false;window.compGrow&&await window.compGrow(false);await wait(350);
     if(K.held()||!comp())return;

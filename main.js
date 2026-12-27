@@ -195,14 +195,45 @@ const iconRect=(list,file)=>{const f=file.toLowerCase(),i=list.find(x=>x.v&&x.p&
 handle('scan-file',async(_e,p)=>{if(typeof p!=='string'||!path.isAbsolute(p))return null;
   try{const it=await scanInfo(p);const desk=[app.getPath('desktop'),path.join(process.env.PUBLIC||'',"Desktop")].map(d=>d.toLowerCase());
     if(desk.includes(path.dirname(p).toLowerCase()))it.rect=iconRect(await deskIcons(),p);return it;}catch(_){return null;}});
+// the taskbar, for when windows cover the desktop: its buttons (name and position only, via Windows UI Automation)
+const TASK_PS=String.raw`$ErrorActionPreference='Stop'
+[Console]::OutputEncoding=[Text.Encoding]::UTF8
+Add-Type -TypeDefinition 'using System.Runtime.InteropServices; public static class Dpi { [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); }'
+[void][Dpi]::SetProcessDPIAware()
+Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+$A=[System.Windows.Automation.AutomationElement]
+$tray=$A::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children,(New-Object System.Windows.Automation.PropertyCondition($A::ClassNameProperty,'Shell_TrayWnd')))
+$all=$tray.FindAll([System.Windows.Automation.TreeScope]::Descendants,(New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty,[System.Windows.Automation.ControlType]::Button)))
+$out=@();foreach($b in $all){$r=$b.Current.BoundingRectangle;if($r.Width -gt 0 -and -not [double]::IsInfinity($r.X)){$out+=[pscustomobject]@{n=$b.Current.Name;x=[int]$r.X;y=[int]$r.Y;w=[int]$r.Width;h=[int]$r.Height}}}
+ConvertTo-Json -Compress -InputObject @($out)`;
+const taskButtons=()=>new Promise(ok=>{
+  try{const f=path.join(app.getPath('userData'),'task-buttons.ps1');fs.writeFileSync(f,TASK_PS);
+    require('child_process').execFile('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',f],{windowsHide:true,timeout:9000,maxBuffer:1e6},(err,out,se)=>{
+      try{if(err)throw err;ok([].concat(JSON.parse(out.trim()||'[]')));}catch(e){scanLog('taskbar lookup failed: '+String(se||e.message).slice(0,600));ok([]);}});
+  }catch(e){scanLog('taskbar lookup failed: '+e.message);ok([]);}});
+const squareIn=r=>{const s=Math.round(Math.min(r.width,r.height)*.65);return{x:Math.round(r.x+(r.width-s)/2),y:Math.round(r.y+(r.height-s)/2),width:s,height:s};};   // about the icon, leaving room for the bar
+const taskRect=(list,file)=>{const n=path.basename(file).replace(/\.[^.]+$/,'').toLowerCase();
+  const b=list.find(x=>{const m=String(x.n||'').toLowerCase().replace(/\s+-\s+\d+ running windows?.*$/,'').replace(/\s+pinned$/,'').trim();return m===n||(m.length>3&&n.length>3&&(m.startsWith(n+' ')||n.startsWith(m+' ')));});
+  if(!b)return null;const r={x:b.x,y:b.y,width:b.w,height:b.h};try{return squareIn(screen.screenToDipRect(null,r));}catch(_){return squareIn(r);}};
+/* a spot on the taskbar, whichever edge it is on (hidden taskbar: the bottom) */
+const taskSpot=()=>{const d=screen.getPrimaryDisplay(),b=d.bounds,w=d.workArea;
+  const t=w.y-b.y,l=w.x-b.x,r=b.width-w.width-l,u=b.height-w.height-t,max=Math.max(t,l,r,u),th=max>8?max:48,s=Math.max(20,Math.min(34,th-14)),k=.3+Math.random()*.4,in_=Math.round((th-s)/2);
+  const edge=max<=8||u===max?'bottom':t===max?'top':l===max?'left':'right';
+  if(edge==='bottom'||edge==='top')return{edge,x:Math.round(b.x+b.width*k),y:edge==='top'?b.y+in_:b.y+b.height-th+in_,width:s,height:s};
+  return{edge,x:edge==='left'?b.x+in_:b.x+b.width-th+in_,y:Math.round(b.y+b.height*k),width:s,height:s};};
 const scanned=[];
 handle('desk-scan-pick',async()=>{
   const dirs=[app.getPath('desktop')];if(process.platform==='win32'&&process.env.PUBLIC)dirs.push(path.join(process.env.PUBLIC,'Desktop'));
   const all=[];for(const d of dirs){try{for(const f of await fs.promises.readdir(d))if(/\.(lnk|url|exe|desktop|app|appref-ms)$/i.test(f))all.push(path.join(d,f));}catch(_){}}
-  if(!all.length)return null;const list=await deskIcons(),seen=all.filter(f=>iconRect(list,f)),pool=seen.length?seen:all,fresh=pool.filter(x=>!scanned.includes(x)),from=fresh.length?fresh:pool,f=from[Math.random()*from.length|0];
+  if(!all.length)return null;const list=await deskIcons(),seen=all.filter(f=>iconRect(list,f));
+  // desktop covered (Windows): go to the taskbar instead, to the program's own button when it has one
+  const covered=!seen.length&&process.platform==='win32',btns=covered?await taskButtons():[],barred=covered?all.filter(f=>taskRect(btns,f)):[];
+  const pool=seen.length?seen:barred.length?barred:all,fresh=pool.filter(x=>!scanned.includes(x)),from=fresh.length?fresh:pool,f=from[Math.random()*from.length|0];
   scanned.push(f);if(scanned.length>6)scanned.shift();   // not the same one again for a while
-  scanLog('shortcuts '+all.length+', with a visible icon '+seen.length);
-  try{const it=await scanInfo(f);it.rect=iconRect(list,f);return it;}catch(_){return null;}});
+  scanLog('shortcuts '+all.length+', with a visible icon '+seen.length+(covered?', taskbar buttons '+btns.length+', matched '+barred.length:''));
+  try{const it=await scanInfo(f);it.rect=iconRect(list,f);
+    if(!it.rect&&covered){it.rect=taskRect(btns,f);if(!it.rect){const p=taskSpot();scanLog('taskbar spot, '+p.edge);it.rect={x:p.x,y:p.y,width:p.width,height:p.height};it.ghost=true;}}
+    return it;}catch(_){return null;}});
 handle('scan-log',(_e,t)=>{scanLog(String(t).slice(0,400));return true;});
 handle('game-running',async()=>new Promise(ok=>{const {execFile}=require('child_process'),o={windowsHide:true,timeout:8000};
   try{
