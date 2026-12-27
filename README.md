@@ -85,6 +85,12 @@ The app sends nothing about you anywhere. It only contacts: map.nomansskyhub.app
 
 ![Transmission log window with a COPY button on each exchange](screenshots/atlas-log.jpg)
 
+## Storm times
+
+Dial a full portal address and the Dialer shows when the next storm is due on that planet, by your computer's clock, with a colour-blind option. Tick **Warn me when a storm is close** and Laylaps tells you about three minutes before, for the last address you dialled. It is worked out on your computer from the address alone; some predictions are still being checked in game.
+
+<img src="screenshots/storm-times.jpg" alt="The Portal Dialer with a full address and the time of the next storm underneath" width="600">
+
 ## Rare pets
 Catalogue, FIND A RARE PET: pick a type and galaxy to see registered rare pets with their portal glyphs and hex address. DIAL IT loads the address in the Dialer, plays the portal opening and then takes you to the Galactic Map on that pet's planet (STAY HERE or CLEAR cancels). Each pet links to its card on Xenodex. Pet data: Xenodex, with the NMS Coordinate Exchange community; names can be wrong. Laylaps can also mention a rare pet now and then (off until you switch on Rare pet tips).
 
