@@ -150,7 +150,7 @@ public static class Desk {
     IShellWindows windows = (IShellWindows)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("9BA05972-F6A8-11CF-A442-00A0C90A8F39")));
     object loc = 0, root = null; int hwnd;
     object disp = windows.FindWindowSW(ref loc, ref root, 8, out hwnd, 1);
-    Guid sid = new Guid("4C96BE40-915C-11CF-99D3-00AA004A37F6"), iidBrowser = new Guid("000214E2-0000-0000-C000-000000000046"), iidFolder = new Guid("000214E6-0000-0000-C000-000000000046");
+    Guid sid = new Guid("4C96BE40-915C-11CF-99D3-00AA004AE837"), iidBrowser = new Guid("000214E2-0000-0000-C000-000000000046"), iidFolder = new Guid("000214E6-0000-0000-C000-000000000046");
     IShellBrowser browser = (IShellBrowser)((IServiceProvider)disp).QueryService(ref sid, ref iidBrowser);
     IFolderView view = (IFolderView)browser.QueryActiveShellView();
     IShellFolder folder = (IShellFolder)view.GetFolder(ref iidFolder);
