@@ -5,7 +5,8 @@
 var B=window.nmscBridge;if(!B||!B.scanFile)return;
 var KEY='nmsc_deskscanon',DAY='nmsc_deskscanday',busy=false,next=Date.now()+40000,last='';   // first scan soon after he opens
 function on(){return LS.get(KEY,true)!==false;}
-function plan(){next=Date.now()+(10+Math.random()*15)*60000;}            // 10 to 25 minutes apart
+// irregular, like the in-game drone: now and then a second scan right after, mostly a few minutes apart, sometimes a long quiet spell
+function plan(){var r=Math.random(),m=r<.15?.7+Math.random():r<.8?3+Math.random()*7:12+Math.random()*13;next=Date.now()+m*60000;}
 function comp(){return document.body.classList.contains('comp');}
 function free(){var b=document.getElementById('bub');return comp()&&!busy&&!window.__quiet&&!window.__stick&&!window.__cardOpen&&b&&b.hidden&&!LAY.asleep();}
 var LINES=["Scan complete: {x}. Portal to other worlds detected. Sentinel interest: low.",
@@ -91,7 +92,7 @@ setInterval(function(){
   if(!next){plan();return;}
   if(Date.now()<next||!free())return;
   var today=new Date().toDateString(),c=LS.get(DAY,null);if(!c||c.d!==today)c={d:today,n:0};
-  plan();if(c.n>=12)return;                                                  // a few a day at most
+  plan();if(c.n>=40)return;                                                  // a daily limit
   c.n++;LS.set(DAY,c);random();
 },10000);
 window.LAYSCAN={on:on,toggle:function(){LS.set(KEY,!on());next=0;clearTimeout(soon);if(on())soon=setTimeout(function(){random(true);},900);}};  // switching it on scans one straight away

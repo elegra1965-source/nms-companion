@@ -195,10 +195,12 @@ const iconRect=(list,file)=>{const f=file.toLowerCase(),i=list.find(x=>x.v&&x.p&
 handle('scan-file',async(_e,p)=>{if(typeof p!=='string'||!path.isAbsolute(p))return null;
   try{const it=await scanInfo(p);const desk=[app.getPath('desktop'),path.join(process.env.PUBLIC||'',"Desktop")].map(d=>d.toLowerCase());
     if(desk.includes(path.dirname(p).toLowerCase()))it.rect=iconRect(await deskIcons(),p);return it;}catch(_){return null;}});
+const scanned=[];
 handle('desk-scan-pick',async()=>{
   const dirs=[app.getPath('desktop')];if(process.platform==='win32'&&process.env.PUBLIC)dirs.push(path.join(process.env.PUBLIC,'Desktop'));
   const all=[];for(const d of dirs){try{for(const f of await fs.promises.readdir(d))if(/\.(lnk|url|exe|desktop|app|appref-ms)$/i.test(f))all.push(path.join(d,f));}catch(_){}}
-  if(!all.length)return null;const list=await deskIcons(),seen=all.filter(f=>iconRect(list,f)),from=seen.length?seen:all,f=from[Math.random()*from.length|0];
+  if(!all.length)return null;const list=await deskIcons(),seen=all.filter(f=>iconRect(list,f)),pool=seen.length?seen:all,fresh=pool.filter(x=>!scanned.includes(x)),from=fresh.length?fresh:pool,f=from[Math.random()*from.length|0];
+  scanned.push(f);if(scanned.length>6)scanned.shift();   // not the same one again for a while
   scanLog('shortcuts '+all.length+', with a visible icon '+seen.length);
   try{const it=await scanInfo(f);it.rect=iconRect(list,f);return it;}catch(_){return null;}});
 handle('scan-log',(_e,t)=>{scanLog(String(t).slice(0,400));return true;});
