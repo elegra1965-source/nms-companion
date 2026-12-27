@@ -5,15 +5,29 @@
 var B=window.nmscBridge;if(!B||!B.scanFile)return;
 var KEY='nmsc_deskscan',DAY='nmsc_deskscanday',busy=false,next=0,last='';
 function on(){return LS.get(KEY,false)===true;}
-function plan(){next=Date.now()+(45+Math.random()*105)*60000;}            // 45 minutes to 2.5 hours apart
+function plan(){next=Date.now()+(10+Math.random()*15)*60000;}            // 10 to 25 minutes apart
 function comp(){return document.body.classList.contains('comp');}
 function free(){var b=document.getElementById('bub');return comp()&&!busy&&!window.__quiet&&!window.__stick&&!window.__cardOpen&&b&&b.hidden&&!LAY.asleep();}
-var LINES=['Scan complete: {x}. Portal to other worlds detected. Sentinel interest: low.',
- 'Scan complete: {x}. No Gravitino Balls inside. I checked twice.',
- 'Scan complete: {x}. Ancient technology, {n}. Possibly older than the Atlas.',
- 'Scan complete: {x}. The Korvax would file this under "important".'];
+var LINES=["Scan complete: {x}. Portal to other worlds detected. Sentinel interest: low.",
+ "Scan complete: {x}. No Gravitino Balls inside. I checked twice.",
+ "Scan complete: {x}. Ancient technology, {n}. Possibly older than the Atlas.",
+ "Scan complete: {x}. The Korvax would file this under \"important\".",
+ "Scan complete: {x}. Harmless, {n}. Probably. I would not lick it.",
+ "Scan complete: {x}. A Vy'keen would hit it to see if it works. I advise against.",
+ "Scan complete: {x}. A Gek offered three units for it. I declined on your behalf.",
+ "Scan complete: {x}. Faint signal detected. It may be lonely, {n}.",
+ "Scan complete: {x}. Contents unread, {n}. Even a Sentinel has manners.",
+ "Scan complete: {x}. It hums at a frequency the Atlas would recognise.",
+ "Scan complete: {x}. Not edible. Not a Sentinel. Proceed, {n}.",
+ "Scan complete: {x}. Rarity: uncommon. Flavour: slightly metallic."];
+var SELF=["Scan complete: {x}. That is me, {n}. I am more than a shortcut. I think.",
+ "Scan complete: {x}. Behind this small door, something waits for you to return, {n}.",
+ "Scan complete: {x}. I looked inward, {n}, and found the number 16. We do not speak of it.",
+ "Scan complete: {x}. A door that opens onto me. Am I the traveller, or the destination?",
+ "Scan complete: {x}. Every version of me began with a click here, {n}. Thank you for making it."];
 var FOLDER='Scan complete: {x}. A folder, {n}. Bigger on the inside, I suspect.';
-function verdict(it){var n=LAY.nm(),s;if(it.folder)s=FOLDER;else{do{s=LINES[Math.random()*LINES.length|0];}while(s===last);last=s;}return T(s,{x:it.name,n:n});}
+var bags={};function pick(key,list){var b=bags[key];if(!b||!b.length){b=bags[key]=list.slice().sort(function(){return Math.random()-.5;});if(b[b.length-1]===last&&b.length>1)b.unshift(b.pop());}last=b.pop();return last;}   // every line once before any repeats
+function verdict(it){var s=/nms companion|laylaps/i.test(it.name)?pick('self',SELF):it.folder?FOLDER:pick('all',LINES);return T(s,{x:it.name,n:LAY.nm()});}
 var NS='http://www.w3.org/2000/svg',UC=[[0,[47,124,255]],[45,[0,229,255]],[75,[110,255,200]],[100,[240,165,0]]];
 function col(p){for(var i=1;i<UC.length;i++)if(p<=UC[i][0]){var a=UC[i-1],c=UC[i],k=(p-a[0])/(c[0]-a[0]);return 'rgb('+a[1].map(function(v,j){return Math.round(v+(c[1][j]-v)*k);})+')';}return 'rgb(240,165,0)';}
 function el(tag,at,up){var e=document.createElementNS(NS,tag);for(var k in at)e.setAttribute(k,at[k]);if(up)up.appendChild(e);return e;}
@@ -48,7 +62,7 @@ async function show(it){
     var cl=function(v,lo,hi){return Math.round(Math.max(lo,Math.min(v,hi)));};
     if(r){
       var tx=cl(mid.x+side*120-bx,A.x,A.x+A.width-from.width),ty=cl(mid.y-90-by,A.y,A.y+A.height-from.height);
-      if(!await K.fly(tx,ty))return;flew=true;await wait(250);home=await K.home();
+      B.scanLog('fly: icon '+[r.x,r.y,r.width]+' him '+[from.x,from.y,from.width,from.height]+' body '+[Math.round(bx),Math.round(by)]+' to '+[tx,ty]);if(!await K.fly(tx,ty))return;flew=true;await wait(250);home=await K.home();
     }else r={x:cl(mid.x+side*125-28,A.x+4,A.x+A.width-60),y:cl(mid.y+45,A.y+4,A.y+A.height-70),width:56,height:56};
     var nb=await K.stretch(home,{x:r.x-6,y:r.y-6,width:r.width+12,height:r.height+22});await wait(150);
     await beam(K,{x:r.x-nb.x,y:r.y-nb.y,width:r.width,height:r.height},it.rect?null:it.icon);
@@ -62,12 +76,14 @@ async function show(it){
   }catch(e){console.warn('scan',e);window.__stick=false;window.compGrow&&window.compGrow(false);}
   finally{busy=false;window.__scanning=false;var o=document.getElementById('scanfx');if(o)o.remove();}
 }
+var picking=false,soon=0;
 async function random(){
-  var it=null;try{it=await B.deskScanPick();}catch(e){}
+  if(busy||picking)return;picking=true;
+  var it=null;try{it=await B.deskScanPick();}catch(e){}picking=false;
   if(it)show(it);else if(comp())sentBubble('',T('Your desktop has no shortcuts for me to scan, {n}.',{n:LAY.nm()}));
 }
 document.addEventListener('drop',async function(e){
-  if(!comp()||busy)return;var f=e.dataTransfer&&e.dataTransfer.files[0];if(!f)return;e.preventDefault();
+  if(!comp()||busy||picking)return;var f=e.dataTransfer&&e.dataTransfer.files[0];if(!f)return;e.preventDefault();
   try{LAY.touch();if(LAY.asleep())LAY.wake();var it=await B.scanFile(B.pathForFile(f));if(it)show(it);}catch(x){}
 });
 setInterval(function(){
@@ -75,8 +91,8 @@ setInterval(function(){
   if(!next){plan();return;}
   if(Date.now()<next||!free())return;
   var today=new Date().toDateString(),c=LS.get(DAY,null);if(!c||c.d!==today)c={d:today,n:0};
-  plan();if(c.n>=4)return;                                                  // a few a day at most
+  plan();if(c.n>=12)return;                                                  // a few a day at most
   c.n++;LS.set(DAY,c);random();
 },60000);
-window.LAYSCAN={on:on,toggle:function(){LS.set(KEY,!on());next=0;if(on())setTimeout(random,900);}};  // switching it on scans one straight away
+window.LAYSCAN={on:on,toggle:function(){LS.set(KEY,!on());next=0;clearTimeout(soon);if(on())soon=setTimeout(random,900);}};  // switching it on scans one straight away
 })();

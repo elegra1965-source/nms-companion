@@ -104,39 +104,94 @@ const scanInfo=async p=>{
   const hide=['.lnk','.url','.exe','.desktop','.app','.appref-ms'].includes(ext);
   return{name:(hide?path.basename(p,path.extname(p)):path.basename(p)).slice(0,60),icon,folder:st.isDirectory()&&ext!=='.app'};};
 /* where the desktop icons are on screen (Windows only, read through UI Automation; nothing is changed) */
-const ICON_PS=`$ErrorActionPreference='Stop'
+const ICON_PS=String.raw`$ErrorActionPreference='Stop'
 [Console]::OutputEncoding=[Text.Encoding]::UTF8
-Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
-Add-Type -Namespace N -Name U -MemberDefinition @'
-[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
-[System.Runtime.InteropServices.DllImport("user32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode)] public static extern System.IntPtr FindWindowEx(System.IntPtr p,System.IntPtr a,string c,string t);
-[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern System.IntPtr WindowFromPoint(long pt);
+Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+public static class Desk {
+  [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X; public int Y; }
+  [ComImport, Guid("85CB6900-4D95-11CF-960C-0080C7F4EE85"), InterfaceType(ComInterfaceType.InterfaceIsDual)]
+  public interface IShellWindows {
+    void a1(); void a2(); void a3(); void a4(); void a5(); void a6(); void a7(); void a8();
+    [return: MarshalAs(UnmanagedType.IDispatch)] object FindWindowSW([MarshalAs(UnmanagedType.Struct)] ref object loc, [MarshalAs(UnmanagedType.Struct)] ref object root, int swClass, out int hwnd, int options);
+  }
+  [ComImport, Guid("6D5140C1-7436-11CE-8034-00AA006009FA"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  public interface IServiceProvider { [return: MarshalAs(UnmanagedType.IUnknown)] object QueryService(ref Guid service, ref Guid riid); }
+  [ComImport, Guid("000214E2-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  public interface IShellBrowser {
+    void b1(); void b2(); void b3(); void b4(); void b5(); void b6(); void b7(); void b8(); void b9(); void b10(); void b11(); void b12();
+    [return: MarshalAs(UnmanagedType.IUnknown)] object QueryActiveShellView();
+  }
+  [ComImport, Guid("cde725b0-ccc9-4519-917e-325d72fab4ce"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  public interface IFolderView {
+    void c1(); void c2();
+    [return: MarshalAs(UnmanagedType.IUnknown)] object GetFolder(ref Guid riid);
+    IntPtr Item(int index);
+    int ItemCount(uint flags);
+    void c6(); void c7(); void c8();
+    POINT GetItemPosition(IntPtr pidl);
+  }
+  [ComImport, Guid("000214E6-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  public interface IShellFolder {
+    void d1(); void d2(); void d3(); void d4(); void d5(); void d6(); void d7(); void d8();
+    void GetDisplayNameOf(IntPtr pidl, uint flags, IntPtr strret);
+  }
+  [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t);
+  [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(POINT pt);
+  [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr h, ref POINT p);
+  [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr h);
+  [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)] static extern int StrRetToBSTR(IntPtr strret, IntPtr pidl, [MarshalAs(UnmanagedType.BStr)] out string name);
+  public class Icon { public string p; public int x; public int y; public int s; public bool v; }
+  public static List<Icon> List(int iconSize) {
+    SetProcessDPIAware();
+    IShellWindows windows = (IShellWindows)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("9BA05972-F6A8-11CF-A442-00A0C90A8F39")));
+    object loc = 0, root = null; int hwnd;
+    object disp = windows.FindWindowSW(ref loc, ref root, 8, out hwnd, 1);
+    Guid sid = new Guid("4C96BE40-915C-11CF-99D3-00AA004A37F6"), iidBrowser = new Guid("000214E2-0000-0000-C000-000000000046"), iidFolder = new Guid("000214E6-0000-0000-C000-000000000046");
+    IShellBrowser browser = (IShellBrowser)((IServiceProvider)disp).QueryService(ref sid, ref iidBrowser);
+    IFolderView view = (IFolderView)browser.QueryActiveShellView();
+    IShellFolder folder = (IShellFolder)view.GetFolder(ref iidFolder);
+    IntPtr def = FindWindowEx(new IntPtr(hwnd), IntPtr.Zero, "SHELLDLL_DefView", null);
+    IntPtr worker = IntPtr.Zero;
+    if (def == IntPtr.Zero) def = FindWindowEx(FindWindowEx(IntPtr.Zero, IntPtr.Zero, "Progman", null), IntPtr.Zero, "SHELLDLL_DefView", null);
+    while (def == IntPtr.Zero) { worker = FindWindowEx(IntPtr.Zero, worker, "WorkerW", null); if (worker == IntPtr.Zero) break; def = FindWindowEx(worker, IntPtr.Zero, "SHELLDLL_DefView", null); }
+    IntPtr list = FindWindowEx(def, IntPtr.Zero, "SysListView32", null);
+    int size = (int)Math.Round(iconSize * GetDpiForWindow(list) / 96.0);
+    List<Icon> found = new List<Icon>();
+    int count = view.ItemCount(2);
+    IntPtr ret = Marshal.AllocCoTaskMem(544);
+    for (int i = 0; i < count; i++) {
+      IntPtr pidl = view.Item(i);
+      try {
+        folder.GetDisplayNameOf(pidl, 0x8000, ret);
+        string name; StrRetToBSTR(ret, pidl, out name);
+        POINT at = view.GetItemPosition(pidl);
+        ClientToScreen(list, ref at);
+        POINT mid = new POINT(); mid.X = at.X + size / 2; mid.Y = at.Y + size / 2;
+        Icon icon = new Icon(); icon.p = name; icon.x = at.X; icon.y = at.Y; icon.s = size; icon.v = WindowFromPoint(mid) == list;
+        found.Add(icon);
+      } finally { Marshal.FreeCoTaskMem(pidl); }
+    }
+    Marshal.FreeCoTaskMem(ret);
+    return found;
+  }
+}
 '@
-$null=[N.U]::SetProcessDPIAware()
-$z=[IntPtr]::Zero;$no=[NullString]::Value
-$def=[N.U]::FindWindowEx([N.U]::FindWindowEx($z,$z,'Progman',$no),$z,'SHELLDLL_DefView',$no)
-$w=$z
-while($def -eq $z){$w=[N.U]::FindWindowEx($z,$w,'WorkerW',$no);if($w -eq $z){break};$def=[N.U]::FindWindowEx($w,$z,'SHELLDLL_DefView',$no)}
-$list=[N.U]::FindWindowEx($def,$z,'SysListView32',$no)
-$el=[System.Windows.Automation.AutomationElement]::FromHandle($list)
-$out=foreach($i in $el.FindAll([System.Windows.Automation.TreeScope]::Children,[System.Windows.Automation.Condition]::TrueCondition)){
-$r=$i.Current.BoundingRectangle
-if($r.Width -gt 0 -and $r.Width -lt 2000){
-$cx=[long][math]::Round($r.X+$r.Width/2);$cy=[long][math]::Round($r.Y+$r.Height*0.35)
-$h=[N.U]::WindowFromPoint(($cy -shl 32) -bor ($cx -band [long]4294967295))
-[pscustomobject]@{n=$i.Current.Name;x=[int]$r.X;y=[int]$r.Y;w=[int]$r.Width;h=[int]$r.Height;v=($h -eq $list)}}}
-ConvertTo-Json -Compress -InputObject @($out)`;
+$size=48
+try{$v=(Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\Shell\Bags\1\Desktop' -Name IconSize).IconSize;if($v -gt 0){$size=$v}}catch{}
+ConvertTo-Json -Compress -InputObject @([Desk]::List($size) | Select-Object p,x,y,s,v)`;
 const scanLog=t=>{if(!app.isPackaged)try{fs.appendFileSync(path.join(app.getAppPath(),'scan-log.txt'),new Date().toISOString()+' '+t+'\n');}catch(_){}};
 const deskIcons=()=>new Promise(ok=>{if(process.platform!=='win32')return ok([]);
   try{const f=path.join(app.getPath('userData'),'desk-icons.ps1');fs.writeFileSync(f,ICON_PS);
     require('child_process').execFile('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',f],{windowsHide:true,timeout:9000,maxBuffer:4e6},(err,out,se)=>{
-      try{if(err)throw err;const l=JSON.parse(out.trim()||'[]');scanLog('icons found '+l.length+', uncovered '+l.filter(i=>i.v).length);ok(l);}catch(e){scanLog('icon lookup failed: '+String(se||e.message).slice(0,600));ok([]);}});
+      try{if(err)throw err;const l=[].concat(JSON.parse(out.trim()||'[]'));scanLog('icons found '+l.length+', uncovered '+l.filter(i=>i.v).length);ok(l);}catch(e){scanLog('icon lookup failed: '+String(se||e.message).slice(0,600));ok([]);}});
   }catch(e){scanLog('icon lookup failed: '+e.message);ok([]);}});
 /* the picture part of a desktop item, in the same units as the window */
-const iconRect=(list,file)=>{const a=path.basename(file).toLowerCase(),b=path.basename(file,path.extname(file)).toLowerCase();
-  const i=list.find(x=>x.v&&x.n&&(x.n.toLowerCase()===a||x.n.toLowerCase()===b));if(!i)return null;
-  const s=Math.round(Math.min(i.w,i.h*.62)),r={x:Math.round(i.x+(i.w-s)/2),y:i.y+2,width:s,height:s};
-  try{return screen.screenToDipRect(null,r);}catch(_){return r;}};
+const iconRect=(list,file)=>{const f=file.toLowerCase(),i=list.find(x=>x.v&&x.p&&x.p.toLowerCase()===f);if(!i)return null;
+  const r={x:i.x,y:i.y,width:i.s,height:i.s};try{return screen.screenToDipRect(null,r);}catch(_){return r;}};
 handle('scan-file',async(_e,p)=>{if(typeof p!=='string'||!path.isAbsolute(p))return null;
   try{const it=await scanInfo(p);const desk=[app.getPath('desktop'),path.join(process.env.PUBLIC||'',"Desktop")].map(d=>d.toLowerCase());
     if(desk.includes(path.dirname(p).toLowerCase()))it.rect=iconRect(await deskIcons(),p);return it;}catch(_){return null;}});
@@ -146,6 +201,7 @@ handle('desk-scan-pick',async()=>{
   if(!all.length)return null;const list=await deskIcons(),seen=all.filter(f=>iconRect(list,f)),from=seen.length?seen:all,f=from[Math.random()*from.length|0];
   scanLog('shortcuts '+all.length+', with a visible icon '+seen.length);
   try{const it=await scanInfo(f);it.rect=iconRect(list,f);return it;}catch(_){return null;}});
+handle('scan-log',(_e,t)=>{scanLog(String(t).slice(0,400));return true;});
 handle('game-running',async()=>new Promise(ok=>{const {execFile}=require('child_process'),o={windowsHide:true,timeout:8000};
   try{
     if(process.platform==='win32')execFile(path.join(process.env.SystemRoot||'C:\\Windows','System32','tasklist.exe'),['/FI','IMAGENAME eq NMS.exe','/NH','/FO','CSV'],o,(e,out)=>ok(!e&&/"NMS\.exe"/i.test(out||'')));
