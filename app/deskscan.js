@@ -1,10 +1,10 @@
-/* Laylaps scans things: a file dropped on him, or (only when switched on) a random desktop shortcut now and then.
+/* Laylaps scans things: a file dropped on him, or (only when switched on) a random desktop shortcut now and then (on unless switched off).
    He sees the name and the icon, nothing else. Nothing is opened and nothing leaves this computer. */
 (function(){
 'use strict';
 var B=window.nmscBridge;if(!B||!B.scanFile)return;
-var KEY='nmsc_deskscan',DAY='nmsc_deskscanday',busy=false,next=0,last='';
-function on(){return LS.get(KEY,false)===true;}
+var KEY='nmsc_deskscanon',DAY='nmsc_deskscanday',busy=false,next=Date.now()+40000,last='';   // first scan soon after he opens
+function on(){return LS.get(KEY,true)!==false;}
 function plan(){next=Date.now()+(10+Math.random()*15)*60000;}            // 10 to 25 minutes apart
 function comp(){return document.body.classList.contains('comp');}
 function free(){var b=document.getElementById('bub');return comp()&&!busy&&!window.__quiet&&!window.__stick&&!window.__cardOpen&&b&&b.hidden&&!LAY.asleep();}
@@ -77,10 +77,10 @@ async function show(it){
   finally{busy=false;window.__scanning=false;var o=document.getElementById('scanfx');if(o)o.remove();}
 }
 var picking=false,soon=0;
-async function random(){
+async function random(asked){
   if(busy||picking)return;picking=true;
   var it=null;try{it=await B.deskScanPick();}catch(e){}picking=false;
-  if(it)show(it);else if(comp())sentBubble('',T('Your desktop has no shortcuts for me to scan, {n}.',{n:LAY.nm()}));
+  if(it)show(it);else if(asked&&comp())sentBubble('',T('Your desktop has no shortcuts for me to scan, {n}.',{n:LAY.nm()}));
 }
 document.addEventListener('drop',async function(e){
   if(!comp()||busy||picking)return;var f=e.dataTransfer&&e.dataTransfer.files[0];if(!f)return;e.preventDefault();
@@ -93,6 +93,6 @@ setInterval(function(){
   var today=new Date().toDateString(),c=LS.get(DAY,null);if(!c||c.d!==today)c={d:today,n:0};
   plan();if(c.n>=12)return;                                                  // a few a day at most
   c.n++;LS.set(DAY,c);random();
-},60000);
-window.LAYSCAN={on:on,toggle:function(){LS.set(KEY,!on());next=0;clearTimeout(soon);if(on())soon=setTimeout(random,900);}};  // switching it on scans one straight away
+},10000);
+window.LAYSCAN={on:on,toggle:function(){LS.set(KEY,!on());next=0;clearTimeout(soon);if(on())soon=setTimeout(function(){random(true);},900);}};  // switching it on scans one straight away
 })();
