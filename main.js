@@ -277,7 +277,11 @@ handle('win-ignore',async(_e,on)=>{if(!win)return false;try{win.setIgnoreMouseEv
 handle('cursor-pos',async()=>screen.getCursorScreenPoint());
 handle('win-hide',async()=>{win.hide();return true;});
 handle('win-show',async()=>{if(!win.isVisible())centerWin();win.show();win.focus();return true;});
-handle('menu-popup',async(_e,items)=>{menuOpen=true;mkMenu(cleanMenu(items)).popup({window:win,callback:()=>{menuOpen=false;}});return true;});
+// stay: the settings list reopening after a tick. A Windows menu always closes on a click, so it comes back in the same spot each time.
+let stayAt=null;
+handle('menu-popup',async(_e,items,stay)=>{menuOpen=true;const o={window:win,callback:()=>{menuOpen=false;}};
+  if(!stay)stayAt=null;else{if(!stayAt)stayAt=screen.getCursorScreenPoint();const c=win.getContentBounds();o.x=Math.round(stayAt.x-c.x);o.y=Math.round(stayAt.y-c.y);}
+  mkMenu(cleanMenu(items)).popup(o);return true;});
 handle('tray-set',async(_e,o)=>{o=(o&&typeof o==='object')?o:{};o={title:str(o.title,100),toolTip:str(o.toolTip,100),menu:cleanMenu(o.menu)};
   const img=nativeImage.createFromPath(path.join(__dirname,'build','tray.png'));
   if(!tray){tray=new Tray(img);tray.on('click',()=>{if(win){centerWin();win.show();win.focus();}});}else tray.setImage(img);
