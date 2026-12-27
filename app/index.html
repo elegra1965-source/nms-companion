@@ -1904,19 +1904,19 @@ renderRules();renderRecent();renderDial();renderExp();renderLog();LAY.init();
       'body.lplaced #lcard{position:fixed;left:calc(var(--lx) + 6px)!important;margin-left:0!important;top:var(--lt)!important;bottom:var(--lb)!important}';
       document.head.appendChild(st);}
     window.__openView=openView;
-   const tick=(label,checked,click)=>({label,type:'checkbox',checked:!!checked,click});
+   const tick=(label,checked,click)=>({label,type:'checkbox',checked:!!checked,click,keep:true});
    const menu=async(focus)=>{const X=window.LAYX||{},V=window.LAYVOICE;let WS={on:{},scale:1};try{WS=await window.nmscBridge.widgetsGet();}catch(e){}try{await desktop.Menu.popup([
      ...(window.__nmscUpd?[{kind:'banner',label:T('Update now (v{v})',{v:window.__nmscUpd.latest}),click:()=>{try{window.nmscBridge.appDownload();}catch(e){}}}]:[]),
      {kind:'sec',label:'Laylaps',tone:'aq',open:true,items:[
        {label:'Ask me',click:()=>{try{X.ask();}catch(e){}}},{label:'Talk to me  (Alt+Shift+L)',click:()=>{try{V.listen();}catch(e){}}},{label:'Put me to sleep',click:()=>LAY.sleepNow()},tick('Quiet mode',X.isManual&&X.isManual(),()=>X.quiet()),
-       {kind:'seg',items:[{label:'Small',type:'radio',checked:csz==='s',click:()=>applySize('s')},{label:'Medium',type:'radio',checked:csz==='m',click:()=>applySize('m')},{label:'Large',type:'radio',checked:csz==='l',click:()=>applySize('l')}]},
+       {kind:'seg',items:[{label:'Small',keep:true,type:'radio',checked:csz==='s',click:()=>applySize('s')},{label:'Medium',keep:true,type:'radio',checked:csz==='m',click:()=>applySize('m')},{label:'Large',keep:true,type:'radio',checked:csz==='l',click:()=>applySize('l')}]},
        tick('3D Laylaps',L3D.enabled(),()=>{LS.set('nmsc_3d',!L3D.enabled());try{L3D.sync();}catch(e){}}),
        tick('Laylaps sounds',SND.on(),()=>{LS.set('nmsc_lsound',!SND.on());if(SND.on())startSnd();else stopSnd();}),
        {kind:'sub',label:'More Laylaps settings',items:[
          tick("Quiet while No Man's Sky runs",X.autoOn&&X.autoOn(),()=>X.auto()),
-         {kind:'sub',label:'While playing, sit in',items:[['tr','Top right'],['tl','Top left'],['br','Bottom right'],['bl','Bottom left'],['stay','Stay where I am']].map(c=>({label:c[1],type:'radio',checked:!!X.corner&&X.corner()===c[0],click:()=>X.setCorner(c[0])}))},
+         {kind:'sub',label:'While playing, sit in',items:[['tr','Top right'],['tl','Top left'],['br','Bottom right'],['bl','Bottom left'],['stay','Stay where I am']].map(c=>({label:c[1],keep:true,type:'radio',checked:!!X.corner&&X.corner()===c[0],click:()=>X.setCorner(c[0])}))},
          tick('Speak answers out loud',X.speakOn&&X.speakOn(),()=>X.speak()),
-         {kind:'sub',label:'His voice',items:(X.styles||[]).map(c=>({label:c[1]+(X.voiceNote?X.voiceNote(c[0]):''),type:'radio',checked:X.style()===c[0],click:()=>X.setStyle(c[0])}))},
+         {kind:'sub',label:'His voice',items:(X.styles||[]).map(c=>({label:c[1]+(X.voiceNote?X.voiceNote(c[0]):''),keep:true,type:'radio',checked:X.style()===c[0],click:()=>X.setStyle(c[0])}))},
          tick('Always listening  (Hey Laylaps)',V&&V.always(),()=>{try{V.setAlways(!V.always());}catch(e){}}),
          tick('Spot portal addresses I copy',X.clipOn&&X.clipOn(),()=>X.clip()),
          tick('Hover hum and random beeps',LS.get('nmsc_lhum',false)===true,()=>{LS.set('nmsc_lhum',LS.get('nmsc_lhum',false)!==true);stopSnd();startSnd();}),
@@ -1926,14 +1926,14 @@ renderRules();renderRecent();renderDial();renderExp();renderLog();LAY.init();
          tick('Start with my computer',X.startOn&&X.startOn(),()=>X.start()),
          {label:'Laylaps setup...',click:()=>{LS.set('nmsc_openlay',true);setMode('full');}}]}]},
      {kind:'sec',label:'Widgets',tone:'am',fly:true,open:focus==='widgets',hint:T('{n} on',{n:Object.keys(WS.on||{}).filter(k=>WS.on[k]).length}),items:[
-       {kind:'grid',items:[['status','Exosuit'],['exp','Expedition'],['weather','Weather scan'],['home','Home planet'],['pet','Companion of the day'],['planet','Planet of the day'],['clock','Portal clock'],['timer','Portal timer']].map(c=>({label:c[1],type:'checkbox',checked:!!(WS.on&&WS.on[c[0]]),keep:true,click:()=>{try{WS.on[c[0]]=!WS.on[c[0]];window.nmscBridge.widgetSet(c[0],!!WS.on[c[0]]);}catch(e){}}}))},
+       {kind:'grid',items:[['status','Exosuit'],['exp','Expedition'],['weather','Weather scan'],['home','Home planet'],['pet','Companion of the day'],['planet','Planet of the day'],['clock','Portal clock'],['timer','Portal timer']].map(c=>({label:c[1],keep:true,type:'checkbox',checked:!!(WS.on&&WS.on[c[0]]),keep:true,click:()=>{try{WS.on[c[0]]=!WS.on[c[0]];window.nmscBridge.widgetSet(c[0],!!WS.on[c[0]]);}catch(e){}}}))},
        {kind:'seg',items:[{label:'All on',click:()=>{try{window.nmscBridge.widgetsAll(true);}catch(e){}}},{label:'All off',click:()=>{try{window.nmscBridge.widgetsAll(false);}catch(e){}}},{label:WS.hidden?'Show':'Hide all',click:()=>{try{window.nmscBridge.widgetsHidden(!WS.hidden);}catch(e){}}}]},
        {kind:'sub',label:'Layout',items:[
-         {kind:'sub',label:'Place on screen',items:[['free','Free (where I put them)'],['folder','One button (fans out)'],['right','Column, right edge'],['left','Column, left edge'],['top','Row, top edge'],['bottom','Row, bottom edge']].map(c=>({label:c[1],type:'radio',checked:(WS.arrange||'free')===c[0],click:()=>{try{window.nmscBridge.widgetsArrange(c[0]);}catch(e){}}}))},
-         {kind:'sub',label:'One button style',items:[['stack','Stack'],['radial','Wheel'],['arc','Arc'],['grid','Grid']].map(c=>({label:c[1],type:'radio',checked:(WS.foldLayout||'stack')===c[0],click:()=>{try{window.nmscBridge.widgetsFoldLayout(c[0]);if((WS.arrange||'free')!=='folder'){WS.arrange='folder';window.nmscBridge.widgetsArrange('folder');}}catch(e){}}}))},
-         {kind:'sub',label:'Widget shape',items:[['square','Square'],['wide','Wide'],['tall','Tall']].map(c=>({label:c[1],type:'radio',checked:(WS.shape||'square')===c[0],click:()=>{try{window.nmscBridge.widgetsShape(c[0]);}catch(e){}}}))},
-         {kind:'sub',label:'Widget size',items:[[0.8,'Small'],[1,'Medium'],[1.3,'Large']].map(c=>({label:c[1],type:'radio',checked:(WS.scale||1)===c[0],click:()=>{try{window.nmscBridge.widgetsScale(c[0]);}catch(e){}}}))}]},
-       {kind:'sub',label:'Options',items:[['onTop','Keep on top of other windows'],['fade','Fade when not in use'],['hideGame',"Hide while No Man's Sky runs"]].map(c=>({label:c[1],type:'checkbox',checked:!!WS[c[0]],keep:true,click:()=>{try{WS[c[0]]=!WS[c[0]];window.nmscBridge.widgetsPref(c[0],!!WS[c[0]]);}catch(e){}}}))}]},
+         {kind:'sub',label:'Place on screen',items:[['free','Free (where I put them)'],['folder','One button (fans out)'],['right','Column, right edge'],['left','Column, left edge'],['top','Row, top edge'],['bottom','Row, bottom edge']].map(c=>({label:c[1],keep:true,type:'radio',checked:(WS.arrange||'free')===c[0],click:()=>{try{window.nmscBridge.widgetsArrange(c[0]);}catch(e){}}}))},
+         {kind:'sub',label:'One button style',items:[['stack','Stack'],['radial','Wheel'],['arc','Arc'],['grid','Grid']].map(c=>({label:c[1],keep:true,type:'radio',checked:(WS.foldLayout||'stack')===c[0],click:()=>{try{window.nmscBridge.widgetsFoldLayout(c[0]);if((WS.arrange||'free')!=='folder'){WS.arrange='folder';window.nmscBridge.widgetsArrange('folder');}}catch(e){}}}))},
+         {kind:'sub',label:'Widget shape',items:[['square','Square'],['wide','Wide'],['tall','Tall']].map(c=>({label:c[1],keep:true,type:'radio',checked:(WS.shape||'square')===c[0],click:()=>{try{window.nmscBridge.widgetsShape(c[0]);}catch(e){}}}))},
+         {kind:'sub',label:'Widget size',items:[[0.8,'Small'],[1,'Medium'],[1.3,'Large']].map(c=>({label:c[1],keep:true,type:'radio',checked:(WS.scale||1)===c[0],click:()=>{try{window.nmscBridge.widgetsScale(c[0]);}catch(e){}}}))}]},
+       {kind:'sub',label:'Options',items:[['onTop','Keep on top of other windows'],['fade','Fade when not in use'],['hideGame',"Hide while No Man's Sky runs"]].map(c=>({label:c[1],keep:true,type:'checkbox',checked:!!WS[c[0]],click:()=>{try{WS[c[0]]=!WS[c[0]];window.nmscBridge.widgetsPref(c[0],!!WS[c[0]]);}catch(e){}}}))}]},
      {kind:'sec',label:'Tools',tone:'st',open:true,items:[{kind:'grid',items:[{label:'Expedition',click:()=>openView('exp')},{label:'Dialer',click:()=>openView('dial')},{label:'Atlas',click:()=>openView('atlas')},{label:'Catalogue',click:()=>openView('note')}]}]},
      {kind:'sec',label:'Alerts',tone:'gr',open:false,items:[tick('Alerts on',!LS.get('nmsc_mute',false),()=>LS.set('nmsc_mute',!LS.get('nmsc_mute',false)))]},
      {kind:'sec',label:'Help',tone:'gy',open:false,items:[{label:'What can I say?',click:()=>{try{V.help();}catch(e){}}},{label:'Report a voice problem',click:()=>{try{V.report();}catch(e){}}},{label:'Send feedback',click:()=>{try{window.open('https://companion.nomansskyhub.app/?feedback=1','_blank');}catch(e){}}}]},
