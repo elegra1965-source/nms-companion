@@ -103,11 +103,49 @@ const scanInfo=async p=>{
   let icon='';try{const i=await app.getFileIcon(target,{size:process.platform==='darwin'?'normal':'large'});if(!i.isEmpty())icon=i.toDataURL();}catch(_){}
   const hide=['.lnk','.url','.exe','.desktop','.app','.appref-ms'].includes(ext);
   return{name:(hide?path.basename(p,path.extname(p)):path.basename(p)).slice(0,60),icon,folder:st.isDirectory()&&ext!=='.app'};};
-handle('scan-file',async(_e,p)=>{if(typeof p!=='string'||!path.isAbsolute(p))return null;try{return await scanInfo(p);}catch(_){return null;}});
+/* where the desktop icons are on screen (Windows only, read through UI Automation; nothing is changed) */
+const ICON_PS=`$ErrorActionPreference='Stop'
+[Console]::OutputEncoding=[Text.Encoding]::UTF8
+Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+Add-Type -Namespace N -Name U -MemberDefinition @'
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+[System.Runtime.InteropServices.DllImport("user32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode)] public static extern System.IntPtr FindWindowEx(System.IntPtr p,System.IntPtr a,string c,string t);
+[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern System.IntPtr WindowFromPoint(long pt);
+'@
+$null=[N.U]::SetProcessDPIAware()
+$z=[IntPtr]::Zero;$no=[NullString]::Value
+$def=[N.U]::FindWindowEx([N.U]::FindWindowEx($z,$z,'Progman',$no),$z,'SHELLDLL_DefView',$no)
+$w=$z
+while($def -eq $z){$w=[N.U]::FindWindowEx($z,$w,'WorkerW',$no);if($w -eq $z){break};$def=[N.U]::FindWindowEx($w,$z,'SHELLDLL_DefView',$no)}
+$list=[N.U]::FindWindowEx($def,$z,'SysListView32',$no)
+$el=[System.Windows.Automation.AutomationElement]::FromHandle($list)
+$out=foreach($i in $el.FindAll([System.Windows.Automation.TreeScope]::Children,[System.Windows.Automation.Condition]::TrueCondition)){
+$r=$i.Current.BoundingRectangle
+if($r.Width -gt 0 -and $r.Width -lt 2000){
+$cx=[long][math]::Round($r.X+$r.Width/2);$cy=[long][math]::Round($r.Y+$r.Height*0.35)
+$h=[N.U]::WindowFromPoint(($cy -shl 32) -bor ($cx -band [long]4294967295))
+[pscustomobject]@{n=$i.Current.Name;x=[int]$r.X;y=[int]$r.Y;w=[int]$r.Width;h=[int]$r.Height;v=($h -eq $list)}}}
+ConvertTo-Json -Compress -InputObject @($out)`;
+const scanLog=t=>{if(!app.isPackaged)try{fs.appendFileSync(path.join(app.getAppPath(),'scan-log.txt'),new Date().toISOString()+' '+t+'\n');}catch(_){}};
+const deskIcons=()=>new Promise(ok=>{if(process.platform!=='win32')return ok([]);
+  try{const f=path.join(app.getPath('userData'),'desk-icons.ps1');fs.writeFileSync(f,ICON_PS);
+    require('child_process').execFile('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',f],{windowsHide:true,timeout:9000,maxBuffer:4e6},(err,out,se)=>{
+      try{if(err)throw err;const l=JSON.parse(out.trim()||'[]');scanLog('icons found '+l.length+', uncovered '+l.filter(i=>i.v).length);ok(l);}catch(e){scanLog('icon lookup failed: '+String(se||e.message).slice(0,600));ok([]);}});
+  }catch(e){scanLog('icon lookup failed: '+e.message);ok([]);}});
+/* the picture part of a desktop item, in the same units as the window */
+const iconRect=(list,file)=>{const a=path.basename(file).toLowerCase(),b=path.basename(file,path.extname(file)).toLowerCase();
+  const i=list.find(x=>x.v&&x.n&&(x.n.toLowerCase()===a||x.n.toLowerCase()===b));if(!i)return null;
+  const s=Math.round(Math.min(i.w,i.h*.62)),r={x:Math.round(i.x+(i.w-s)/2),y:i.y+2,width:s,height:s};
+  try{return screen.screenToDipRect(null,r);}catch(_){return r;}};
+handle('scan-file',async(_e,p)=>{if(typeof p!=='string'||!path.isAbsolute(p))return null;
+  try{const it=await scanInfo(p);const desk=[app.getPath('desktop'),path.join(process.env.PUBLIC||'',"Desktop")].map(d=>d.toLowerCase());
+    if(desk.includes(path.dirname(p).toLowerCase()))it.rect=iconRect(await deskIcons(),p);return it;}catch(_){return null;}});
 handle('desk-scan-pick',async()=>{
   const dirs=[app.getPath('desktop')];if(process.platform==='win32'&&process.env.PUBLIC)dirs.push(path.join(process.env.PUBLIC,'Desktop'));
   const all=[];for(const d of dirs){try{for(const f of await fs.promises.readdir(d))if(/\.(lnk|url|exe|desktop|app|appref-ms)$/i.test(f))all.push(path.join(d,f));}catch(_){}}
-  if(!all.length)return null;try{return await scanInfo(all[Math.random()*all.length|0]);}catch(_){return null;}});
+  if(!all.length)return null;const list=await deskIcons(),seen=all.filter(f=>iconRect(list,f)),from=seen.length?seen:all,f=from[Math.random()*from.length|0];
+  scanLog('shortcuts '+all.length+', with a visible icon '+seen.length);
+  try{const it=await scanInfo(f);it.rect=iconRect(list,f);return it;}catch(_){return null;}});
 handle('game-running',async()=>new Promise(ok=>{const {execFile}=require('child_process'),o={windowsHide:true,timeout:8000};
   try{
     if(process.platform==='win32')execFile(path.join(process.env.SystemRoot||'C:\\Windows','System32','tasklist.exe'),['/FI','IMAGENAME eq NMS.exe','/NH','/FO','CSV'],o,(e,out)=>ok(!e&&/"NMS\.exe"/i.test(out||'')));
