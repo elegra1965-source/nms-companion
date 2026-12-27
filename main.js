@@ -96,6 +96,18 @@ handle('win-get',async()=>win.getBounds());
 handle('win-areas',async()=>screen.getAllDisplays().map(d=>d.workArea));
 handle('win-setb',async(_e,b)=>{b=winOpts(b);const c=win.getBounds();win.setBounds(fitB({x:b.x!==undefined?b.x:c.x,y:b.y!==undefined?b.y:c.y,width:b.width||c.width,height:b.height||c.height},opts));return true;});
 // is No Man's Sky running? Only the list of running programs is checked, on this computer
+/* Laylaps scans things: name and icon only, nothing is opened or sent */
+const scanInfo=async p=>{
+  const st=await fs.promises.stat(p),ext=path.extname(p).toLowerCase();let target=p;
+  if(process.platform==='win32'&&ext==='.lnk'){try{const t=shell.readShortcutLink(p).target;if(t&&fs.existsSync(t))target=t;}catch(_){}}
+  let icon='';try{const i=await app.getFileIcon(target,{size:process.platform==='darwin'?'normal':'large'});if(!i.isEmpty())icon=i.toDataURL();}catch(_){}
+  const hide=['.lnk','.url','.exe','.desktop','.app','.appref-ms'].includes(ext);
+  return{name:(hide?path.basename(p,path.extname(p)):path.basename(p)).slice(0,60),icon,folder:st.isDirectory()&&ext!=='.app'};};
+handle('scan-file',async(_e,p)=>{if(typeof p!=='string'||!path.isAbsolute(p))return null;try{return await scanInfo(p);}catch(_){return null;}});
+handle('desk-scan-pick',async()=>{
+  const dirs=[app.getPath('desktop')];if(process.platform==='win32'&&process.env.PUBLIC)dirs.push(path.join(process.env.PUBLIC,'Desktop'));
+  const all=[];for(const d of dirs){try{for(const f of await fs.promises.readdir(d))if(/\.(lnk|url|exe|desktop|app|appref-ms)$/i.test(f))all.push(path.join(d,f));}catch(_){}}
+  if(!all.length)return null;try{return await scanInfo(all[Math.random()*all.length|0]);}catch(_){return null;}});
 handle('game-running',async()=>new Promise(ok=>{const {execFile}=require('child_process'),o={windowsHide:true,timeout:8000};
   try{
     if(process.platform==='win32')execFile(path.join(process.env.SystemRoot||'C:\\Windows','System32','tasklist.exe'),['/FI','IMAGENAME eq NMS.exe','/NH','/FO','CSV'],o,(e,out)=>ok(!e&&/"NMS\.exe"/i.test(out||'')));
