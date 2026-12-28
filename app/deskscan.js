@@ -26,9 +26,13 @@ var SELF=["Scan complete: {x}. That is me, {n}. I am more than a shortcut. I thi
  "Scan complete: {x}. I looked inward, {n}, and found the number 16. We do not speak of it.",
  "Scan complete: {x}. A door that opens onto me. Am I the traveller, or the destination?",
  "Scan complete: {x}. Every version of me began with a click here, {n}. Thank you for making it."];
+var HOME=["Scan complete: {x}. Home, {n}. 18 quintillion worlds behind one small door.",
+ "Scan complete: {x}. The Atlas is waiting in there. I would knock first.",
+ "Scan complete: {x}. Just sixteen minutes, {n}? You said that last time.",
+ "Scan complete: {x}. Careful, {n}. Time moves differently past this door."];
 var FOLDER='Scan complete: {x}. A folder, {n}. Bigger on the inside, I suspect.';
 var bags={};function pick(key,list){var b=bags[key];if(!b||!b.length){b=bags[key]=list.slice().sort(function(){return Math.random()-.5;});if(b[b.length-1]===last&&b.length>1)b.unshift(b.pop());}last=b.pop();return last;}   // every line once before any repeats
-function verdict(it){var s=/nms companion|laylaps/i.test(it.name)?pick('self',SELF):it.folder?FOLDER:pick('all',LINES);return T(s,{x:it.name,n:LAY.nm()});}
+function verdict(it){var s=/nms companion|laylaps/i.test(it.name)?pick('self',SELF):/no man.?s sky/i.test(it.name)?pick('nms',HOME):it.folder?FOLDER:pick('all',LINES);return T(s,{x:it.name,n:LAY.nm()});}
 var NS='http://www.w3.org/2000/svg',UC=[[0,[47,124,255]],[45,[0,229,255]],[75,[110,255,200]],[100,[240,165,0]]];
 function col(p){for(var i=1;i<UC.length;i++)if(p<=UC[i][0]){var a=UC[i-1],c=UC[i],k=(p-a[0])/(c[0]-a[0]);return 'rgb('+a[1].map(function(v,j){return Math.round(v+(c[1][j]-v)*k);})+')';}return 'rgb(240,165,0)';}
 function el(tag,at,up){var e=document.createElementNS(NS,tag);for(var k in at)e.setAttribute(k,at[k]);if(up)up.appendChild(e);return e;}

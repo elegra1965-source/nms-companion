@@ -225,6 +225,8 @@ const scanned=[];
 handle('desk-scan-pick',async()=>{
   const dirs=[app.getPath('desktop')];if(process.platform==='win32'&&process.env.PUBLIC)dirs.push(path.join(process.env.PUBLIC,'Desktop'));
   const all=[];for(const d of dirs){try{for(const f of await fs.promises.readdir(d))if(/\.(lnk|url|exe|desktop|app|appref-ms)$/i.test(f))all.push(path.join(d,f));}catch(_){}}
+  const only=(process.env.NMSC_SCANONLY||'').toLowerCase().replace(/[^a-z0-9]/g,'');   // test/filming: scan just the shortcut with this name
+  if(only){const m=all.filter(f=>path.basename(f).replace(/\.[^.]+$/,'').toLowerCase().replace(/[^a-z0-9]/g,'')===only);scanLog('scan only '+only+', found '+m.length);all.splice(0,all.length,...m);}
   if(!all.length)return null;const list=await deskIcons(),seen=all.filter(f=>iconRect(list,f));
   // desktop covered (Windows): go to the taskbar instead, to the program's own button when it has one
   const covered=!seen.length&&process.platform==='win32',btns=covered?await taskButtons():[],barred=covered?all.filter(f=>taskRect(btns,f)):[];
