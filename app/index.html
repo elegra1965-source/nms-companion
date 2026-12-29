@@ -1493,18 +1493,29 @@ async function wxTick(){const P=prefs;if(!S.place||!(P.rain||P.severe||P.temp||P
 const booted=Date.now();
 function memOn(){return LS.get('nmsc_memon',true)!==false;}
 function memPick(test){const m=LS.get('nmsc_mem',{})||{},said=m.said||{},old=Date.now()-432e5,o=[];
+ const fresh=k=>test||!said[k],was=r=>test||!(r.t>old),any=a=>a[Math.random()*a.length|0];
  (LS.get('nmsc_gamelog',[])||[]).forEach(x=>{if(!m.longest||x.ms>m.longest.ms)m.longest=x;});
  const L=m.longest;if(L&&(test||(L.ms>=72e5&&L.end<old&&!said['long:'+L.end])))o.push({k:'long:'+L.end,long:L});
- const r=(LS.get('nmsc_recent',[])||[])[0];const h=r&&(r.h||r);if(h&&(test||(!(r.t>old)&&!said['dial:'+h])))o.push({k:'dial:'+h,hex:h});
- return o.length?o[Math.random()*o.length|0]:null;}
+ const pets=(LS.get('nmsc_petlook',[])||[]).filter(r=>was(r)&&fresh('pet:'+r.h));if(pets.length){const p=any(pets);o.push({k:'pet:'+p.h,pet:p});}
+ const rec=(LS.get('nmsc_recent',[])||[]).map(r=>typeof r==='string'?{h:r,g:LS.get('nmsc_gal',0)}:r),petH=(LS.get('nmsc_petlook',[])||[]).map(r=>r.h);
+ const d=rec[0];if(d&&was(d)&&fresh('dial:'+d.h)&&!petH.includes(d.h))o.push({k:'dial:'+d.h,dial:d});
+ const wx=rec.filter(r=>was(r)&&fresh('wx:'+r.h)).map(r=>{let i=null;try{window.NMS_T=T;i=window.NMSStorm&&NMSStorm.stormInfo(r.h,r.g|0);}catch(e){}return i&&{r:r,i:i};}).filter(Boolean);
+ if(wx.length){const w=any(wx);o.push({k:'wx:'+w.r.h,wx:w});}
+ return o;}
+let memTest=0;
+function cardAfter(hex,g,title){const b=$('#bub'),end=Date.now()+40000,w=setInterval(()=>{if(Date.now()>end){clearInterval(w);return;}if(b.hidden&&!window.__cardOpen){clearInterval(w);try{LAYX.showAddr(hex,null,title,g);}catch(e){}}},500);}
 function memory(test){if(!comp()||(!test&&!memOn()))return false;const day=new Date().toDateString(),m=LS.get('nmsc_mem',{})||{};
  if(!test&&(m.day===day||Date.now()-booted<6e5||Math.random()>.05))return false;
- const x=memPick(test);if(!x)return false;
+ const all=memPick(test);if(!all.length)return false;
+ const x=test?all[memTest++%all.length]:all[Math.random()*all.length|0];
  if(!test){m.day=day;m.said=Object.assign({},m.said,{[x.k]:Date.now()});}
  if(x.long){m.longest=x.long;const d=new Date(x.long.end).toLocaleDateString((window.NMSI&&NMSI.lang())||'en',{day:'numeric',month:'long'}),mins=Math.round(x.long.ms/6e4),h=Math.floor(mins/60);
   sentBubble('',T('I still remember your long session on {d}, {n}. {t} out there. I kept count.',{d:d,n:nick(),t:h?T('{h} h {m} min',{h:h,m:mins%60}):T('{m} min',{m:mins})}));}
- else{sentBubble('',T('The last address you dialled is still on my mind, {n}. Did you reach it?',{n:nick()}));
-  const b=$('#bub'),end=Date.now()+40000,w=setInterval(()=>{if(Date.now()>end){clearInterval(w);return;}if(b.hidden&&!window.__cardOpen){clearInterval(w);try{LAYX.showAddr(x.hex,null,T('Last address you dialled'));}catch(e){}}},500);}
+ else if(x.pet){sentBubble('',x.pet.x?T('Did you find it, {n}? You went looking for {x}. Did it let you adopt it?',{n:nick(),x:x.pet.x}):T('You went looking for a rare pet, {n}. Did you find it? Did you adopt it?',{n:nick()}));
+  cardAfter(x.pet.h,x.pet.g,T('Rare pet you looked for'));}
+ else if(x.wx){const i=x.wx.i;sentBubble('',T('I checked the weather where you dialled before, {n}. {w}.',{n:nick(),w:i.txt+(i.min?' \u00b7 '+i.min:'')}));
+  cardAfter(x.wx.r.h,x.wx.r.g,T('Address you dialled'));}
+ else{sentBubble('',T('The last address you dialled is still on my mind, {n}. Did you reach it?',{n:nick()}));cardAfter(x.dial.h,x.dial.g,T('Last address you dialled'));}
  LS.set('nmsc_mem',m);lastSpoke=Date.now();return true;}
 /* the ticker */
 async function tick(){remCheck();if(!comp()||LS.get('nmsc_mute',false))return;
@@ -1785,7 +1796,7 @@ function pfRender(){if($('#pfBox').hidden)return;const tv=$('#pfT').value,gv=$('
   const h=document.createElement('h3');h.textContent=p[1]||('Unnamed '+PD.t[p[2]]);const tg=document.createElement('span');tg.className='tg';tg.textContent=PD.t[p[2]].toUpperCase();h.appendChild(tg);b.appendChild(h);
   b.appendChild(miniGlyphs(hex));const q=document.createElement('p');q.textContent=hex+' · '+PD.g[p[3]]+' · '+(p[5]||('Planet '+parseInt(hex.charAt(0),16)));b.appendChild(q);
   const bt=document.createElement('div');bt.className='btns';
-  const d=document.createElement('button');d.className='btn';d.textContent='DIAL IT';d.onclick=()=>dialGo(hex,p[3]);bt.appendChild(d);
+  const d=document.createElement('button');d.className='btn';d.textContent='DIAL IT';d.onclick=()=>{LS.set('nmsc_petlook',[{h:hex,g:p[3],x:p[1]||'',t:Date.now()},...(LS.get('nmsc_petlook',[])||[]).filter(r=>r.h!==hex)].slice(0,10));dialGo(hex,p[3]);};bt.appendChild(d);
   const a=document.createElement('a');a.className='btn am';a.textContent='MAP';a.target='_blank';a.rel='noopener';a.href='https://map.nomansskyhub.app/?arrival=1&addr='+hex+'&galaxy='+p[3]+'&enter=1';bt.appendChild(a);
   const x=document.createElement('a');x.className='btn';x.textContent='XENODEX CARD';x.target='_blank';x.rel='noopener';x.href='https://xenodexnomanssky.fun/?tab=pets&id='+p[0];bt.appendChild(x);
   b.appendChild(bt);e.appendChild(b);$('#pfList').appendChild(e);});

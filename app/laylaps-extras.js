@@ -229,16 +229,18 @@ window.addEventListener('blur',function(){var i=card&&card.querySelector('input'
 /* ---- portal addresses you copy (off until switched on) ---- */
 var CL='nmsc_clip',seen=null,seenImg=null,reading=false,ticks=0;
 function clipOn(){return get(CL,false)===true;}
-function showAddr(hex,pic,title){
+function showAddr(hex,pic,title,gal){
+  var gn=gal!=null&&GN[gal]?(+gal+1)+' · '+GN[gal]:'';
   openCard(function(c){
     c.appendChild(el('div','k',title||T2('Portal address spotted')));
     if(pic){var p=new Image();p.src=pic.crop;p.alt=T2('Your picture');p.style.cssText='display:block;width:100%;height:auto;margin-bottom:5px';p.style.aspectRatio=pic.ratio;c.appendChild(p);}
     var g=el('div','g');hex.split('').forEach(function(h){var im=new Image();im.src=A.g[h];im.alt='Glyph '+h;g.appendChild(im);});c.appendChild(g);
     c.appendChild(el('div','h',hex));
+    if(gn)c.appendChild(el('div','n',gn));
     if(pic){c.appendChild(el('div','n',pic.gal>=0?T2('Galaxy read from the picture: {g}.',{g:(pic.gal+1)+' · '+GN[pic.gal]}):T2('No galaxy name found in the picture.')));
       c.appendChild(el('div','n',T2('Check the glyphs against your picture. Small pictures can fool me.')));}
     var r=el('div','r'),go=el('button',null,T2('DIAL IT')),no=el('button',null,T2('CLOSE'));r.appendChild(go);r.appendChild(no);c.appendChild(r);
-    go.onclick=function(){closeCard();if(pic&&pic.gal>=0)set('nmsc_gal',pic.gal);dial(hex);};no.onclick=closeCard;
+    go.onclick=function(){closeCard();if(pic&&pic.gal>=0)set('nmsc_gal',pic.gal);else if(gn)set('nmsc_gal',+gal);dial(hex);};no.onclick=closeCard;
   });
   cardT=setTimeout(closeCard,pic?60000:25000);
 }
@@ -362,7 +364,7 @@ function toggleClip(){
   if(clipOn()){clipPoll();say('Copy a portal address, or snip a picture of its glyphs, {n}, and I will show you the address.');}else closeCard();
 }
 function dial(hex){set('nmsc_dialpend',hex);if(comp()&&window.__openView)window.__openView('dial');setTimeout(applyDial,700);}
-function applyDial(){var h=get('nmsc_dialpend',null);if(!h||comp())return;set('nmsc_dialpend',null);try{tab('dial');setAddr(h);}catch(e){}}
+function applyDial(){var h=get('nmsc_dialpend',null);if(!h||comp())return;set('nmsc_dialpend',null);try{var g=get('nmsc_gal',null);if(g!=null)$('#gal').value=g;tab('dial');setAddr(h);}catch(e){}}
 
 /* ---- start with the computer ---- */
 var startOn=false,startOk=false;
