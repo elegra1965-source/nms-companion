@@ -1499,10 +1499,15 @@ function memPick(test){const m=LS.get('nmsc_mem',{})||{},said=m.said||{},old=Dat
  const pets=(LS.get('nmsc_petlook',[])||[]).filter(r=>was(r)&&fresh('pet:'+r.h));if(pets.length){const p=any(pets);o.push({k:'pet:'+p.h,pet:p});}
  const rec=(LS.get('nmsc_recent',[])||[]).map(r=>typeof r==='string'?{h:r,g:LS.get('nmsc_gal',0)}:r),petH=(LS.get('nmsc_petlook',[])||[]).map(r=>r.h);
  const d=rec[0];if(d&&was(d)&&fresh('dial:'+d.h)&&!petH.includes(d.h))o.push({k:'dial:'+d.h,dial:d});
- const wx=rec.filter(r=>was(r)&&fresh('wx:'+r.h)).map(r=>{let i=null;try{window.NMS_T=T;i=window.NMSStorm&&NMSStorm.stormInfo(r.h,r.g|0);}catch(e){}return i&&{r:r,i:i};}).filter(Boolean);
+ const wx=rec.filter(r=>was(r)&&fresh('wx:'+r.h)).map(r=>{let i=null;try{window.NMS_T=T;i=window.NMSStorm&&NMSStorm.stormInfo(r.h,r.g|0);}catch(e){}return i&&i.txt!==T('Storms on gas giant moons are not worked out')&&{r:r,i:i};}).filter(Boolean);
  if(wx.length){const w=any(wx);o.push({k:'wx:'+w.r.h,wx:w});}
  return o;}
 let memTest=0;
+/* how he words the storm, worked out from the PC clock (the Dialer keeps its own line) */
+function stormSay(i){if(!i.cls)return i.txt;const t=(i.txt.match(/\d\d:\d\d/)||[''])[0],on=i.cls==='st-on';
+ const x=i.txt===T(on?'Extreme storm now, clears {t}':'Extreme storm due {t}',{t:t});
+ const o=on?[T(x?'Extreme storm currently active':'Storm currently active'),i.txt]:[T(x?'Extreme storm starting at {t}':'Storm starting at {t}',{t:t}),T(x?'Extreme storm starting in {m} min':'Storm starting in {m} min',{m:((i.min||'').match(/\d+/)||[''])[0]})];
+ return o[Math.random()*o.length|0];}
 function cardAfter(hex,g,title){const b=$('#bub'),end=Date.now()+40000,w=setInterval(()=>{if(Date.now()>end){clearInterval(w);return;}if(b.hidden&&!window.__cardOpen){clearInterval(w);try{LAYX.showAddr(hex,null,title,g);}catch(e){}}},500);}
 function memory(test){if(!comp()||(!test&&!memOn()))return false;const day=new Date().toDateString(),m=LS.get('nmsc_mem',{})||{};
  if(!test&&(m.day===day||Date.now()-booted<6e5||Math.random()>.05))return false;
@@ -1513,7 +1518,7 @@ function memory(test){if(!comp()||(!test&&!memOn()))return false;const day=new D
   sentBubble('',T('I still remember your long session on {d}, {n}. {t} out there. I kept count.',{d:d,n:nick(),t:h?T('{h} h {m} min',{h:h,m:mins%60}):T('{m} min',{m:mins})}));}
  else if(x.pet){sentBubble('',x.pet.x?T('Did you find it, {n}? You went looking for {x}. Did it let you adopt it?',{n:nick(),x:x.pet.x}):T('You went looking for a rare pet, {n}. Did you find it? Did you adopt it?',{n:nick()}));
   cardAfter(x.pet.h,x.pet.g,T('Rare pet you looked for'));}
- else if(x.wx){const i=x.wx.i;sentBubble('',T('I checked the weather where you dialled before, {n}. {w}.',{n:nick(),w:i.txt+(i.min?' \u00b7 '+i.min:'')}));
+ else if(x.wx){const i=x.wx.i;sentBubble('',T('I checked the weather where you dialled before, {n}. {w}.',{n:nick(),w:stormSay(i)}));
   cardAfter(x.wx.r.h,x.wx.r.g,T('Address you dialled'));}
  else{sentBubble('',T('The last address you dialled is still on my mind, {n}. Did you reach it?',{n:nick()}));cardAfter(x.dial.h,x.dial.g,T('Last address you dialled'));}
  LS.set('nmsc_mem',m);lastSpoke=Date.now();return true;}
