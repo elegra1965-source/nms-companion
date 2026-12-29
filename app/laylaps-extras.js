@@ -67,6 +67,7 @@ async function poll(){
       var ms=rec.last-rec.since;applyQuiet();await goHome(rec.move);
       if(ms>=3e5&&autoOn()){
         var log=(get(LOG,[])||[]).filter(function(x){return now-x.end<6048e5;});log.push({end:now,ms:ms});set(LOG,log.slice(-60));
+        var mem=get('nmsc_mem',{})||{};if(!mem.longest||ms>mem.longest.ms){mem.longest={end:now,ms:ms};set('nmsc_mem',mem);}
         var week=log.reduce(function(a,x){return a+x.ms;},0);
         if(log.length>1)say('Welcome back, {n}. {t} out there this time, {w} this week.',{t:dur(ms),w:dur(week)});
         else say('Welcome back, {n}. You were out there for {t}.',{t:dur(ms)});
@@ -228,9 +229,9 @@ window.addEventListener('blur',function(){var i=card&&card.querySelector('input'
 /* ---- portal addresses you copy (off until switched on) ---- */
 var CL='nmsc_clip',seen=null,seenImg=null,reading=false,ticks=0;
 function clipOn(){return get(CL,false)===true;}
-function showAddr(hex,pic){
+function showAddr(hex,pic,title){
   openCard(function(c){
-    c.appendChild(el('div','k',T2('Portal address spotted')));
+    c.appendChild(el('div','k',title||T2('Portal address spotted')));
     if(pic){var p=new Image();p.src=pic.crop;p.alt=T2('Your picture');p.style.cssText='display:block;width:100%;height:auto;margin-bottom:5px';p.style.aspectRatio=pic.ratio;c.appendChild(p);}
     var g=el('div','g');hex.split('').forEach(function(h){var im=new Image();im.src=A.g[h];im.alt='Glyph '+h;g.appendChild(im);});c.appendChild(g);
     c.appendChild(el('div','h',hex));
@@ -414,7 +415,7 @@ function voiceNote(id){
   if(getting&&gettingAt===at)return '  (downloading '+dlPct+'%)';
   return '  (download '+(at?'350':'65')+' MB)';
 }
-window.LAYX={voiceNote:voiceNote,styles:STYLES,style:style,setStyle:setStyle,wantSpeak:wantSpeak,corner:corner,setCorner:setCorner,answered:answered,ask:ask,closeCard:closeCard,quiet:toggleQuiet,isManual:manual,auto:toggleAuto,autoOn:autoOn,speak:toggleSpeak,speakOn:speakOn,clip:toggleClip,clipOn:clipOn,start:toggleStart,startOn:function(){return startOn;},poll:poll,paint:paint,clipPoll:clipPoll,hush:hush};
+window.LAYX={showAddr:showAddr,voiceNote:voiceNote,styles:STYLES,style:style,setStyle:setStyle,wantSpeak:wantSpeak,corner:corner,setCorner:setCorner,answered:answered,ask:ask,closeCard:closeCard,quiet:toggleQuiet,isManual:manual,auto:toggleAuto,autoOn:autoOn,speak:toggleSpeak,speakOn:speakOn,clip:toggleClip,clipOn:clipOn,start:toggleStart,startOn:function(){return startOn;},poll:poll,paint:paint,clipPoll:clipPoll,hush:hush};
 voicePicker();applyQuiet();paint();readStart();applyDial();
 setTimeout(poll,4000);setInterval(poll,20000);setInterval(clipPoll,1500);
 })();

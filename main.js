@@ -222,16 +222,25 @@ const taskSpot=()=>{const d=screen.getPrimaryDisplay(),b=d.bounds,w=d.workArea;
   if(edge==='bottom'||edge==='top')return{edge,x:Math.round(b.x+b.width*k),y:edge==='top'?b.y+in_:b.y+b.height-th+in_,width:s,height:s};
   return{edge,x:edge==='left'?b.x+in_:b.x+b.width-th+in_,y:Math.round(b.y+b.height*k),width:s,height:s};};
 const scanned=[];
-handle('desk-scan-pick',async()=>{
+handle('is-test',async()=>!app.isPackaged);
+// shortcut names he has already seen, so a new one gets noticed first. Kept only in this app's own folder
+const knownF=()=>path.join(app.getPath('userData'),'desk-known.json');
+const knownRead=()=>{try{return new Set(JSON.parse(fs.readFileSync(knownF(),'utf8')));}catch(_){return null;}};
+const knownWrite=s=>{try{fs.writeFileSync(knownF(),JSON.stringify([...s]));}catch(_){}};
+handle('desk-scan-pick',async(_e,onlyNew)=>{
   const dirs=[app.getPath('desktop')];if(process.platform==='win32'&&process.env.PUBLIC)dirs.push(path.join(process.env.PUBLIC,'Desktop'));
-  const all=[];for(const d of dirs){try{for(const f of await fs.promises.readdir(d))if(/\.(lnk|url|exe|desktop|app|appref-ms)$/i.test(f))all.push(path.join(d,f));}catch(_){}}
-  if(!all.length)return null;const list=await deskIcons(),seen=all.filter(f=>iconRect(list,f));
+  const all=[];let readAll=true;for(const d of dirs){try{for(const f of await fs.promises.readdir(d))if(/\.(lnk|url|exe|desktop|app|appref-ms)$/i.test(f))all.push(path.join(d,f));}catch(_){readAll=false;}}
+  let known=knownRead();if(!known){known=new Set(all);knownWrite(known);}
+  else if(readAll){const here=new Set(all),kept=[...known].filter(x=>here.has(x));if(kept.length!==known.size){known=new Set(kept);knownWrite(known);}}
+  const added=all.filter(x=>!known.has(x));
+  if(!all.length||(onlyNew===true&&!added.length))return null;const list=await deskIcons(),seen=all.filter(f=>iconRect(list,f));
   // desktop covered (Windows): go to the taskbar instead, to the program's own button when it has one
   const covered=!seen.length&&process.platform==='win32',btns=covered?await taskButtons():[],barred=covered?all.filter(f=>taskRect(btns,f)):[];
-  const pool=seen.length?seen:barred.length?barred:all,fresh=pool.filter(x=>!scanned.includes(x)),from=fresh.length?fresh:pool,f=from[Math.random()*from.length|0];
+  const pool=seen.length?seen:barred.length?barred:all,fresh=pool.filter(x=>!scanned.includes(x)),from=fresh.length?fresh:pool,f=added.length?added[0]:from[Math.random()*from.length|0];
+  if(added.length){known.add(f);knownWrite(known);}
   scanned.push(f);if(scanned.length>6)scanned.shift();   // not the same one again for a while
   scanLog('shortcuts '+all.length+', with a visible icon '+seen.length+(covered?', taskbar buttons '+btns.length+', matched '+barred.length:''));
-  try{const it=await scanInfo(f);it.rect=iconRect(list,f);
+  try{const it=await scanInfo(f);it.added=added.includes(f);it.rect=iconRect(list,f);
     if(!it.rect&&covered){it.rect=taskRect(btns,f);if(!it.rect){const p=taskSpot();scanLog('taskbar spot, '+p.edge);it.rect={x:p.x,y:p.y,width:p.width,height:p.height};it.ghost=true;}}
     return it;}catch(_){return null;}});
 handle('scan-log',(_e,t)=>{scanLog(String(t).slice(0,400));return true;});

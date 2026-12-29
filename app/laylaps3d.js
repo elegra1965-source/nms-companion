@@ -97,6 +97,13 @@
     dSpd=dTop*(dMode===0?ease(k):dMode===1?1:dMode===2?1-ease(k):0);
     dPh+=dSpd*dt;dA=(dA+dDir*dSpd*dt)%(2*Math.PI);dX=.22*Math.sin(dPh*1.73+.6)-.12;return dA;
   }
+  /* something catches his attention: the dish swings to it, holds, pings once, then he shakes it off */
+  var nT=-1e9,nFrom=0,nTo=0;
+  function noticeStep(t){
+    var e=t-nT;if(e<0||e>=3600)return false;
+    var k=ease(Math.min(1,e/300));dA=nFrom+(nTo-nFrom)*k;dX=-.12;dPrev=t;dT0=-1;
+    return true;
+  }
   function enabled(){try{var v=localStorage.getItem(KEY);return v==null?true:JSON.parse(v)!==false;}catch(e){return true;}}
   function inBar(){return !!(cv&&cv.closest&&cv.closest('.upd'));}
   function inComp(){var c=document.getElementById('comp');return !!c&&!c.hidden&&document.body.classList.contains('comp');}
@@ -138,12 +145,12 @@
     var S=Math.max(64,Math.round((sent.clientWidth||150)*Math.min(window.devicePixelRatio||1,2)));
     if(S!==sz){sz=S;ren.setPixelRatio(1);ren.setSize(S,S,false);}
     var go=!sleep&&!inBar()&&travel(t);
-    var ty=(go?way*1.35:(inBar()?1:aim)*.75)+.05*Math.sin(t/1700),tp=sleep?.28:.04*Math.sin(t/900);
+    var ne=t-nT,ty=(go?way*1.35:(inBar()?1:aim)*.75)+.05*Math.sin(t/1700)+(ne>200&&ne<2700?Math.sin(nTo)*.45:0)+(ne>2700&&ne<3400?.28*Math.sin((ne-2700)/55):0),tp=sleep?.28:.04*Math.sin(t/900);
     var k=1-Math.pow(go?.00002:.0015,dt/1000);yaw+=(ty-yaw)*k;pit+=(tp-pit)*k;
     holder.rotation.set(pit,yaw,.03*Math.sin(t/1300),'YXZ');
     holder.position.y=.18+(sleep?-.05:.04*Math.sin(t/600));
     for(var j=0;j<rear.length;j++){var fl=rear[j];fl.visible=go;if(go)fl.scale.set(1+.07*Math.sin(t/47),1+.12*Math.sin(t/63)+.08*Math.sin(t/29),1+.07*Math.sin(t/53));}
-    if(sleep)dishReset();else dishStep(t);if(dish){dish.rotation.set(dX,dA,0,'YXZ');dQ=dish.quaternion;}
+    if(sleep)dishReset();else if(!noticeStep(t))dishStep(t);if(dish){dish.rotation.set(dX,dA,0,'YXZ');dQ=dish.quaternion;}
     for(var ri=0;ri<rings.length;ri++){var rg=rings[ri],ph=(t-pingAt-ri*260)/1700;if(sleep||!dish||ri>=pingN||ph<0||ph>1){rg.visible=false;continue;}
       var dd=.05+.7*ph;RV.set(DSH.rx,DSH.ry,DSH.rz).addScaledVector(RN3,dd).applyQuaternion(dQ);
       rg.position.set(DSH.px+RV.x,DSH.py+RV.y,DSH.pz+RV.z);rg.quaternion.copy(dQ).multiply(RQ);
@@ -155,7 +162,7 @@
     if(!enabled()){if(has)cl.remove('l3d');return;}
     if(ready){if(!has)cl.add('l3d');}else if(inComp())start();
   }
-  window.L3D={enabled:enabled,aim:function(d){aim=d>0?1:-1;},sync:sync,isOn:function(){return ready&&enabled();}};
+  window.L3D={notice:function(){var t=performance.now();nT=t;nFrom=dA;nTo=dA+(Math.random()<.5?-1:1)*rnd(1,2.4);pingAt=t+700;pingN=2;},enabled:enabled,aim:function(d){aim=d>0?1:-1;},sync:sync,isOn:function(){return ready&&enabled();}};
   var sw3=document.getElementById('lay3d');if(sw3)sw3.setAttribute('aria-checked',enabled());
   new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});
   requestAnimationFrame(frame);

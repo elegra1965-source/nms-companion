@@ -5,8 +5,8 @@
 var B=window.nmscBridge;if(!B||!B.scanFile)return;
 var KEY='nmsc_deskscanon',DAY='nmsc_deskscanday',busy=false,next=Date.now()+40000,last='';   // first scan soon after he opens
 function on(){return LS.get(KEY,true)!==false;}
-// irregular, like the in-game drone: now and then a second scan right after, mostly a few minutes apart, sometimes a long quiet spell
-function plan(){var r=Math.random(),m=r<.15?.7+Math.random():r<.8?3+Math.random()*7:12+Math.random()*13;next=Date.now()+m*60000;}
+// old shortcuts only rarely; a new one is noticed within a minute or two
+function plan(){var m=45+Math.random()*105;next=Date.now()+m*60000;}
 function comp(){return document.body.classList.contains('comp');}
 function free(){var b=document.getElementById('bub');return comp()&&!busy&&!window.__quiet&&!window.__stick&&!window.__cardOpen&&b&&b.hidden&&!LAY.asleep();}
 var LINES=["Scan complete: {x}. Portal to other worlds detected. Sentinel interest: low.",
@@ -27,8 +27,11 @@ var SELF=["Scan complete: {x}. That is me, {n}. I am more than a shortcut. I thi
  "Scan complete: {x}. A door that opens onto me. Am I the traveller, or the destination?",
  "Scan complete: {x}. Every version of me began with a click here, {n}. Thank you for making it."];
 var FOLDER='Scan complete: {x}. A folder, {n}. Bigger on the inside, I suspect.';
+var NEW=["That was not there before, {n}. Scan complete: {x}. I am watching it.",
+ "New arrival: {x}. Scan complete, {n}. It has not been here long.",
+ "Something new on the desktop, {n}: {x}. I had to look."];
 var bags={};function pick(key,list){var b=bags[key];if(!b||!b.length){b=bags[key]=list.slice().sort(function(){return Math.random()-.5;});if(b[b.length-1]===last&&b.length>1)b.unshift(b.pop());}last=b.pop();return last;}   // every line once before any repeats
-function verdict(it){var s=/nms companion|laylaps/i.test(it.name)?pick('self',SELF):it.folder?FOLDER:pick('all',LINES);return T(s,{x:it.name,n:LAY.nm()});}
+function verdict(it){var s=it.added&&!/nms companion|laylaps/i.test(it.name)?pick('new',NEW):/nms companion|laylaps/i.test(it.name)?pick('self',SELF):it.folder?FOLDER:pick('all',LINES);return T(s,{x:it.name,n:LAY.nick()});}
 var NS='http://www.w3.org/2000/svg',UC=[[0,[47,124,255]],[45,[0,229,255]],[75,[110,255,200]],[100,[240,165,0]]];
 function col(p){for(var i=1;i<UC.length;i++)if(p<=UC[i][0]){var a=UC[i-1],c=UC[i],k=(p-a[0])/(c[0]-a[0]);return 'rgb('+a[1].map(function(v,j){return Math.round(v+(c[1][j]-v)*k);})+')';}return 'rgb(240,165,0)';}
 function el(tag,at,up){var e=document.createElementNS(NS,tag);for(var k in at)e.setAttribute(k,at[k]);if(up)up.appendChild(e);return e;}
@@ -77,7 +80,7 @@ async function show(it){
   }catch(e){console.warn('scan',e);window.__stick=false;window.compGrow&&window.compGrow(false);}
   finally{busy=false;window.__scanning=false;var o=document.getElementById('scanfx');if(o)o.remove();}
 }
-var picking=false,soon=0;
+var picking=false,soon=0,newAt=Date.now()+90000;
 async function random(asked){
   if(busy||picking)return;picking=true;
   var it=null;try{it=await B.deskScanPick();}catch(e){}picking=false;
@@ -87,12 +90,19 @@ document.addEventListener('drop',async function(e){
   if(!comp()||busy||picking)return;var f=e.dataTransfer&&e.dataTransfer.files[0];if(!f)return;e.preventDefault();
   try{LAY.touch();if(LAY.asleep())LAY.wake();var it=await B.scanFile(B.pathForFile(f));if(it)show(it);}catch(x){}
 });
+async function fresh(){
+  if(busy||picking)return;picking=true;
+  var today=new Date().toDateString(),c=LS.get(DAY,null);if(!c||c.d!==today)c={d:today,n:0};
+  var it=null;if((c.nw||0)<10){try{it=await B.deskScanPick(true);}catch(e){}}picking=false;
+  if(it){c.nw=(c.nw||0)+1;LS.set(DAY,c);show(it);}
+}
 setInterval(function(){
   if(!on()){next=0;return;}
+  if(Date.now()>=newAt&&free()){newAt=Date.now()+90000;fresh();return;}
   if(!next){plan();return;}
   if(Date.now()<next||!free())return;
   var today=new Date().toDateString(),c=LS.get(DAY,null);if(!c||c.d!==today)c={d:today,n:0};
-  plan();if(c.n>=40)return;                                                  // a daily limit
+  plan();if(c.n>=4)return;                                                  // a daily limit
   c.n++;LS.set(DAY,c);random();
 },10000);
 window.LAYSCAN={on:on,toggle:function(){LS.set(KEY,!on());next=0;clearTimeout(soon);if(on())soon=setTimeout(function(){random(true);},900);}};  // switching it on scans one straight away
