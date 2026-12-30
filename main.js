@@ -234,6 +234,8 @@ handle('desk-scan-pick',async(_e,onlyNew)=>{
   let known=knownRead();if(!known){known=new Set(all);knownWrite(known);}
   else if(readAll){const here=new Set(all),kept=[...known].filter(x=>here.has(x));if(kept.length!==known.size){known=new Set(kept);knownWrite(known);}}
   const added=all.filter(x=>!known.has(x));
+  const only=(process.env.NMSC_SCANONLY||'').toLowerCase().replace(/[^a-z0-9]/g,'');   // test/filming: scan just the shortcut with this name
+  if(only){const m=all.filter(f=>path.basename(f).replace(/\.[^.]+$/,'').toLowerCase().replace(/[^a-z0-9]/g,'')===only);scanLog('scan only '+only+', found '+m.length);all.splice(0,all.length,...m);}
   if(!all.length||(onlyNew===true&&!added.length))return null;const list=await deskIcons(),seen=all.filter(f=>iconRect(list,f));
   // desktop covered (Windows): go to the taskbar instead, to the program's own button when it has one
   const covered=!seen.length&&process.platform==='win32',btns=covered?await taskButtons():[],barred=covered?all.filter(f=>taskRect(btns,f)):[];
