@@ -1503,13 +1503,21 @@ function memPick(test){const m=LS.get('nmsc_mem',{})||{},said=m.said||{},old=Dat
  if(wx.length){const w=any(wx);o.push({k:'wx:'+w.r.h,wx:w});}
  return o;}
 let memTest=0;
+/* what kind of planet it is and its storm cycle, named as the Galactic Map names them */
+function planetLines(hex,g){let p=null;try{p=NMSStorm.planetInfo(hex,g);}catch(e){}if(!p||p.gasMoon)return [];
+ const names={Lush:'Lush',Toxic:'Toxic',Scorched:'Scorched',Radioactive:'Radioactive',Frozen:'Frozen',Barren:'Barren',Dead:'Dead',Weird:'Exotic',Red:'Mega Exotic',Green:'Mega Exotic',Blue:'Mega Exotic',Swamp:'Marsh',Lava:'Volcanic',Waterworld:'Water World',GasGiant:'Gas Giant'};
+ const kind=p.gasGiant?'Gas Giant':p.subtype===25?'Marsh':p.subtype===26?'Volcanic':names[p.biome]||'Barren';
+ const out=[[T(p.moon?'Moon {n}':'Planet {n}',{n:p.n}),T(kind),T(p.storms==='frequent'?'Frequent storms':p.storms==='none'?'No storms':'Occasional storms')].join(' · ')];
+ const hm=t=>new Date(t*1000).toTimeString().slice(0,5);
+ if(p.full)out.push(p.full*1000<=Date.now()?T('Clears {t}',{t:hm(p.clear)}):T('Starts {t} · clears {c}',{t:hm(p.full),c:hm(p.clear)}));
+ return out;}
 /* how he words the storm, worked out from the PC clock (the Dialer keeps its own line) */
 function stormSay(i){if(!i.cls)return i.txt;const t=(i.txt.match(/\d\d:\d\d/)||[''])[0],on=i.cls==='st-on';
  const x=i.txt===T(on?'Extreme storm now, clears {t}':'Extreme storm due {t}',{t:t});
  const o=on?[T(x?'Extreme storm currently active':'Storm currently active'),i.txt]:[T(x?'Extreme storm starting at {t}':'Storm starting at {t}',{t:t}),T(x?'Extreme storm starting in {m} min':'Storm starting in {m} min',{m:((i.min||'').match(/\d+/)||[''])[0]})];
  return o[Math.random()*o.length|0];}
 /* a memory with an address: what he says and where it is, together on one card */
-function memCard(hex,g,title,line){try{window.LAYCLIPTXT&&window.LAYCLIPTXT('',line);window.lsBeep&&window.lsBeep();LAYX.showAddr(hex,null,title,g,line);}catch(e){}}
+function memCard(hex,g,title,line,extra){try{window.LAYCLIPTXT&&window.LAYCLIPTXT('',line);window.lsBeep&&window.lsBeep();LAYX.showAddr(hex,null,title,g,line,extra);}catch(e){}}
 function memory(test){if(!comp()||(!test&&!memOn()))return false;const day=new Date().toDateString(),m=LS.get('nmsc_mem',{})||{};
  if(!test&&(m.day===day||Date.now()-booted<6e5||Math.random()>.05))return false;
  const all=memPick(test);if(!all.length)return false;
@@ -1518,7 +1526,7 @@ function memory(test){if(!comp()||(!test&&!memOn()))return false;const day=new D
  if(x.long){m.longest=x.long;const d=new Date(x.long.end).toLocaleDateString((window.NMSI&&NMSI.lang())||'en',{day:'numeric',month:'long'}),mins=Math.round(x.long.ms/6e4),h=Math.floor(mins/60);
   sentBubble('',T('I still remember your long session on {d}, {n}. {t} out there. I kept count.',{d:d,n:nick(),t:h?T('{h} h {m} min',{h:h,m:mins%60}):T('{m} min',{m:mins})}));}
  else if(x.pet){memCard(x.pet.h,x.pet.g,T('Rare pet you looked for'),x.pet.x?T('Did you find it, {n}? You went looking for {x}. Did it let you adopt it?',{n:nick(),x:x.pet.x}):T('You went looking for a rare pet, {n}. Did you find it? Did you adopt it?',{n:nick()}));}
- else if(x.wx){const i=x.wx.i;memCard(x.wx.r.h,x.wx.r.g,T('Address you dialled'),T('I checked the weather where you dialled before, {n}. {w}.',{n:nick(),w:stormSay(i)}));}
+ else if(x.wx){const i=x.wx.i;memCard(x.wx.r.h,x.wx.r.g,T('Address you dialled'),T('I checked the weather where you dialled before, {n}. {w}.',{n:nick(),w:stormSay(i)}),planetLines(x.wx.r.h,x.wx.r.g|0));}
  else memCard(x.dial.h,x.dial.g,T('Last address you dialled'),T('The last address you dialled is still on my mind, {n}. Did you reach it?',{n:nick()}));
  LS.set('nmsc_mem',m);lastSpoke=Date.now();return true;}
 /* the ticker */
