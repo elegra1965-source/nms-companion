@@ -1508,7 +1508,8 @@ function stormSay(i){if(!i.cls)return i.txt;const t=(i.txt.match(/\d\d:\d\d/)||[
  const x=i.txt===T(on?'Extreme storm now, clears {t}':'Extreme storm due {t}',{t:t});
  const o=on?[T(x?'Extreme storm currently active':'Storm currently active'),i.txt]:[T(x?'Extreme storm starting at {t}':'Storm starting at {t}',{t:t}),T(x?'Extreme storm starting in {m} min':'Storm starting in {m} min',{m:((i.min||'').match(/\d+/)||[''])[0]})];
  return o[Math.random()*o.length|0];}
-function cardAfter(hex,g,title){const b=$('#bub'),end=Date.now()+40000,w=setInterval(()=>{if(Date.now()>end){clearInterval(w);return;}if(b.hidden&&!window.__cardOpen){clearInterval(w);try{LAYX.showAddr(hex,null,title,g);}catch(e){}}},500);}
+/* a memory with an address: what he says and where it is, together on one card */
+function memCard(hex,g,title,line){try{window.LAYCLIPTXT&&window.LAYCLIPTXT('',line);window.lsBeep&&window.lsBeep();LAYX.showAddr(hex,null,title,g,line);}catch(e){}}
 function memory(test){if(!comp()||(!test&&!memOn()))return false;const day=new Date().toDateString(),m=LS.get('nmsc_mem',{})||{};
  if(!test&&(m.day===day||Date.now()-booted<6e5||Math.random()>.05))return false;
  const all=memPick(test);if(!all.length)return false;
@@ -1516,11 +1517,9 @@ function memory(test){if(!comp()||(!test&&!memOn()))return false;const day=new D
  if(!test){m.day=day;m.said=Object.assign({},m.said,{[x.k]:Date.now()});}
  if(x.long){m.longest=x.long;const d=new Date(x.long.end).toLocaleDateString((window.NMSI&&NMSI.lang())||'en',{day:'numeric',month:'long'}),mins=Math.round(x.long.ms/6e4),h=Math.floor(mins/60);
   sentBubble('',T('I still remember your long session on {d}, {n}. {t} out there. I kept count.',{d:d,n:nick(),t:h?T('{h} h {m} min',{h:h,m:mins%60}):T('{m} min',{m:mins})}));}
- else if(x.pet){sentBubble('',x.pet.x?T('Did you find it, {n}? You went looking for {x}. Did it let you adopt it?',{n:nick(),x:x.pet.x}):T('You went looking for a rare pet, {n}. Did you find it? Did you adopt it?',{n:nick()}));
-  cardAfter(x.pet.h,x.pet.g,T('Rare pet you looked for'));}
- else if(x.wx){const i=x.wx.i;sentBubble('',T('I checked the weather where you dialled before, {n}. {w}.',{n:nick(),w:stormSay(i)}));
-  cardAfter(x.wx.r.h,x.wx.r.g,T('Address you dialled'));}
- else{sentBubble('',T('The last address you dialled is still on my mind, {n}. Did you reach it?',{n:nick()}));cardAfter(x.dial.h,x.dial.g,T('Last address you dialled'));}
+ else if(x.pet){memCard(x.pet.h,x.pet.g,T('Rare pet you looked for'),x.pet.x?T('Did you find it, {n}? You went looking for {x}. Did it let you adopt it?',{n:nick(),x:x.pet.x}):T('You went looking for a rare pet, {n}. Did you find it? Did you adopt it?',{n:nick()}));}
+ else if(x.wx){const i=x.wx.i;memCard(x.wx.r.h,x.wx.r.g,T('Address you dialled'),T('I checked the weather where you dialled before, {n}. {w}.',{n:nick(),w:stormSay(i)}));}
+ else memCard(x.dial.h,x.dial.g,T('Last address you dialled'),T('The last address you dialled is still on my mind, {n}. Did you reach it?',{n:nick()}));
  LS.set('nmsc_mem',m);lastSpoke=Date.now();return true;}
 /* the ticker */
 async function tick(){remCheck();if(!comp()||LS.get('nmsc_mute',false))return;
@@ -1585,10 +1584,16 @@ function sweep(pn,bar,down,ms,done){if(red()){pn.style.clipPath='none';done&&don
 window.layScan={open(w){const pn=w.querySelector('.panel');if(!pn||red()){document.body.appendChild(w);return;}pn.style.clipPath='inset(0 0 100% 0)';document.body.appendChild(w);const bar=document.createElement('div');bar.className='lscbar';document.body.appendChild(bar);w._bar=bar;requestAnimationFrame(()=>sweep(pn,bar,true,1500,()=>{bar.remove();}));},
 step(w,fn){const pn=w.querySelector('.panel');if(!pn||red()){fn();return;}const bar=document.createElement('div');bar.className='lscbar';document.body.appendChild(bar);sweep(pn,bar,false,450,()=>{bar.remove();fn();const p2=w.querySelector('.panel');if(!p2)return;p2.style.clipPath='inset(0 0 100% 0)';const b2=document.createElement('div');b2.className='lscbar';document.body.appendChild(b2);requestAnimationFrame(()=>sweep(p2,b2,true,750,()=>{b2.remove();}));});},
 close(w){const pn=w.querySelector('.panel');if(!pn||red()){w.remove();return;}let bar=document.createElement('div');bar.className='lscbar';document.body.appendChild(bar);pn.style.clipPath='inset(0 0 0 0)';sweep(pn,bar,false,900,()=>{bar.remove();w.remove();});}};})();
+/* in the floating sentinel: one piece of news at a time, the rest half an hour apart, carried on next time if closed */
+function newsNext(){const q=LS.get('nmsc_newsq',null);if(!q||!q.ids||!q.ids.length)return;const id=q.ids.shift(),x=NEWS.find(n=>n.id===id);q.at=Date.now()+(window.__newsGap||18e5);LS.set('nmsc_newsq',q);if(!x)return;
+ const chunks=[];let cur='';T(x.t).split(/(?<=[.!?。！？])\s+/).forEach(sn=>{if(cur&&(cur+' '+sn).length>230){chunks.push(cur);cur=sn;}else cur=cur?cur+' '+sn:sn;});if(cur)chunks.push(cur);
+ const one=k=>{if(k>=chunks.length)return;sentBubble(k?'':T('Updated to v{v}',{v:q.v}),k?chunks[k]:T('New: {x}',{x:chunks[k]}));if(k+1<chunks.length)setTimeout(()=>one(k+1),13000);};one(0);}
+setInterval(()=>{const q=LS.get('nmsc_newsq',null);if(!q||!q.ids||!q.ids.length||!comp()||asleep||Date.now()<q.at||Date.now()-booted<(window.__newsGap?0:12e4))return;
+ if(!$('#bub').hidden||window.__cardOpen||document.getElementById('layWiz'))return;newsNext();},window.__newsTick||20000);
 function whatsNew(ver){if(!ver)return;const seen=LS.get('nmsc_seenver',null);LS.set('nmsc_seenver',ver);const ns=LS.get('nmsc_newsseen',null);LS.set('nmsc_newsseen',NEWS.map(x=>x.id));if(!seen||seen===ver)return;const fresh=NEWS.filter(x=>!(ns||[]).includes(x.id));if(!fresh.length)return;
  const w=document.createElement('div');w.id='layWiz';const p=document.createElement('div');p.className='panel';p.innerHTML='<div class="kick al">'+T('UPDATED TO v{v}',{v:ver.replace(/[^0-9.]/g,'')})+'</div><div class="src">What is new:</div>';
  const ul=document.createElement('ul');ul.style.cssText='margin:8px 0 0 18px;padding:0;font-size:14px;line-height:1.4';fresh.forEach(x=>{const li=document.createElement('li');li.textContent=T(x.t);ul.appendChild(li);});p.appendChild(ul);
- const bt=document.createElement('div');bt.className='btns';const b=document.createElement('button');b.className='btn';b.textContent='ACKNOWLEDGED';b.onclick=()=>layScan.close(w);bt.appendChild(b);p.appendChild(bt);w.appendChild(p);if(document.body.classList.contains('comp')){const V=ver.replace(/[^0-9.]/g,'');const chunks=[];fresh.forEach(x=>{let cur='';T(x.t).split(/(?<=[.!?。！？])\s+/).forEach(sn=>{if(cur&&(cur+' '+sn).length>230){chunks.push(cur);cur=sn;}else cur=cur?cur+' '+sn:sn;});if(cur)chunks.push(cur);});const one=k=>{if(k>=chunks.length)return;sentBubble(T('Updated to v{v}',{v:V}),T('New: {x}',{x:chunks[k]}));if(k+1<chunks.length)setTimeout(()=>one(k+1),13000);};const go=()=>one(0);if(window.fxAlert)window.fxAlert(go);else go();return;}layScan.open(w);}
+ const bt=document.createElement('div');bt.className='btns';const b=document.createElement('button');b.className='btn';b.textContent='ACKNOWLEDGED';b.onclick=()=>layScan.close(w);bt.appendChild(b);p.appendChild(bt);w.appendChild(p);if(document.body.classList.contains('comp')){LS.set('nmsc_newsq',{v:ver.replace(/[^0-9.]/g,''),ids:fresh.map(x=>x.id),at:0});const go=()=>newsNext();if(window.fxAlert)window.fxAlert(go);else go();return;}layScan.open(w);}
 function init(){bind();renderRem();setTimeout(sumUpdate,150);
  setInterval(tick,20000);setInterval(wxTick,30*60000);setTimeout(wxTick,25000);setTimeout(tick,3000);
  if(LS.get('nmsc_openlay',false)){const v=LS.get('nmsc_openlay',false);LS.set('nmsc_openlay',false);setTimeout(()=>{if(v==='wiz')wiz('start');else open();},900);}

@@ -229,10 +229,11 @@ window.addEventListener('blur',function(){var i=card&&card.querySelector('input'
 /* ---- portal addresses you copy (off until switched on) ---- */
 var CL='nmsc_clip',seen=null,seenImg=null,reading=false,ticks=0;
 function clipOn(){return get(CL,false)===true;}
-function showAddr(hex,pic,title,gal){
+function showAddr(hex,pic,title,gal,line){
   var gn=gal!=null&&GN[gal]?(+gal+1)+' · '+GN[gal]:'';
   openCard(function(c){
     c.appendChild(el('div','k',title||T2('Portal address spotted')));
+    if(line){var say=el('div','n',line);say.style.cssText='font-size:13px;color:#fff;margin:0 0 8px';c.appendChild(say);}
     if(pic){var p=new Image();p.src=pic.crop;p.alt=T2('Your picture');p.style.cssText='display:block;width:100%;height:auto;margin-bottom:5px';p.style.aspectRatio=pic.ratio;c.appendChild(p);}
     var g=el('div','g');hex.split('').forEach(function(h){var im=new Image();im.src=A.g[h];im.alt='Glyph '+h;g.appendChild(im);});c.appendChild(g);
     c.appendChild(el('div','h',hex));
@@ -242,7 +243,7 @@ function showAddr(hex,pic,title,gal){
     var r=el('div','r'),go=el('button',null,T2('DIAL IT')),no=el('button',null,T2('CLOSE'));r.appendChild(go);r.appendChild(no);c.appendChild(r);
     go.onclick=function(){closeCard();if(pic&&pic.gal>=0)set('nmsc_gal',pic.gal);else if(gn)set('nmsc_gal',+gal);dial(hex);};no.onclick=closeCard;
   });
-  cardT=setTimeout(closeCard,pic?60000:25000);
+  cardT=setTimeout(closeCard,pic?60000:line?45000:25000);
 }
 /* Small glyphs (a snip of the corner of a screenshot) fool the main reader. Each one is checked again at its
    real size against softened copies of the 16 glyphs. */

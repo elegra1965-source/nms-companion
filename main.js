@@ -229,7 +229,8 @@ const knownRead=()=>{try{return new Set(JSON.parse(fs.readFileSync(knownF(),'utf
 const knownWrite=s=>{try{fs.writeFileSync(knownF(),JSON.stringify([...s]));}catch(_){}};
 handle('desk-scan-pick',async(_e,onlyNew)=>{
   const dirs=[app.getPath('desktop')];if(process.platform==='win32'&&process.env.PUBLIC)dirs.push(path.join(process.env.PUBLIC,'Desktop'));
-  const all=[];let readAll=true;for(const d of dirs){try{for(const f of await fs.promises.readdir(d))if(/\.(lnk|url|exe|desktop|app|appref-ms)$/i.test(f))all.push(path.join(d,f));}catch(_){readAll=false;}}
+  const all=[];let readAll=true;for(const d of dirs){try{for(const f of await fs.promises.readdir(d))if(/\.(lnk|url|exe|desktop|app|appref-ms)$/i.test(f)){const p=path.join(d,f),st=await fs.promises.stat(p).catch(()=>null);
+      if(st&&(st.size>0||st.isDirectory()))all.push(p);}} /* Windows' wizard leaves an empty "New shortcut" file until you finish */ catch(_){readAll=false;}}
   let known=knownRead();if(!known){known=new Set(all);knownWrite(known);}
   else if(readAll){const here=new Set(all),kept=[...known].filter(x=>here.has(x));if(kept.length!==known.size){known=new Set(kept);knownWrite(known);}}
   const added=all.filter(x=>!known.has(x));
